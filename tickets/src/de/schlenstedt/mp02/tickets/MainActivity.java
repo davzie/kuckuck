@@ -82,6 +82,87 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) { }
         }
         if (n > 0) liste.status(getString(R.string.tickets_imported, n));
+        bilder(fs);
+        abgleich();
+    }
+
+    boolean arbeitet;
+
+    /** Bildschirmfotos von Tickets (PNG/JPG in Download): Code lesen und als Ticket ablegen; der Dateiname wird der Titel.
+     *  So geht auch ein Deutschlandticket aus dem DB Navigator, das es nicht als Wallet-Datei gibt. */
+    void bilder(File[] fs) {
+        final List<File> bs = new ArrayList<>();
+        // Bilder ohne Code nur einmal pruefen (Name + Aenderungszeit gemerkt), sonst liest jede Oeffnung alle Fotos neu
+        final android.content.SharedPreferences sp = getSharedPreferences("tickets", MODE_PRIVATE);
+        final java.util.Set<String> ohne = new java.util.HashSet<>(sp.getStringSet("ohneCode", new java.util.HashSet<String>()));
+        for (File f : fs) { String nm = f.getName().toLowerCase(); if ((nm.endsWith(".png") || nm.endsWith(".jpg") || nm.endsWith(".jpeg")) && !ohne.contains(f.getName() + f.lastModified())) bs.add(f); }
+        if (bs.isEmpty() || arbeitet) return;
+        arbeitet = true;
+        liste.status(getString(R.string.reading_image));
+        new Thread(() -> {
+            int ok = 0;
+            for (File f : bs) {
+                com.google.zxing.Result r = lesen(f);
+                if (r == null) { ohne.add(f.getName() + f.lastModified()); continue; }
+                String fmt;
+                switch (r.getBarcodeFormat()) {
+                    case AZTEC: fmt = "PKBarcodeFormatAztec"; break;
+                    case PDF_417: fmt = "PKBarcodeFormatPDF417"; break;
+                    case CODE_128: fmt = "PKBarcodeFormatCode128"; break;
+                    default: fmt = "PKBarcodeFormatQR";
+                }
+                String titel = f.getName().replaceAll("\\.[A-Za-z]+$", "").replace('_', ' ').trim();
+                File dst = new File(dir(), System.currentTimeMillis() + "_b" + ok + ".pkpass");
+                if (!Pass.schreiben(dst, titel, fmt, r.getText())) continue;
+                File[] olds = dir().listFiles();
+                if (olds != null) for (File old : olds) {
+                    if (old.equals(dst)) continue;
+                    Pass o = Pass.read(old);
+                    if (o != null && o.title.equals(titel)) old.delete();
+                }
+                f.delete();
+                ok++;
+            }
+            sp.edit().putStringSet("ohneCode", ohne).apply();
+            final int n = ok;
+            runOnUiThread(() -> { arbeitet = false; if (isFinishing()) return; load(); liste.status(n > 0 ? getString(R.string.tickets_imported, n) : getString(R.string.no_code_in_image)); });
+        }).start();
+    }
+
+    /** Strichcode im Bild suchen: erst in voller Groesse, dann halb (grosse Fotos, wenig Speicher). */
+    static com.google.zxing.Result lesen(File f) {
+        for (int teil = 1; teil <= 4; teil *= 2) {
+            Bitmap b = null;
+            try {
+                android.graphics.BitmapFactory.Options op = new android.graphics.BitmapFactory.Options();
+                op.inSampleSize = teil;
+                b = android.graphics.BitmapFactory.decodeFile(f.getPath(), op);
+                if (b == null) return null;
+                int w = b.getWidth(), hh = b.getHeight();
+                int[] px = new int[w * hh];
+                b.getPixels(px, 0, w, 0, 0, w, hh);
+                Map<com.google.zxing.DecodeHintType, Object> hints = new EnumMap<>(com.google.zxing.DecodeHintType.class);
+                hints.put(com.google.zxing.DecodeHintType.TRY_HARDER, Boolean.TRUE);
+                hints.put(com.google.zxing.DecodeHintType.CHARACTER_SET, "ISO-8859-1");
+                hints.put(com.google.zxing.DecodeHintType.POSSIBLE_FORMATS, Arrays.asList(BarcodeFormat.AZTEC, BarcodeFormat.QR_CODE, BarcodeFormat.PDF_417, BarcodeFormat.CODE_128));
+                return new com.google.zxing.MultiFormatReader().decode(new com.google.zxing.BinaryBitmap(new com.google.zxing.common.HybridBinarizer(new com.google.zxing.RGBLuminanceSource(w, hh, px))), hints);
+            } catch (OutOfMemoryError | Exception e) { /* naechste Groesse */ }
+            finally { if (b != null) b.recycle(); }
+        }
+        return null;
+    }
+
+    /** Tickets mit Wallet-Webdienst beim Oeffnen auffrischen, hoechstens alle 12 Stunden (kein Hintergrunddienst). */
+    void abgleich() {
+        final android.content.SharedPreferences sp = getSharedPreferences("tickets", MODE_PRIVATE);
+        if (System.currentTimeMillis() - sp.getLong("abgleich", 0) < 12 * 3600000L) return;
+        sp.edit().putLong("abgleich", System.currentTimeMillis()).apply();
+        new Thread(() -> {
+            boolean neu = false;
+            File[] fs = dir().listFiles();
+            if (fs != null) for (File f : fs) { if (!f.getName().endsWith(".pkpass")) continue; Pass p = Pass.read(f); if (p != null && !p.expired() && p.abgleichen()) neu = true; }
+            if (neu) runOnUiThread(() -> { if (!isFinishing()) load(); });
+        }).start();
     }
 
     void load() {

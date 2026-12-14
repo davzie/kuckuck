@@ -17,6 +17,8 @@ final class Pass {
     File file;
     String title = "", sub = "", message = "", format = "", encoding = "iso-8859-1";
     long expires;
+    // Abgleich beim Anbieter (Wallet-Webdienst), falls das Ticket ihn nennt
+    String web = "", token = "", typ = "", serie = "";
 
     static Pass read(File f) {
         try (ZipInputStream z = new ZipInputStream(new FileInputStream(f))) {
@@ -50,6 +52,8 @@ final class Pass {
             format = bc.optString("format");
             encoding = bc.optString("messageEncoding", "iso-8859-1");
         }
+        web = o.optString("webServiceURL", ""); token = o.optString("authenticationToken", "");
+        typ = o.optString("passTypeIdentifier", ""); serie = o.optString("serialNumber", "");
         title = o.optString("description", o.optString("organizationName", "Ticket"));
         // Kurzinfo aus den Feldern: zuerst Hauptfelder, dann Nebenfelder
         StringBuilder sb = new StringBuilder();
@@ -82,4 +86,39 @@ final class Pass {
     }
 
     boolean expired() { return expires > 0 && expires < System.currentTimeMillis(); }
+
+    /** Aus einem Bild (Bildschirmfoto des Tickets) gelesener Code als einfaches Ticket ablegen. */
+    static boolean schreiben(File ziel, String titel, String format, String message) {
+        try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(ziel))) {
+            JSONObject o = new JSONObject().put("formatVersion", 1).put("description", titel).put("organizationName", titel)
+                .put("barcodes", new JSONArray().put(new JSONObject().put("format", format).put("message", message).put("messageEncoding", "iso-8859-1")));
+            z.putNextEntry(new ZipEntry("pass.json"));
+            z.write(o.toString().getBytes("UTF-8"));
+            z.closeEntry();
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    /** Neuere Fassung vom Anbieter holen (Wallet-Webdienst). true, wenn die Datei ersetzt wurde. */
+    boolean abgleichen() {
+        if (web.isEmpty() || token.isEmpty() || typ.isEmpty() || serie.isEmpty() || !web.startsWith("https://")) return false;
+        java.net.HttpURLConnection h = null;
+        try {
+            String u = web + (web.endsWith("/") ? "" : "/") + "v1/passes/" + java.net.URLEncoder.encode(typ, "UTF-8") + "/" + java.net.URLEncoder.encode(serie, "UTF-8");
+            h = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+            h.setConnectTimeout(8000); h.setReadTimeout(15000);
+            h.setRequestProperty("Authorization", "ApplePass " + token);
+            h.setIfModifiedSince(file.lastModified());
+            if (h.getResponseCode() != 200) return false;
+            byte[] b;
+            try (InputStream in = h.getInputStream()) { b = readAll(in); }
+            if (b.length < 100 || b.length > 4_000_000) return false;
+            File tmp = new File(file.getParentFile(), file.getName() + ".neu");
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) { out.write(b); }
+            Pass neu = read(tmp);
+            if (neu == null || neu.message.isEmpty()) { tmp.delete(); return false; }
+            return tmp.renameTo(file);
+        } catch (Exception e) { return false; }
+        finally { if (h != null) h.disconnect(); }
+    }
 }
