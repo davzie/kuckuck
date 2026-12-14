@@ -145,6 +145,15 @@ public class MainActivity extends Activity {
                 hints.put(com.google.zxing.DecodeHintType.TRY_HARDER, Boolean.TRUE);
                 hints.put(com.google.zxing.DecodeHintType.CHARACTER_SET, "ISO-8859-1");
                 hints.put(com.google.zxing.DecodeHintType.POSSIBLE_FORMATS, Arrays.asList(BarcodeFormat.AZTEC, BarcodeFormat.QR_CODE, BarcodeFormat.PDF_417, BarcodeFormat.CODE_128));
+                // erst den Code im Bild suchen und ausschneiden (der Aztec-Leser braucht ihn bildfuellend), sonst das ganze Bild
+                int[] kk = Sucher.kasten(px, w, hh);
+                if (kk != null) {
+                    try {
+                        int[] cc = new int[kk[2] * kk[3]];
+                        for (int y = 0; y < kk[3]; y++) System.arraycopy(px, (kk[1] + y) * w + kk[0], cc, y * kk[2], kk[2]);
+                        return new com.google.zxing.MultiFormatReader().decode(new com.google.zxing.BinaryBitmap(new com.google.zxing.common.HybridBinarizer(new com.google.zxing.RGBLuminanceSource(kk[2], kk[3], cc))), hints);
+                    } catch (Exception e) { /* dann das ganze Bild */ }
+                }
                 return new com.google.zxing.MultiFormatReader().decode(new com.google.zxing.BinaryBitmap(new com.google.zxing.common.HybridBinarizer(new com.google.zxing.RGBLuminanceSource(w, hh, px))), hints);
             } catch (OutOfMemoryError | Exception e) { /* naechste Groesse */ }
             finally { if (b != null) b.recycle(); }
