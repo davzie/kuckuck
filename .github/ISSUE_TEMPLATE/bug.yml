@@ -1,0 +1,51 @@
+name: Fehler / Bug
+description: Etwas funktioniert nicht wie erwartet / Something doesn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bitte keine persönlichen Daten (Telefonnummern, Namen, Nachrichteninhalte, Orte) in Text oder Logs.
+        Please don't include personal data (phone numbers, names, message content, locations).
+  - type: dropdown
+    id: app
+    attributes:
+      label: App
+      options: [Start, Telefon, Kontakte, Nachrichten, Wecker, Notizen, Kalender, Abfahrten, Karte, Wetter, Hören, Fokus, Diktat, Anki, Tickets, Codes, Listen, Frage, Helfer, Einrichtungsassistent / installer, System (Stufe 2 / stage 2), Build-Skripte / build scripts, Andere / other]
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Schritte / Steps to reproduce
+      placeholder: "1. …\n2. …\n3. …"
+    validations:
+      required: true
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: Erwartet / Expected
+    validations:
+      required: true
+  - type: textarea
+    id: tatsaechlich
+    attributes:
+      label: Tatsächlich / Actual
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware-Version
+      description: "`adb shell getprop ro.build.display.id`"
+      placeholder: EU.02.01.0091
+  - type: input
+    id: version
+    attributes:
+      label: MP02-Rebirth-Version oder Commit / version or commit
+  - type: textarea
+    id: log
+    attributes:
+      label: Log (optional)
+      description: "`adb logcat -d` direkt nach dem Fehler, persönliche Daten entfernt / right after the problem, personal data removed"
+      render: text

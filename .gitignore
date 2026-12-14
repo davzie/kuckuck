@@ -1,0 +1,59 @@
+# Nur eigener Quellcode gehoert ins Repo.
+# Abbilder, Punkt-Software (auch vom eigenen Telefon gezogene APKs/Ressourcen), Werkzeuge und Schluessel bleiben lokal.
+
+# Bauergebnisse
+build/
+*.apk
+*.dex
+*.class
+release/dist/
+site/download/
+pruefung.txt
+
+# Signaturschluessel und Zugangsdaten (siehe common/schluessel.sh, einrichten.sh)
+keys/
+*.jks
+*.keystore
+*.p12
+keypass
+mp02_token*
+server.txt
+.env
+
+# Abbilder und Sicherungen des eigenen Telefons
+*.img
+backup/
+lk2nd*
+
+# Werkzeuge und SDK (selbst besorgen, siehe README.md)
+sdk/
+apktool.jar
+*.jar
+!**/gradle-wrapper.jar
+venv/
+
+# Von Punkt stammende Dateien und Zwischenstaende (nie veroeffentlichen)
+review/
+jadx/
+overlay/work/
+overlay/out/
+overlay/tools/
+sys/mms.apk
+sys/mms_smali/
+sys/mms_neu*
+sys/*_d/
+sys/*_dex/
+extern/*
+!extern/boot/
+extern/boot/*
+!extern/boot/taube.py
+*.zip
+
+# Logs, Bildschirmfotos
+logs/
+*.log
+shots/
+*.png
+
+# Systemdateien
+.DS_Store

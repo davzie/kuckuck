@@ -1,0 +1,42 @@
+package de.schlenstedt.mp02.helfer;
+
+import android.content.Context;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Environment;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * Alle SMS als Tabelle (CSV, fuer Excel/Numbers) nach Download/SMS-JJJJ-MM-TT.csv sichern (Forenwunsch).
+ * Spalten: Datum, Richtung, Nummer, Text. Laeuft im Hintergrund, einmal auf Knopfdruck.
+ */
+final class SmsSichern {
+    /** Gibt die Anzahl gesicherter Nachrichten zurueck, -1 bei Fehler. */
+    static int run(Context c) {
+        SimpleDateFormat day = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT), ts = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.GERMANY);
+        File f = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "SMS-" + day.format(new Date()) + ".csv");
+        int n = 0;
+        try (Cursor cur = c.getContentResolver().query(Uri.parse("content://sms"), new String[]{"date", "type", "address", "body"}, null, null, "date ASC");
+             Writer w = new OutputStreamWriter(new FileOutputStream(f), StandardCharsets.UTF_8)) {
+            if (cur == null) return -1;
+            w.write('﻿'); // damit Excel die Umlaute richtig liest
+            w.write("Datum;Richtung;Nummer;Text\n");
+            while (cur.moveToNext()) {
+                int type = cur.getInt(1);
+                String dir = type == 1 ? "empfangen" : type == 2 ? "gesendet" : type == 3 ? "Entwurf" : "sonstige";
+                w.write(ts.format(new Date(cur.getLong(0))) + ";" + dir + ";" + q(cur.getString(2)) + ";" + q(cur.getString(3)) + "\n");
+                n++;
+            }
+        } catch (Exception e) { return -1; }
+        return n;
+    }
+
+    static String q(String s) { return s == null ? "" : "\"" + s.replace("\"", "\"\"") + "\""; }
+}

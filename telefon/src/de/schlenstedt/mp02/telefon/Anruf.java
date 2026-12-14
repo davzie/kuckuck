@@ -1,0 +1,275 @@
+package de.schlenstedt.mp02.telefon;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.media.AudioManager;
+import android.net.Uri;
+import android.os.Bundle;
+import android.telecom.Call;
+import android.telecom.CallAudioState;
+import android.telecom.TelecomManager;
+import android.telecom.VideoProfile;
+import android.view.Display;
+import android.view.KeyEvent;
+import android.view.WindowManager;
+import de.schlenstedt.mp02.ui.Punkt;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Gespraech wie bei Punkt: oben die Auswahl, unten Zustand („Eingehender Anruf“, „Anruf...“, „Im Gespräch“) und
+ * Name mit Dauer. Punkt = Auswahl ausfuehren, Anruftaste = annehmen (halten = Lautsprecher), Zurueck = ablehnen/auflegen,
+ * Ziffern = Tastentoene direkt (ohne Umweg ueber „Wähltasten“), * halten = stumm.
+ * Bildschirm am Ohr: macht der Helfer ueber den Bewegungssensor (das MP02 hat keinen Annaeherungssensor).
+ */
+public class Anruf extends Activity {
+    static final String ANNEHMEN = "Annehmen", ABLEHNEN = "Ablehnen", STILL = "Klingeln aus", AUFLEGEN = "Auflegen",
+        LAUT_AN = "Lautsprecher anschalten", LAUT_AUS = "Lautsprecher ausschalten", STUMM = "Stumm",
+        STUMM_AUS = "Stummschaltung aufheben", HALTEN = "Halten", WEITER = "Fortsetzen", WECHSELN = "Wechseln",
+        LAUTER = "Lauter", LEISER = "Leiser", HINZU = "Anruf hinzufügen";
+    Tafel tafel;
+    AudioManager audio;
+    String toene = "", meldung = "", zuletzt = "";
+    final Map<String, String> namen = new HashMap<>();
+    boolean lang, vorn;
+    /** Im Gespraech: hoch/runter = Lautstaerke (Wunsch: ohne Umweg). Punkt oeffnet die Auswahl, dann blaettern hoch/runter. */
+    boolean wahl;
+    /** Anruftaste beim Klingeln gehalten: annehmen und, sobald das Gespraech steht, auf Lautsprecher. */
+    boolean lautSoll;
+    final Runnable neu = () -> { if (tafel != null) zeigen(); };
+    final Runnable schluss = this::finishAndRemoveTask;
+    final Runnable takt = () -> { if (tafel != null) zeigen(); };
+    final Runnable weg = () -> { meldung = ""; if (tafel != null) zeigen(); };
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        setShowWhenLocked(true);
+        setTurnScreenOn(true);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        getWindow().getDecorView().setBackgroundColor(Punkt.BG);
+        audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+        tafel = new Tafel(this);
+        tafel.grossOben = false;
+        setContentView(tafel);
+        Dienst.horcher = () -> runOnUiThread(neu);
+    }
+
+    @Override protected void onStart() { super.onStart(); vorn = true; Punkt.fenster(this); zeigen(); }
+
+    /** Neuer Anruf, waehrend der Bildschirm noch vom vorigen offen ist: Auswahl und Tastentoene von vorn. */
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); wahl = false; lautSoll = false; toene = ""; zeigen(); }
+    @Override protected void onStop() { vorn = false; tafel.removeCallbacks(takt); super.onStop(); }
+
+    @Override protected void onDestroy() {
+        Dienst.horcher = null;
+        tafel.removeCallbacks(takt);
+        tafel.removeCallbacks(schluss);
+        tafel.removeCallbacks(weg);
+        tafel = null;
+        super.onDestroy();
+    }
+
+    /** Der wichtigste Anruf: zuerst der klingelnde, dann der laufende/waehlende, dann der gehaltene. */
+    static Call haupt() {
+        Call h = null;
+        int rang = 9;
+        for (Call c : Dienst.anrufe) {
+            int s = c.getState();
+            int r = s == Call.STATE_RINGING ? 0 : (s == Call.STATE_ACTIVE || s == Call.STATE_DIALING || s == Call.STATE_CONNECTING) ? 1 : s == Call.STATE_HOLDING ? 2 : 3;
+            if (r < rang) { rang = r; h = c; }
+        }
+        return h;
+    }
+
+    static Call mit(int state) {
+        for (Call c : Dienst.anrufe) if (c.getState() == state) return c;
+        return null;
+    }
+
+    static String nummer(Call c) {
+        Uri u = c.getDetails().getHandle();
+        return u == null ? "" : u.getSchemeSpecificPart();
+    }
+
+    String wer(Call c) {
+        String n = nummer(c);
+        if (n.isEmpty()) return "Unbekannt";
+        if (!namen.containsKey(n)) {
+            String x = MainActivity.name(this, n);
+            if (x == null) x = c.getDetails().getCallerDisplayName();
+            namen.put(n, x == null || x.isEmpty() ? n : x);
+        }
+        return namen.get(n);
+    }
+
+    static String zustand(int s) {
+        switch (s) {
+            case Call.STATE_RINGING: return "Eingehender Anruf";
+            case Call.STATE_DIALING: case Call.STATE_CONNECTING: case Call.STATE_NEW: case Call.STATE_SELECT_PHONE_ACCOUNT: return "Anruf...";
+            case Call.STATE_ACTIVE: return "Im Gespräch";
+            case Call.STATE_HOLDING: return "Gehalten";
+            default: return "Beendet";
+        }
+    }
+
+    /** Auswahl, Zustand und Dauer neu aufbauen; die Dauer tickt nur, solange der Bildschirm an ist. */
+    void zeigen() {
+        tafel.removeCallbacks(schluss);
+        tafel.removeCallbacks(takt);
+        Call h = haupt();
+        List<String> p = new ArrayList<>();
+        if (h == null) {
+            tafel.zustand = "Beendet";
+            wahl = false; lautSoll = false;
+            tafel.rechts = null;
+            tafel.meldung = "";
+            tafel.punkte(p, 0);
+            tafel.postDelayed(schluss, 1500); // „Beendet“ kurz zeigen
+            return;
+        }
+        int s = h.getState();
+        if (lautSoll && s == Call.STATE_ACTIVE) {
+            lautSoll = false;
+            if (Dienst.ich != null && !Dienst.lautsprecher()) Dienst.ich.setAudioRoute(CallAudioState.ROUTE_SPEAKER);
+        }
+        if (s == Call.STATE_RINGING) {
+            p.add(ANNEHMEN); p.add(ABLEHNEN); p.add(STILL);
+        } else {
+            p.add(Dienst.lautsprecher() ? LAUT_AUS : LAUT_AN);
+            p.add(Dienst.stumm() ? STUMM_AUS : STUMM);
+            if (mit(Call.STATE_ACTIVE) != null && mit(Call.STATE_HOLDING) != null) p.add(WECHSELN);
+            else if (s == Call.STATE_HOLDING) p.add(WEITER);
+            else if (s == Call.STATE_ACTIVE) p.add(HALTEN);
+            p.add(LAUTER); p.add(LEISER); p.add(HINZU); p.add(AUFLEGEN);
+        }
+        // Auswahl bleibt stehen; nur wenn sich der Zustand aendert (z. B. Klingeln -> Gespraech), wieder oben
+        String schluessel = s + "/" + Dienst.anrufe.size();
+        String alt = tafel.gewaehlt();
+        int sel = p.indexOf(alt);
+        if (alt != null && (alt.equals(LAUT_AN) || alt.equals(LAUT_AUS))) sel = 0;
+        if (alt != null && (alt.equals(STUMM) || alt.equals(STUMM_AUS))) sel = 1;
+        if (!schluessel.equals(zuletzt) || sel < 0) sel = 0;
+        zuletzt = schluessel;
+        tafel.punkte(p, sel);
+        tafel.zustand = zustand(s);
+        for (Call x : Dienst.anrufe) if (x != h) { tafel.zustand += " · " + zustand(x.getState()) + ": " + wer(x); break; }
+        tafel.links = wer(h);
+        long seit = h.getDetails().getConnectTimeMillis();
+        tafel.rechts = s == Call.STATE_ACTIVE && seit > 0 ? MainActivity.dauer(Math.max(0, (System.currentTimeMillis() - seit) / 1000)) : null;
+        tafel.meldung = !meldung.isEmpty() ? meldung : s == Call.STATE_ACTIVE ? toene : "";
+        tafel.invalidate();
+        Display d = tafel.getDisplay();
+        if (tafel.rechts != null && vorn && (d == null || d.getState() == Display.STATE_ON))
+            tafel.postDelayed(takt, 1000 - (System.currentTimeMillis() - seit) % 1000 + 5);
+    }
+
+    void melde(String m) { meldung = m; tafel.removeCallbacks(weg); tafel.postDelayed(weg, 2500); zeigen(); }
+
+    void lautstaerke(int richtung) {
+        audio.adjustStreamVolume(AudioManager.STREAM_VOICE_CALL, richtung, 0);
+        melde("Lautstärke " + audio.getStreamVolume(AudioManager.STREAM_VOICE_CALL) + " von " + audio.getStreamMaxVolume(AudioManager.STREAM_VOICE_CALL));
+    }
+
+    void lautsprecher() {
+        if (Dienst.ich == null) return;
+        boolean an = !Dienst.lautsprecher();
+        Dienst.ich.setAudioRoute(an ? CallAudioState.ROUTE_SPEAKER : CallAudioState.ROUTE_WIRED_OR_EARPIECE);
+        melde(an ? "Lautsprecher an" : "Lautsprecher aus");
+    }
+
+    void stumm() {
+        if (Dienst.ich == null) return;
+        boolean an = !Dienst.stumm();
+        Dienst.ich.setMuted(an);
+        melde(an ? "Stumm" : "Mikrofon an");
+    }
+
+    void ausfuehren(Call h, String was) {
+        if (was == null) return;
+        switch (was) {
+            case ANNEHMEN: h.answer(VideoProfile.STATE_AUDIO_ONLY); break;
+            case ABLEHNEN: h.reject(false, null); break;
+            case STILL:
+                try { ((TelecomManager) getSystemService(TELECOM_SERVICE)).silenceRinger(); melde("Klingeln aus"); } catch (Exception ignored) { }
+                break;
+            case LAUT_AN: case LAUT_AUS: lautsprecher(); break;
+            case STUMM: case STUMM_AUS: stumm(); break;
+            case HALTEN: h.hold(); break;
+            case WEITER: case WECHSELN: { Call g = mit(Call.STATE_HOLDING); if (g != null) g.unhold(); break; }
+            case LAUTER: lautstaerke(AudioManager.ADJUST_RAISE); break;
+            case LEISER: lautstaerke(AudioManager.ADJUST_LOWER); break;
+            case HINZU: startActivity(new Intent(this, Waehlen.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
+            case AUFLEGEN: h.disconnect(); break;
+            default: break;
+        }
+    }
+
+    static char ton(int c) {
+        if (c >= KeyEvent.KEYCODE_0 && c <= KeyEvent.KEYCODE_9) return (char) ('0' + c - KeyEvent.KEYCODE_0);
+        if (c == KeyEvent.KEYCODE_POUND) return '#';
+        if (c == KeyEvent.KEYCODE_STAR) return '*';
+        return 0;
+    }
+
+    @Override public boolean onKeyDown(int c, KeyEvent e) {
+        if (c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN) return super.onKeyDown(c, e);
+        Call h = haupt();
+        if (h == null) { if (c == KeyEvent.KEYCODE_BACK) finishAndRemoveTask(); return true; }
+        if (e.getRepeatCount() > 0) return true;
+        boolean klingelt = h.getState() == Call.STATE_RINGING;
+        switch (c) {
+            case KeyEvent.KEYCODE_DPAD_UP: case KeyEvent.KEYCODE_DPAD_DOWN: {
+                boolean hoch = c == KeyEvent.KEYCODE_DPAD_UP;
+                if (klingelt || wahl) tafel.bewege(hoch ? -1 : 1, false);
+                else lautstaerke(hoch ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER);
+                return true;
+            }
+            case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
+                if (klingelt || wahl) { wahl = false; ausfuehren(h, tafel.gewaehlt()); }
+                else { wahl = true; melde("Auswahl: hoch/runter, Punkt"); }
+                return true;
+            case KeyEvent.KEYCODE_CALL: case KeyEvent.KEYCODE_STAR: lang = false; e.startTracking(); return true;
+            case KeyEvent.KEYCODE_BACK: case KeyEvent.KEYCODE_ENDCALL:
+                if (wahl && c == KeyEvent.KEYCODE_BACK) { wahl = false; melde(""); return true; }
+                if (klingelt) h.reject(false, null); else h.disconnect();
+                return true;
+            default: break;
+        }
+        char t = ton(c);
+        if (t != 0 && h.getState() == Call.STATE_ACTIVE) {
+            h.playDtmfTone(t);
+            toene = (toene + t).length() > 20 ? (toene + t).substring(1) : toene + t;
+            zeigen();
+        }
+        return true;
+    }
+
+    @Override public boolean onKeyLongPress(int c, KeyEvent e) {
+        if (c == KeyEvent.KEYCODE_CALL) {
+            lang = true;
+            Call h = haupt();
+            if (h != null && h.getState() == Call.STATE_RINGING) { lautSoll = true; h.answer(VideoProfile.STATE_AUDIO_ONLY); melde("Lautsprecher an"); } // lang beim Klingeln = laut annehmen
+            else if (h != null) lautsprecher();
+            return true;
+        }
+        if (c == KeyEvent.KEYCODE_STAR) { lang = true; stumm(); return true; }
+        return super.onKeyLongPress(c, e);
+    }
+
+    @Override public boolean onKeyUp(int c, KeyEvent e) {
+        if (c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN) return super.onKeyUp(c, e);
+        Call h = haupt();
+        if ((c == KeyEvent.KEYCODE_CALL || c == KeyEvent.KEYCODE_STAR) && e.isTracking()) {
+            if (!lang && !e.isCanceled() && h != null) {
+                if (c == KeyEvent.KEYCODE_CALL && h.getState() == Call.STATE_RINGING) h.answer(VideoProfile.STATE_AUDIO_ONLY);
+                if (c == KeyEvent.KEYCODE_STAR && h.getState() == Call.STATE_ACTIVE) { h.playDtmfTone('*'); h.stopDtmfTone(); toene += '*'; zeigen(); }
+            }
+            lang = false;
+            return true;
+        }
+        if (ton(c) != 0) { if (h != null && h.getState() == Call.STATE_ACTIVE) h.stopDtmfTone(); return true; }
+        return true;
+    }
+}

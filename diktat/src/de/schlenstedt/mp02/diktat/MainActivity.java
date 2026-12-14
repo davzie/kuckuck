@@ -1,0 +1,229 @@
+package de.schlenstedt.mp02.diktat;
+
+import android.app.Activity;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.media.MediaPlayer;
+import android.media.MediaRecorder;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.SystemClock;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import de.schlenstedt.mp02.ui.Punkt;
+import java.io.File;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Diktiergeraet im Stil des Punkt-Menues. Aufnahmen landen als .m4a in /sdcard/Sprachnotizen (per USB am Mac lesbar).
+ * Liste: erste Zeile „Neue Aufnahme“, darunter die Aufnahmen (neueste oben). Punkt = aufnehmen bzw. abspielen,
+ * 0 zweimal = Aufnahme loeschen. Waehrend der Aufnahme: Punkt = beenden, 5 = Pause/weiter.
+ * Akku: Sprachqualitaet (AAC, 16 kHz, mono, 32 kbit/s); der Bildschirm darf ausgehen – die Aufnahme laeuft weiter.
+ */
+public class MainActivity extends Activity {
+    static final File DIR = new File(Environment.getExternalStorageDirectory(), "Sprachnotizen");
+
+    Punkt.Liste liste;
+    Anzeige anzeige;
+    float k;
+    final Handler h = new Handler();
+    MediaRecorder rec;
+    MediaPlayer play;
+    File aktuell;
+    long start, pausiert, pauseSeit;
+    boolean pause, loeschen;
+
+    final Runnable tick = new Runnable() {
+        @Override public void run() { anzeige.invalidate(); if (rec != null || play != null) h.postDelayed(this, 500); }
+    };
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        Punkt.fenster(this);
+        k = Punkt.scale(this);
+        liste = new Punkt.Liste(this);
+        anzeige = new Anzeige(this);
+        FrameLayout root = new FrameLayout(this);
+        root.addView(liste);
+        root.addView(anzeige);
+        setContentView(root);
+        anzeige.setVisibility(View.GONE);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        Punkt.fenster(this);
+        anzeige.invalidate();
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != 0 || checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != 0)
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO, android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
+        if (rec == null && play == null) fill(liste.selected());
+        else h.post(tick);
+    }
+
+    @Override protected void onPause() { super.onPause(); h.removeCallbacks(tick); } // Aufnahme laeuft weiter
+
+    @Override protected void onDestroy() { stopRec(); stopPlay(); super.onDestroy(); }
+
+    File[] dateien() {
+        File[] f = DIR.listFiles((d, n) -> n.endsWith(".m4a"));
+        if (f == null) return new File[0];
+        Arrays.sort(f, (a, c) -> Long.compare(c.lastModified(), a.lastModified()));
+        return f;
+    }
+
+    void fill(int sel) {
+        List<Punkt.Item> it = new ArrayList<>();
+        it.add(new Punkt.Item("Neue Aufnahme", "Punkt startet", null));
+        SimpleDateFormat df = new SimpleDateFormat("EEE d. MMM, HH:mm", Locale.GERMANY);
+        for (File f : dateien()) it.add(new Punkt.Item(df.format(new Date(f.lastModified())), dauer(f) + " · " + (f.length() / 1024) + " KB", f));
+        liste.set(it, sel);
+        liste.hint = it.size() > 1 ? "0 zweimal = löschen" : ""; // Tastenhinweis
+        if (loeschen) liste.status("0 nochmal = löschen");   // Bestaetigung: immer sichtbar
+        liste.invalidate();
+    }
+
+    /** Dauer aus der Dateigroesse (32 kbit/s), statt jede Datei zu oeffnen – schneller bei vielen Aufnahmen. */
+    static String dauer(File f) { return zeit(f.length() * 8 / 32); }
+
+    static String zeit(long ms) { long s = ms / 1000; return s / 60 + ":" + String.format(Locale.ROOT, "%02d", s % 60); }
+
+    // ---------- Aufnahme ----------
+
+    void startRec() {
+        if (!DIR.exists() && !DIR.mkdirs()) { liste.status("Speicher nicht erreichbar"); return; }
+        aktuell = new File(DIR, new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(new Date()) + ".m4a");
+        try {
+            rec = new MediaRecorder();
+            rec.setAudioSource(MediaRecorder.AudioSource.MIC);
+            rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+            rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+            rec.setAudioSamplingRate(16000);
+            rec.setAudioChannels(1);
+            rec.setAudioEncodingBitRate(32000);
+            rec.setOutputFile(aktuell.getPath());
+            rec.prepare();
+            rec.start();
+        } catch (Exception e) { if (rec != null) rec.release(); rec = null; liste.status("Mikrofon nicht verfügbar"); return; }
+        start = SystemClock.elapsedRealtime(); pausiert = 0; pause = false;
+        Laeuft.an(this);
+        zeige(true);
+    }
+
+    void stopRec() {
+        if (rec == null) return;
+        try { rec.stop(); } catch (Exception e) { if (aktuell != null && !aktuell.delete()) aktuell.deleteOnExit(); } // zu kurz: verwerfen
+        rec.release(); rec = null;
+        Laeuft.aus(this);
+    }
+
+    void pauseRec() {
+        if (rec == null) return;
+        try {
+            if (pause) { rec.resume(); pausiert += SystemClock.elapsedRealtime() - pauseSeit; }
+            else { rec.pause(); pauseSeit = SystemClock.elapsedRealtime(); }
+            pause = !pause;
+        } catch (Exception ignored) { }
+        anzeige.invalidate();
+    }
+
+    // ---------- Wiedergabe ----------
+
+    void startPlay(File f) {
+        stopPlay();
+        aktuell = f;
+        try {
+            play = new MediaPlayer();
+            play.setDataSource(f.getPath());
+            play.setOnCompletionListener(m -> { stopPlay(); zeige(false); });
+            play.prepare();
+            play.start();
+        } catch (Exception e) { stopPlay(); liste.status("Nicht abspielbar"); return; }
+        zeige(true);
+    }
+
+    void stopPlay() { if (play != null) { try { play.release(); } catch (Exception ignored) { } play = null; } }
+
+    void zeige(boolean laufend) {
+        anzeige.setVisibility(laufend ? View.VISIBLE : View.GONE);
+        liste.setVisibility(laufend ? View.GONE : View.VISIBLE);
+        if (laufend) { anzeige.requestFocus(); h.post(tick); } else { liste.requestFocus(); fill(0); }
+    }
+
+    @Override public boolean onKeyDown(int c, KeyEvent e) {
+        if (anzeige.getVisibility() == View.VISIBLE) {
+            switch (c) {
+                case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_BACK:
+                    if (rec != null) stopRec(); else stopPlay();
+                    zeige(false); return true;
+                case KeyEvent.KEYCODE_5:
+                    if (rec != null) pauseRec();
+                    else if (play != null) { if (play.isPlaying()) play.pause(); else play.start(); anzeige.invalidate(); }
+                    return true;
+                case KeyEvent.KEYCODE_4: case KeyEvent.KEYCODE_6:
+                    if (play != null) play.seekTo(Math.max(0, play.getCurrentPosition() + (c == KeyEvent.KEYCODE_6 ? 10000 : -10000)));
+                    return true;
+                default: return super.onKeyDown(c, e);
+            }
+        }
+        if (c != KeyEvent.KEYCODE_0 && loeschen) { loeschen = false; liste.status(""); } // Rueckfrage verfaellt
+        switch (c) {
+            case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
+            case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: {
+                Punkt.Item it = liste.current();
+                if (it == null) return true;
+                if (it.tag == null) startRec(); else startPlay((File) it.tag);
+                return true;
+            }
+            case KeyEvent.KEYCODE_0: {
+                Punkt.Item it = liste.current();
+                if (it == null || it.tag == null) return true;
+                if (loeschen) { loeschen = false; boolean weg = ((File) it.tag).delete(); fill(Math.max(0, liste.selected() - 1)); if (!weg) liste.status("Löschen nicht möglich"); }
+                else { loeschen = true; fill(liste.selected()); }
+                return true;
+            }
+            default: return super.onKeyDown(c, e);
+        }
+    }
+
+    /** Laufende Aufnahme/Wiedergabe: grosse Zeit wie auf dem Punkt-Sperrbildschirm, darunter Zustand und Tasten. */
+    final class Anzeige extends View {
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        Anzeige(Context c) { super(c); setFocusable(true); setDefaultFocusHighlightEnabled(false); p.setTypeface(Punkt.FONT); }
+
+        @Override protected void onDraw(Canvas c) {
+            c.drawColor(Punkt.BG);
+            long ms; String zustand, tasten;
+            if (rec != null) {
+                ms = (pause ? pauseSeit : SystemClock.elapsedRealtime()) - start - pausiert;
+                zustand = pause ? "Pause" : "Aufnahme";
+                tasten = "Punkt beenden · 5 Pause";
+            } else if (play != null) {
+                ms = play.getCurrentPosition();
+                zustand = (play.isPlaying() ? "Wiedergabe" : "Pause") + " · " + zeit(play.getDuration());
+                tasten = "Punkt beenden · 5 Pause · 4/6 ±10 s";
+            } else return;
+            p.setColor(Punkt.FG); p.setTextSize(80 * k);
+            c.drawText(zeit(ms), Punkt.FOCUS_X, 110 * k, p);
+            p.setColor(Punkt.DIM); p.setTextSize(Punkt.ROW_T * k);
+            c.drawText(zustand, Punkt.ROW_X, 150 * k, p);
+            if (rec != null && !pause && (SystemClock.elapsedRealtime() / 500) % 2 == 0) {
+                p.setColor(Punkt.FG);
+                c.drawCircle(getWidth() - 24 * k, 142 * k, 6 * k, p); // weisser Punkt blinkt waehrend der Aufnahme
+            }
+            p.setColor(Punkt.DIM); p.setTextSize(15 * k);
+            c.drawText(Punkt.fit(p, tasten, getWidth() - 10), 5, getHeight() - 5 * k, p);
+        }
+    }
+}

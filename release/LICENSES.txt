@@ -1,0 +1,27 @@
+Mitgelieferte fremde Programme
+==============================
+
+tools/adb, tools/fastboot (falls im Paket enthalten)
+  Android SDK Platform-Tools, (c) The Android Open Source Project.
+  Lizenz: Apache License, Version 2.0
+  Lizenztext: https://www.apache.org/licenses/LICENSE-2.0
+  Quelltext:  https://android.googlesource.com/platform/packages/modules/adb
+  Unverändert übernommen. Die vollständigen Lizenzhinweise der Platform-Tools
+  liegen, soweit vorhanden, als tools/NOTICE-platform-tools.txt bei.
+
+apps/0_ankidroid.apk
+  AnkiDroid, (c) AnkiDroid Open Source Team.
+  Lizenz: GNU General Public License, Version 3
+  Quelltext: https://github.com/ankidroid/Anki-Android
+
+lk2nd.img (falls im Paket enthalten)
+  lk2nd, Bootloader-Aufsatz für Qualcomm-Geräte.
+  Quelltext und Lizenz: https://github.com/msm8916-mainline/lk2nd
+
+Schrift in den Apps Abfahrten, Fokus und Hören (assets/noto_sans.ttf)
+  Noto Sans 1.04, (c) 2012 Google Inc.
+  Lizenz: Apache License, Version 2.0 (spätere Noto-Versionen: SIL Open Font License 1.1)
+
+Alles Übrige in diesem Paket gehört zu MP02 Rebirth (inoffiziell, nicht von Punkt),
+Lizenz: GNU General Public License, Version 3 oder später.
+Quelltext: siehe README.md im Repository.

@@ -1,0 +1,173 @@
+package de.schlenstedt.mp02.listen;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.LinearLayout;
+import de.schlenstedt.mp02.ui.Eingabe;
+import de.schlenstedt.mp02.ui.Netz;
+import de.schlenstedt.mp02.ui.Punkt;
+import java.util.ArrayList;
+import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/**
+ * Listen (Einkauf, Erledigen …), abgeglichen ueber einen eigenen Server (server/api.php, Adresse in /sdcard/MP02/server.txt);
+ * andere Geraete koennen ueber dieselbe Schnittstelle eintragen.
+ * Uebersicht: Punkt = Liste oeffnen. In der Liste: Punkt = abhaken, # = neuer Eintrag, 0 zweimal = Erledigtes entfernen, * = neu laden.
+ */
+public class MainActivity extends Activity {
+    SharedPreferences cache;
+    Punkt.Liste liste;
+    Eingabe eingabe;
+    volatile JSONArray data = new JSONArray(); // wird im Hintergrund ersetzt, im UI gelesen
+    String offen; // Name der geoeffneten Liste, null = Uebersicht
+    int selOverview;
+    boolean confirm;
+    volatile boolean busy;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        Punkt.fenster(this);
+        cache = getSharedPreferences("listen", MODE_PRIVATE);
+        liste = new Punkt.Liste(this);
+        eingabe = new Eingabe(this, "Neuer Eintrag");
+        eingabe.setOnEditorActionListener((v, a, e) -> { senden(); return true; });
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout box = new LinearLayout(this);
+        box.setPadding(Punkt.ROW_X - 4, 8, 16, 0);
+        box.addView(eingabe, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(liste, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        setContentView(root);
+        eingabe.setVisibility(View.GONE);
+        if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
+        try { data = new JSONArray(cache.getString("daten", "[]")); } catch (Exception ignored) { }
+        Netz.token(this); // Zugangsschluessel gleich beim Start aus Download uebernehmen (Datei liegt dort nur kurz)
+        show();
+    }
+
+    @Override protected void onResume() { super.onResume(); Punkt.fenster(this); liste.invalidate(); laden(); }
+
+    void hint(String s) { liste.hint = s; liste.invalidate(); } // Tastenhinweis (nur mit Tastenhilfe)
+    void status(String s) { liste.status(s); }               // Meldung, immer sichtbar
+
+    /** Netzaufruf im Hintergrund, danach Listen neu holen. */
+    final java.util.ArrayDeque<String[]> warte = new java.util.ArrayDeque<>(); // Aenderungen waehrend eines Abrufs
+
+    void netz(String msg, String[] form) {
+        if (busy) { if (form != null) warte.add(form); return; } // nicht verwerfen, danach senden
+        busy = true;
+        status(msg);
+        new Thread(() -> {
+            String err = "";
+            try {
+                if (form != null) Netz.call(this, null, form);
+                JSONObject o = new JSONObject(Netz.call(this, "a=listen"));
+                data = o.getJSONArray("listen");
+                cache.edit().putString("daten", data.toString()).apply();
+            } catch (Exception e) { err = e.getMessage() != null && e.getMessage().startsWith("Kein Server") ? "Kein Server eingerichtet (MP02/server.txt)" : "Keine Verbindung" + (e.getMessage() != null && e.getMessage().startsWith("Kein Zugang") ? " – Zugang fehlt" : ""); }
+            final String m = err;
+            runOnUiThread(() -> { busy = false; show(); status(m); if (!warte.isEmpty()) netz("Speichert …", warte.poll()); });
+        }).start();
+    }
+
+    void laden() { netz("Lädt …", null); }
+
+    JSONArray items(String name) {
+        for (int i = 0; i < data.length(); i++) {
+            JSONObject l = data.optJSONObject(i);
+            if (l != null && name.equals(l.optString("name"))) return l.optJSONArray("items");
+        }
+        return new JSONArray();
+    }
+
+    void show() {
+        List<Punkt.Item> it = new ArrayList<>();
+        if (offen == null) {
+            for (int i = 0; i < data.length(); i++) {
+                JSONObject l = data.optJSONObject(i);
+                JSONArray its = l.optJSONArray("items");
+                int open = 0;
+                for (int j = 0; its != null && j < its.length(); j++) if (!its.optJSONObject(j).optBoolean("done")) open++;
+                it.add(new Punkt.Item(l.optString("name"), open == 0 ? "leer" : open + " offen", l.optString("name")));
+            }
+            if (it.isEmpty()) it.add(new Punkt.Item("Keine Listen", "* neu laden", null));
+            liste.set(it, selOverview);
+        } else {
+            JSONArray its = items(offen);
+            for (int j = 0; j < its.length(); j++) {
+                JSONObject x = its.optJSONObject(j);
+                boolean done = x.optBoolean("done");
+                // Erledigtes bleibt sichtbar, aber mit Vermerk – wie abgehakt auf Papier
+                it.add(new Punkt.Item(x.optString("t"), done ? "erledigt" : null, new Object[]{j, x.optString("t"), done}));
+            }
+            if (it.isEmpty()) it.add(new Punkt.Item(offen + " ist leer", "# neuer Eintrag", null));
+            liste.set(it, liste.selected());
+        }
+    }
+
+    void senden() {
+        String t = eingabe.getText().toString().trim();
+        eingabe.setText("");
+        eingabe.hideKeyboard();
+        eingabe.setVisibility(View.GONE);
+        liste.requestFocus();
+        if (!t.isEmpty() && offen != null) netz("Speichert …", new String[]{"a", "add", "liste", offen, "t", t});
+    }
+
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (eingabe.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
+            int k = e.getKeyCode();
+            if (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER) { senden(); return true; }
+            if (k == KeyEvent.KEYCODE_BACK) { eingabe.setText(""); senden(); return true; }
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
+    @Override public boolean onKeyDown(int c, KeyEvent e) {
+        if (c != KeyEvent.KEYCODE_0 && confirm) { confirm = false; liste.status(""); } // Rueckfrage verfaellt
+        switch (c) {
+            case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
+            case KeyEvent.KEYCODE_STAR: laden(); return true;
+            case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: {
+                Punkt.Item it = liste.current();
+                if (it == null || it.tag == null) return true;
+                if (offen == null) { selOverview = liste.selected(); offen = (String) it.tag; liste.set(new ArrayList<>(), 0); show(); hint("# neuer Eintrag"); }
+                else { // Position plus Text und bisheriger Zustand: der Server trifft so auch nach Verschiebungen den richtigen Eintrag
+                    Object[] x = (Object[]) it.tag;
+                    netz("Speichert …", new String[]{"a", "toggle", "liste", offen, "i", String.valueOf(x[0]), "t", (String) x[1], "done", (Boolean) x[2] ? "1" : "0"});
+                }
+                return true;
+            }
+            case KeyEvent.KEYCODE_POUND:
+                if (offen == null) return true;
+                eingabe.setVisibility(View.VISIBLE);
+                eingabe.requestFocus();
+                return true;
+            case KeyEvent.KEYCODE_0:
+                if (offen == null) return true;
+                if (confirm) { confirm = false; netz("Räumt auf …", new String[]{"a", "aufraeumen", "liste", offen}); }
+                else { confirm = true; status("Nochmal 0: Erledigtes entfernen"); }
+                return true;
+            case KeyEvent.KEYCODE_BACK:
+                if (offen == null) return super.onKeyDown(c, e);
+                offen = null;
+                show();
+                hint("");
+                return true;
+            default: return super.onKeyDown(c, e);
+        }
+    }
+}

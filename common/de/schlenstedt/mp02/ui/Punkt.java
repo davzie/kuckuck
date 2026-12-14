@@ -1,0 +1,208 @@
+package de.schlenstedt.mp02.ui;
+
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.view.View;
+import android.view.animation.PathInterpolator;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Gemeinsame Gestaltung aller eigenen Apps, abgenommen vom Punkt-Startbildschirm (SimLauncher):
+ * Hintergrund #000e00, ausgewaehlte Zeile 40 px weiss bei x = 5, uebrige Zeilen 24 px in #81ffffff bei x = 30,
+ * Zeilenhoehe 56 / 32 px, die ausgewaehlte Zeile steht immer 84 px unter dem oberen Rand, Wechsel mit 300 ms.
+ */
+public final class Punkt {
+    // Farben: Punkt-Gruen (#000e00) oder echtes Schwarz, im Helfer waehlbar (Settings.Global mp02_farbe).
+    // Nicht final: werden beim Start der App aus der Einstellung gelesen.
+    public static int BG = 0xff000e00, FG = 0xffffffff, DIM = 0x81ffffff, FAINT = 0x40ffffff;
+    public static final String FARBE = "mp02_farbe";
+    static {
+        try {
+            Context c = (Context) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
+            if (c != null) farben(c);
+        } catch (Throwable ignored) { }
+    }
+
+    public static void farben(Context c) {
+        int f = 0;
+        try { f = android.provider.Settings.Global.getInt(c.getContentResolver(), FARBE, 0); } catch (Exception ignored) { }
+        BG = f == 1 ? 0xff000000 : 0xff000e00;
+    }
+    public static final int HEAD = 84, FOCUS_H = 56, FOCUS_T = 40, FOCUS_X = 5, ROW_H = 32, ROW_T = 24, ROW_X = 30;
+    public static final Typeface FONT = Typeface.DEFAULT;
+
+    private Punkt() { }
+
+    /** Schriftgroessen-Faktor aus den Systemeinstellungen, gekappt damit das Layout haelt. */
+    public static float scale(Context c) {
+        return Math.max(0.85f, Math.min(1.25f, c.getResources().getConfiguration().fontScale));
+    }
+
+    /** Tastenhilfe zum Kennenlernen: im Helfer ein-/ausschaltbar, ab Werk aus. Gilt fuer alle eigenen Apps. */
+    public static final String HINWEISE = "mp02_tastenhilfe";
+
+    public static boolean hinweiseAn(Context c) {
+        try { return android.provider.Settings.Global.getInt(c.getContentResolver(), HINWEISE, 0) == 1; }
+        catch (Exception e) { return false; }
+    }
+
+    /** Hintergrund des Fensters auf die aktuelle Farbe setzen (nach farben(), z. B. in onResume). */
+    public static void fenster(android.app.Activity a) {
+        farben(a);
+        a.getWindow().getDecorView().setBackgroundColor(BG);
+        a.getWindow().getDecorView().invalidate();
+    }
+
+    public static String fit(Paint p, String s, float w) {
+        if (s == null) return "";
+        if (p.measureText(s) <= w) return s;
+        int n = p.breakText(s, true, Math.max(0, w - p.measureText("…")), null);
+        return s.substring(0, n) + "…";
+    }
+
+    /** Eintrag: Text, optional eine zweite Zeile, die nur bei der ausgewaehlten Zeile erscheint. */
+    public static final class Item {
+        public final String text, sub;
+        public final Object tag;
+        public Item(String text, String sub, Object tag) { this.text = text; this.sub = sub; this.tag = tag; }
+        public Item(String text) { this(text, null, null); }
+    }
+
+    /** Liste im Stil des Punkt-Menues. Zeichnet nur bei Aenderungen. */
+    public static class Liste extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final List<Item> items = new ArrayList<>();
+        private int sel;
+        private float shift; // Animation: 1 = kommt von unten, -1 = von oben, 0 = Ruhe
+        private ValueAnimator anim;
+        private final float k;
+        // Zwei Arten Text fuer die kleine Zeile am unteren Rand:
+        //  hint   = Tastenhinweis, nur mit eingeschalteter Tastenhilfe sichtbar (laufende Vorgaenge "…" immer)
+        //  status = Meldung (Bestaetigung, Ergebnis, Fehler, Stand), immer sichtbar – mit status(String) setzen
+        public String hint = "";
+        private String meldung = "";
+        private long meldungSeit;
+        // Ruhiger Bildschirm: ein Hinweis steht nur kurz da und verschwindet dann. Nur laufende Vorgaenge ("…") bleiben.
+        private String gezeigt;
+        private long seit;
+        public static final long HINWEIS_MS = 4000;
+        private final Runnable weg = this::invalidate;
+        private View andere; // eigene Ansicht einer App, die die Hinweiszeile selbst zeichnet
+        private final Runnable wegAndere = () -> { if (andere != null) andere.invalidate(); };
+        private final boolean tastenhilfe;
+
+        /** Meldung, die immer erscheint (auch ohne Tastenhilfe), fuer 4 s; endet sie auf "…", bis sie ersetzt wird. */
+        public void status(String s) {
+            meldung = s == null ? "" : s;
+            meldungSeit = android.os.SystemClock.uptimeMillis();
+            removeCallbacks(weg);
+            if (!meldung.isEmpty()) postDelayed(weg, HINWEIS_MS + 20);
+            invalidate();
+        }
+        public String status() { return meldung; }
+
+        public Liste(Context c) {
+            super(c);
+            k = scale(c);
+            farben(c);
+            tastenhilfe = hinweiseAn(c);
+            setFocusable(true);
+            setDefaultFocusHighlightEnabled(false);
+            p.setTypeface(FONT);
+        }
+
+        public void set(List<Item> list, int select) {
+            items.clear();
+            items.addAll(list);
+            sel = Math.max(0, Math.min(select, items.size() - 1));
+            invalidate();
+        }
+
+        public int selected() { return sel; }
+        public Item current() { return sel < items.size() ? items.get(sel) : null; }
+        public int size() { return items.size(); }
+
+        /** Auswahl um d verschieben; true, wenn sich etwas geaendert hat. */
+        public boolean move(int d) {
+            if (items.isEmpty()) return false;
+            int n = Math.max(0, Math.min(items.size() - 1, sel + d));
+            if (n == sel) { hinweisZeigen(); return false; } // am Ende der Liste: Tastenhinweis noch einmal zeigen
+            sel = n;
+            if (anim != null) anim.cancel();
+            anim = ValueAnimator.ofFloat(d > 0 ? 1f : -1f, 0f);
+            anim.setDuration(300);
+            anim.setInterpolator(new PathInterpolator(0f, 0f, 0.2f, 1f)); // wie LinearOutSlowIn im Original
+            anim.addUpdateListener(a -> { shift = (float) a.getAnimatedValue(); invalidate(); });
+            anim.start();
+            return true;
+        }
+
+        /** true, solange der Tastenhinweis sichtbar sein soll (neu, laeuft noch, oder jemand hat ihn gerade gesetzt). */
+        public boolean zeigeHinweis(View v, String h) {
+            if (h == null || h.isEmpty()) { gezeigt = null; return false; }
+            // Tastenhilfe aus (Voreinstellung): Tastenhinweise bleiben weg, nur laufende Vorgaenge ("…") erscheinen
+            if (!tastenhilfe && !h.endsWith("…")) return false;
+            long jetzt = android.os.SystemClock.uptimeMillis();
+            if (!h.equals(gezeigt)) { gezeigt = h; seit = jetzt; v.removeCallbacks(weg); v.postDelayed(weg, HINWEIS_MS + 20); if (v != this) v.postDelayed(v::invalidate, HINWEIS_MS + 20); }
+            return h.endsWith("…") || jetzt - seit < HINWEIS_MS;
+        }
+
+        /** Text fuer die Hinweiszeile jetzt: zuerst eine frische Meldung, sonst der Tastenhinweis; null = keine Zeile. */
+        public String zeile(View v) {
+            if (!meldung.isEmpty()) {
+                long jetzt = android.os.SystemClock.uptimeMillis();
+                if (meldung.endsWith("…")) return meldung;
+                if (jetzt - meldungSeit < HINWEIS_MS) {
+                    if (v != this) { andere = v; v.removeCallbacks(wegAndere); v.postDelayed(wegAndere, HINWEIS_MS + 20 - (jetzt - meldungSeit)); }
+                    return meldung;
+                }
+            }
+            return zeigeHinweis(v, hint) ? hint : null;
+        }
+
+        /** Hinweis erneut kurz einblenden (z. B. bei Tastendruck, der nichts bewirkt). */
+        public void hinweisZeigen() { if (tastenhilfe) { gezeigt = null; invalidate(); } }
+
+        @Override protected void onDraw(Canvas c) {
+            c.drawColor(BG);
+            float w = getWidth();
+            float top = HEAD * k + shift * ROW_H * k;
+            String zeile = zeile(this);
+            boolean hasHint = zeile != null;
+            c.save();
+            // Mit Hinweiszeile enden die Listenzeilen sauber darueber (keine Ueberlappung am unteren Rand)
+            if (hasHint) c.clipRect(0, 0, w, getHeight() - 22 * k);
+            for (int i = 0; i < items.size(); i++) {
+                Item it = items.get(i);
+                float y;
+                if (i == sel) {
+                    y = top + FOCUS_H * k * 0.74f;
+                    p.setTextSize(FOCUS_T * k); p.setColor(FG);
+                    c.drawText(fit(p, it.text, w - FOCUS_X - 6), FOCUS_X, y, p);
+                    if (it.sub != null && !it.sub.isEmpty()) {
+                        p.setTextSize(ROW_T * 0.8f * k); p.setColor(DIM);
+                        c.drawText(fit(p, it.sub, w - ROW_X - 6), ROW_X, y + 24 * k, p);
+                    }
+                    continue;
+                }
+                float subExtra = (current() != null && current().sub != null && !current().sub.isEmpty()) ? 22 * k : 0;
+                if (i < sel) y = top - (sel - i) * ROW_H * k + ROW_H * k * 0.72f;
+                else y = top + FOCUS_H * k + subExtra + (i - sel - 1) * ROW_H * k + ROW_H * k * 0.78f;
+                if (y < -ROW_H || y > getHeight() + ROW_H) continue;
+                if (y + 7 * k > getHeight() - (hasHint ? 22 * k : 0)) continue; // halb abgeschnittene Zeile am unteren Rand weglassen
+                p.setTextSize(ROW_T * k); p.setColor(DIM);
+                c.drawText(fit(p, it.text, w - ROW_X - 6), ROW_X, y, p);
+            }
+            c.restore();
+            if (hasHint) {
+                p.setTextSize(14 * k); p.setColor(DIM);
+                float hw = p.measureText(zeile);
+                c.drawText(fit(p, zeile, w - 10), Math.max(5, (w - hw) / 2), getHeight() - 5 * k, p);
+            }
+        }
+    }
+}

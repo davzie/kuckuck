@@ -1,0 +1,80 @@
+name: Gerätetest / Device test
+description: Ergebnis eines Prüfpunkts aus TESTING.md / Result of a TESTING.md check on a real MP02
+labels: [geraetetest]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke fürs Testen! Prüfpunkte stehen in [TESTING.md](../blob/main/TESTING.md). Ein Issue je App ist ideal.
+        Bitte keine persönlichen Daten (Telefonnummern, Namen, Nachrichteninhalte, Orte).
+        Thanks for testing! One issue per app is ideal. Please don't include personal data.
+  - type: dropdown
+    id: app
+    attributes:
+      label: App
+      options: [Start, Telefon, Kontakte, Nachrichten, Wecker, Notizen, Kalender, Abfahrten, Karte, Wetter, Hören, Fokus, Diktat, Anki, Tickets, Codes, Listen, Frage, Helfer, Verzahnung / interplay, Skripte / scripts, System (Stufe 2 / stage 2)]
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Prüfpunkte aus TESTING.md / Steps from TESTING.md
+      description: Wortlaut der Prüfpunkte kopieren / copy the exact items
+      placeholder: "- [ ] Eingehender Anruf bei ausgeschaltetem, gesperrtem Bildschirm: …"
+    validations:
+      required: true
+  - type: dropdown
+    id: ergebnis
+    attributes:
+      label: Ergebnis / Result
+      options: [bestanden / passed, teilweise / partly, nicht bestanden / failed, nicht prüfbar / could not test]
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Was ist passiert? / What happened?
+      description: Bei Fehlern - erwartet vs. tatsächlich / for failures - expected vs. actual
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware-Version
+      description: "`adb shell getprop ro.build.display.id`"
+      placeholder: EU.02.01.0091
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: MP02-Rebirth-Version oder Commit / version or commit
+    validations:
+      required: true
+  - type: dropdown
+    id: stufe
+    attributes:
+      label: Installiert / Installed
+      options:
+        - "Stufe 1 neben Punkts Apps / stage 1 next to Punkt's apps"
+        - "Stufe 1 als Standard-Apps / stage 1 as defaults"
+        - "Stufe 1 + Stufe 2 (System) / stage 1 + 2"
+    validations:
+      required: true
+  - type: textarea
+    id: akku
+    attributes:
+      label: Akku / Battery
+      description: Stand vorher/nachher, am Kabel ja/nein, unerwartete Neustarts / level before/after, on cable, unexpected reboots
+      placeholder: "vorher 78 %, nachher 74 %, ohne Kabel, kein Neustart"
+    validations:
+      required: true
+  - type: input
+    id: sim
+    attributes:
+      label: SIM / Netz (optional)
+      description: mit/ohne SIM, Land, VoLTE – keine Nummern / with/without SIM, country, VoLTE – no numbers
+  - type: textarea
+    id: log
+    attributes:
+      label: Log (optional)
+      description: "`adb logcat -d`, persönliche Daten entfernt / personal data removed"
+      render: text

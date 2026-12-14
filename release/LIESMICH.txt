@@ -1,0 +1,37 @@
+MP02 Rebirth – Einrichtung
+==========================
+
+Was ist das?
+Neue Apps und Einstellungen für das Punkt MP02. Inoffiziell, nicht von Punkt.
+Der Assistent spielt alles Schritt für Schritt auf das Telefon und fragt vor
+jeder wichtigen Änderung nach. Dauer: etwa 45 Minuten.
+
+So geht es (Mac)
+1. Diesen Ordner vollständig entpacken und beisammen lassen.
+2. Telefon aufladen (mindestens 60 %) und das Kabel bereitlegen.
+3. Doppelklick auf „MP02 einrichten“ (das Programm, nicht die .command-Datei).
+4. Den Fenstern folgen. Abbrechen ist jederzeit möglich; ein erneuter Start
+   macht dort weiter, wo aufgehört wurde.
+
+Wenn macOS das Programm nicht öffnen will
+macOS kennt den Hersteller nicht und blockiert deshalb den ersten Start.
+- Rechtsklick (oder ctrl-Klick) auf „MP02 einrichten“ › „Öffnen“ › „Öffnen“.
+- Erscheint kein „Öffnen“: Systemeinstellungen › Datenschutz & Sicherheit,
+  ganz unten „Dennoch öffnen“ wählen.
+Das ist nur beim ersten Mal nötig.
+
+Wenn der Assistent den Ordner „apps“ nicht findet
+Er fragt dann nach dem Ordner. Einfach diesen entpackten Ordner auswählen.
+
+Alles rückgängig machen
+„MP02 einrichten“ erneut öffnen und im ersten Fenster
+„Alles rückgängig machen“ wählen.
+
+Linux (oder falls das Programm gar nicht startet)
+„MP02 einrichten.command“ bzw. installer.sh im Terminal starten.
+Rückgängig: deinstallieren.sh
+
+Mehr
+ANLEITUNG.md        – Bedienung des Telefons
+ANLEITUNG-SYSTEM.md – optionale System-Reparaturen (nur für Fortgeschrittene)
+LICENSES.txt        – Lizenzen der mitgelieferten fremden Programme

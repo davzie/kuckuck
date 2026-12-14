@@ -1,0 +1,40 @@
+# Automatische Pruefung bei jedem Hochladen: Codefehler/Sicherheitsmuster (Semgrep) und versehentlich
+# eingecheckte Geheimnisse (Gitleaks). Laeuft auf GitHub, braucht weder Telefon noch Mac.
+name: review
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"
+jobs:
+  semgrep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install semgrep
+      - name: Semgrep (Java, Geheimnisse)
+        run: |
+          semgrep scan --metrics=off --config p/java --config p/secrets \
+            --exclude extern --exclude sdk --exclude jadx --exclude repo --exclude pt33 --exclude backup \
+            --text --output semgrep.txt || true
+          cat semgrep.txt
+          semgrep scan --metrics=off --config p/java --config p/secrets \
+            --exclude extern --exclude sdk --exclude jadx --exclude repo --exclude pt33 --exclude backup \
+            --severity ERROR --error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: semgrep
+          path: semgrep.txt
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

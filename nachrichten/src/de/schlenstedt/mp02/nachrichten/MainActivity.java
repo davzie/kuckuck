@@ -1,0 +1,623 @@
+package de.schlenstedt.mp02.nachrichten;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ContentUris;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.database.ContentObserver;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.provider.ContactsContract;
+import android.provider.Telephony;
+import android.text.InputType;
+import android.text.Layout;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import de.schlenstedt.mp02.ui.Apps;
+import de.schlenstedt.mp02.ui.Eingabe;
+import de.schlenstedt.mp02.ui.Punkt;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Nachrichten (SMS) als Standard-App, aufgebaut wie das Punkt-Original (com.android.mms):
+ * Liste: Vorlagen, Neue Nachricht, dann die Konversationen (Zaehler fuer Ungelesenes, D = Entwurf).
+ * Konversation: Sprechblasen; hoch/runter von Nachricht zu Nachricht (lange seitenweise, 2 Zeilen bleiben),
+ * Punkt = Menue zur Nachricht, # oder runter am Ende = Schreibfeld, Anruftaste = anrufen.
+ * Schreibfeld: Punkt sendet, hoch/runter bewegt den Cursor zeilenweise; unten weiter = Menue
+ * (Senden an …, Als Entwurf speichern, …), oben weiter = zurueck zu den Nachrichten, Zurueck = Entwurf.
+ * Verbesserungen: eine Mitteilung je Nachricht (ein Ton), Datenbank nur im Hintergrund, kein Abfragen im Takt.
+ */
+public class MainActivity extends Activity {
+    static final int LISTE = 0, FADEN = 1, SCHREIBEN = 2, NUMMER = 3, VORLAGE_NEU = 4, MENUE = 5, KONTAKTE = 6, VORLAGEN = 7;
+    static final String TRENN = "\u001e";
+
+    interface Wahl { void nimm(String eintrag); }
+
+    static final class Kopf {
+        final long id; final String nr, text; final int typ; final long datum; int neu;
+        Kopf(long id, String nr, String text, int typ, long datum) { this.id = id; this.nr = nr; this.text = text; this.typ = typ; this.datum = datum; }
+    }
+
+    final ExecutorService bg = Executors.newSingleThreadExecutor();
+    final Handler h = new Handler();
+    SharedPreferences prefs;
+    Zeilen zeilen;
+    Faden fadenView;
+    Punkt.Liste liste;
+    Eingabe eingabe;
+    TextView titel, sendenAn, toast;
+    LinearLayout spalte, box;
+    int modus = LISTE;
+    long faden = -1, gewaehlt = -1, umzugVon = -1; // umzugVon: Faden, dessen Entwurf zum neuen Empfaenger umzieht
+    String nr = "", name = "", mitText; // mitText: Text fuer die naechste neue Nachricht (Weiterleiten, Vorlage, Teilen)
+    boolean einfuegen, gefragt;
+    Wahl wahl;
+    Runnable menueZurueck, menueHoch;
+    List<Punkt.Item> kontakte;
+
+    final Runnable neuLaden = () -> {
+        if (modus == FADEN || modus == SCHREIBEN) ladeFaden(false);
+        else if (modus == LISTE) ladeListe();
+    };
+    final Runnable toastWeg = () -> toast.setVisibility(View.GONE);
+    final ContentObserver beobachter = new ContentObserver(h) {
+        @Override public void onChange(boolean self) { h.removeCallbacks(neuLaden); h.postDelayed(neuLaden, 300); }
+    };
+
+    TextView text(float px, int farbe) {
+        TextView t = new TextView(this);
+        t.setTypeface(Punkt.FONT);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px * Punkt.scale(this));
+        t.setTextColor(farbe);
+        t.setSingleLine(true);
+        return t;
+    }
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        prefs = getSharedPreferences("nachrichten", MODE_PRIVATE);
+        zeilen = new Zeilen(this);
+        fadenView = new Faden(this);
+        liste = new Punkt.Liste(this);
+        eingabe = new Eingabe(this, "Neue Nachricht");
+        eingabe.setHintTextColor(Punkt.FAINT);
+        eingabe.setBackground(null);
+        sendenAn = text(24, Punkt.DIM);
+        sendenAn.setPadding(Punkt.ROW_X, (int) (8 * Punkt.scale(this)), 5, 0);
+        box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Punkt.ROW_X - 4, 0, 5, 12);
+        box.addView(eingabe, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        box.addView(sendenAn);
+        spalte = new LinearLayout(this);
+        spalte.setOrientation(LinearLayout.VERTICAL);
+        spalte.addView(fadenView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        spalte.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        titel = text(24, Punkt.FG);
+        titel.setPadding(Punkt.FOCUS_X, (int) (10 * Punkt.scale(this)), 5, (int) (10 * Punkt.scale(this)));
+        toast = text(16, Punkt.DIM);
+        toast.setGravity(Gravity.CENTER);
+        toast.setPadding(5, 4, 5, 4);
+        FrameLayout root = new FrameLayout(this);
+        root.addView(zeilen);
+        root.addView(spalte);
+        root.addView(liste);
+        root.addView(titel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+        root.addView(toast, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        setContentView(root);
+        toast.setVisibility(View.GONE);
+        zeige(LISTE);
+        String[] rechte = {Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS,
+            Manifest.permission.READ_CONTACTS, Manifest.permission.READ_PHONE_STATE, Manifest.permission.WRITE_EXTERNAL_STORAGE};
+        for (String r : rechte) if (checkSelfPermission(r) != PackageManager.PERMISSION_GRANTED) { requestPermissions(rechte, 1); break; }
+        absicht(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); absicht(i); }
+
+    @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) { neuLaden.run(); }
+
+    @Override protected void onResume() {
+        super.onResume();
+        Punkt.fenster(this);
+        Sms.NAMEN.clear(); // Kontakte koennen inzwischen umbenannt oder neu angelegt sein
+        titel.setBackgroundColor(Punkt.BG);
+        toast.setBackgroundColor(Punkt.BG);
+        Sms.offen = modus == FADEN || modus == SCHREIBEN ? faden : -1;
+        getContentResolver().registerContentObserver(Telephony.Sms.CONTENT_URI, true, beobachter);
+        if (!gefragt && !getPackageName().equals(Telephony.Sms.getDefaultSmsPackage(this))) {
+            gefragt = true; // einmal je Start anbieten, diese App zur Standard-App zu machen
+            try { startActivity(new Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT).putExtra(Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, getPackageName())); }
+            catch (Exception ignored) { }
+        }
+        neuLaden.run();
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        Sms.offen = -1;
+        getContentResolver().unregisterContentObserver(beobachter);
+        h.removeCallbacks(neuLaden);
+        if (modus == SCHREIBEN) entwurf(eingabe.getText().toString()); // nichts verlieren, wenn ein Anruf kommt
+    }
+
+    @Override protected void onDestroy() { bg.shutdown(); super.onDestroy(); }
+
+    void zeige(int m) {
+        modus = m;
+        boolean schreibt = m == SCHREIBEN || m == NUMMER || m == VORLAGE_NEU;
+        zeilen.setVisibility(m == LISTE ? View.VISIBLE : View.GONE);
+        spalte.setVisibility(m == FADEN || schreibt ? View.VISIBLE : View.GONE);
+        fadenView.setVisibility(m == FADEN || m == SCHREIBEN ? View.VISIBLE : View.GONE);
+        box.setVisibility(schreibt ? View.VISIBLE : View.GONE);
+        sendenAn.setVisibility(m == SCHREIBEN ? View.VISIBLE : View.GONE);
+        liste.setVisibility(m == MENUE || m == KONTAKTE || m == VORLAGEN ? View.VISIBLE : View.GONE);
+        titel.setVisibility(m == MENUE && titel.getText().length() > 0 ? View.VISIBLE : View.GONE);
+        Sms.offen = m == FADEN || m == SCHREIBEN ? faden : -1;
+        if (schreibt) { eingabe.requestFocus(); eingabe.setSelection(eingabe.getText().length()); }
+        else { eingabe.hideKeyboard(); (m == LISTE ? zeilen : m == FADEN ? fadenView : (View) liste).requestFocus(); }
+    }
+
+    void melde(String s) {
+        toast.setText(s);
+        toast.setVisibility(View.VISIBLE);
+        h.removeCallbacks(toastWeg);
+        h.postDelayed(toastWeg, 3000);
+    }
+
+    /** Menue im Punkt-Stil (wie TwoLineMenuAdapter/ChoiceDialog des Originals), Titel optional. */
+    void menue(String t, List<String> eintraege, int sel, Wahl w, Runnable zurueck, Runnable hoch) {
+        List<Punkt.Item> it = new ArrayList<>();
+        for (String s : eintraege) it.add(new Punkt.Item(s));
+        liste.set(it, sel);
+        liste.hint = "";
+        titel.setText(t == null ? "" : t);
+        wahl = w; menueZurueck = zurueck; menueHoch = hoch;
+        zeige(MENUE);
+    }
+
+    void frage(String t, Runnable ja, Runnable nein) {
+        menue(t, Arrays.asList("Nein", "Ja"), 0, e -> ("Ja".equals(e) ? ja : nein).run(), nein, null);
+    }
+
+    /** Aufruf von aussen: sms:/smsto:-Adresse, Text teilen, oder Tippen auf die Mitteilung. */
+    void absicht(Intent i) {
+        if (i == null) return;
+        final long f = i.getLongExtra("faden", -1);
+        String text = i.getStringExtra("sms_body");
+        if (text == null && Intent.ACTION_SEND.equals(i.getAction())) text = i.getStringExtra(Intent.EXTRA_TEXT);
+        String an = Sms.nummer(i.getData());
+        if (f >= 0) {
+            bg.execute(() -> {
+                String n = null;
+                try (Cursor q = getContentResolver().query(Telephony.Sms.CONTENT_URI, new String[]{Telephony.Sms.ADDRESS},
+                        Telephony.Sms.THREAD_ID + "=?", new String[]{String.valueOf(f)}, Telephony.Sms.DATE + " DESC")) {
+                    if (q != null && q.moveToFirst()) n = q.getString(0);
+                } catch (Exception ignored) { }
+                final String nn = n;
+                if (nn != null) runOnUiThread(() -> oeffnen(f, nn));
+            });
+        } else if (an != null) { mitText = text; neuAn(an); }
+        else if (text != null) { mitText = text; kontakte(); }
+        setIntent(new Intent()); // nicht noch einmal ausfuehren
+    }
+
+    // ---------- Liste ----------
+
+    static String wann(long d) {
+        Calendar c = Calendar.getInstance(), heute = Calendar.getInstance();
+        c.setTimeInMillis(d);
+        boolean gleich = c.get(Calendar.YEAR) == heute.get(Calendar.YEAR) && c.get(Calendar.DAY_OF_YEAR) == heute.get(Calendar.DAY_OF_YEAR);
+        return new SimpleDateFormat(gleich ? "HH:mm" : "d.M. HH:mm", Locale.GERMANY).format(new Date(d));
+    }
+
+    void ladeListe() {
+        bg.execute(() -> {
+            LinkedHashMap<Long, Kopf> m = new LinkedHashMap<>();
+            try (Cursor q = getContentResolver().query(Telephony.Sms.CONTENT_URI,
+                    new String[]{Telephony.Sms.THREAD_ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.TYPE, Telephony.Sms.READ, Telephony.Sms.DATE},
+                    null, null, Telephony.Sms.DATE + " DESC")) {
+                while (q != null && q.moveToNext()) {
+                    long t = q.getLong(0);
+                    Kopf k = m.get(t);
+                    if (k == null) { k = new Kopf(t, q.getString(1), q.getString(2), q.getInt(3), q.getLong(5)); m.put(t, k); }
+                    if (q.getInt(3) == Telephony.Sms.MESSAGE_TYPE_INBOX && q.getInt(4) == 0) k.neu++;
+                }
+            } catch (Exception ignored) { }
+            final List<Zeilen.Z> l = new ArrayList<>();
+            l.add(new Zeilen.Z("Vorlagen", null, 0, false, "vorlagen"));
+            l.add(new Zeilen.Z("Neue Nachricht", null, 0, false, "neu"));
+            int sel = m.isEmpty() ? 1 : 2;
+            for (Kopf k : m.values()) {
+                if (k.id == gewaehlt) sel = l.size();
+                String s = (k.typ != Telephony.Sms.MESSAGE_TYPE_INBOX ? "Ich: " : "") + (k.text == null ? "" : k.text.replace('\n', ' '));
+                l.add(new Zeilen.Z(Sms.name(this, k.nr), wann(k.datum) + " · " + s, k.neu, prefs.contains("t" + k.id), k));
+            }
+            if (m.isEmpty()) l.add(new Zeilen.Z("Keine Konversationen", null, 0, false, null));
+            final int s = sel;
+            runOnUiThread(() -> zeilen.set(l, s, 2));
+        });
+    }
+
+    // ---------- Konversation ----------
+
+    void oeffnen(long id, String nummer) {
+        faden = id; nr = nummer == null ? "" : nummer; name = Sms.NAMEN.containsKey(nr) ? Sms.NAMEN.get(nr) : nr;
+        sendenAn.setText("Senden an " + name);
+        fadenView.set(name, new ArrayList<Faden.B>(), -1);
+        zeige(FADEN);
+        ladeFaden(true);
+    }
+
+    void schliessen() {
+        if (faden >= 0) gewaehlt = faden;
+        faden = -1;
+        zeige(LISTE);
+        ladeListe();
+    }
+
+    String entwurf() { return prefs.getString("t" + faden, ""); }
+
+    void entwurf(String s) {
+        if (faden < 0) return;
+        if (s == null || s.trim().isEmpty()) prefs.edit().remove("t" + faden).apply();
+        else prefs.edit().putString("t" + faden, s).apply();
+    }
+
+    /** Nachrichten im Hintergrund lesen; ungelesenZuerst: bei der ersten ungelesenen anfangen, sonst bei der letzten. */
+    void ladeFaden(final boolean ungelesenZuerst) {
+        final long f = faden;
+        final String n0 = nr;
+        if (f < 0) return;
+        bg.execute(() -> {
+            final String wer = Sms.name(this, n0);
+            final List<Faden.B> l = new ArrayList<>();
+            int neu = -1;
+            try (Cursor q = getContentResolver().query(Telephony.Sms.CONTENT_URI,
+                    new String[]{Telephony.Sms._ID, Telephony.Sms.BODY, Telephony.Sms.TYPE, Telephony.Sms.DATE, Telephony.Sms.READ},
+                    Telephony.Sms.THREAD_ID + "=?", new String[]{String.valueOf(f)}, Telephony.Sms.DATE + " ASC")) {
+                while (q != null && q.moveToNext()) {
+                    int typ = q.getInt(2);
+                    if (typ == Telephony.Sms.MESSAGE_TYPE_DRAFT) continue;
+                    boolean ich = typ != Telephony.Sms.MESSAGE_TYPE_INBOX;
+                    String kopf = wann(q.getLong(3));
+                    if (typ == Telephony.Sms.MESSAGE_TYPE_FAILED) kopf += " · Nachricht nicht gesendet";
+                    else if (typ == Telephony.Sms.MESSAGE_TYPE_OUTBOX || typ == Telephony.Sms.MESSAGE_TYPE_QUEUED) kopf += " · Wird gesendet...";
+                    if (neu < 0 && !ich && q.getInt(4) == 0) neu = l.size();
+                    l.add(new Faden.B(q.getLong(0), q.getString(1), kopf, ich, typ));
+                }
+            } catch (Exception ignored) { }
+            try { // gelesen vermerken
+                ContentValues v = new ContentValues();
+                v.put(Telephony.Sms.READ, 1); v.put(Telephony.Sms.SEEN, 1);
+                getContentResolver().update(Telephony.Sms.CONTENT_URI, v,
+                    Telephony.Sms.THREAD_ID + "=? AND " + Telephony.Sms.READ + "=0", new String[]{String.valueOf(f)});
+            } catch (Exception ignored) { }
+            Sms.leise(this);
+            final int start = ungelesenZuerst ? neu : -1;
+            runOnUiThread(() -> {
+                if (faden != f) return;
+                name = wer;
+                sendenAn.setText("Senden an " + wer);
+                fadenView.set(wer, l, start);
+            });
+        });
+    }
+
+    void schreiben() {
+        eingabe.setSingleLine(false);
+        eingabe.setMaxLines(4);
+        eingabe.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        eingabe.setHint("Neue Nachricht");
+        String t = entwurf();
+        if (mitText != null) { t = t.isEmpty() ? mitText : t + " " + mitText; mitText = null; }
+        eingabe.setText(t);
+        zeige(SCHREIBEN);
+    }
+
+    int zeile(boolean letzte) {
+        Layout l = eingabe.getLayout();
+        if (l == null) return 0;
+        return letzte ? l.getLineCount() - 1 : l.getLineForOffset(eingabe.getSelectionStart());
+    }
+
+    void senden() {
+        final String t = eingabe.getText().toString().trim();
+        if (t.isEmpty()) { melde("Bitte geben Sie eine Nachricht ein"); return; }
+        entwurf("");
+        eingabe.setText("");
+        zeige(FADEN);
+        melde("Nachricht wird gesendet...");
+        final String an = nr;
+        bg.execute(() -> { Sms.senden(getApplicationContext(), an, t); runOnUiThread(() -> ladeFaden(false)); });
+    }
+
+    /** Menue unter dem Schreibfeld (wie im Original: Senden an …, Als Entwurf speichern, …). */
+    void schreibMenue() {
+        final String text = eingabe.getText().toString();
+        List<String> e = new ArrayList<>(Arrays.asList("Senden an " + name, "Als Entwurf speichern"));
+        if (name.equals(nr)) e.add("Zu Kontakten hinzufügen");
+        e.addAll(Arrays.asList("Empfänger bearbeiten", "Vorlage", "Konversation löschen"));
+        menue(null, e, 0, w -> {
+            if (w.startsWith("Senden an")) { zeige(SCHREIBEN); senden(); }
+            else if (w.equals("Als Entwurf speichern")) { entwurf(text); zeige(FADEN); if (!text.trim().isEmpty()) melde("Nachricht als Entwurf gespeichert"); }
+            else if (w.equals("Zu Kontakten hinzufügen")) {
+                entwurf(text);
+                zeige(FADEN);
+                if (!Apps.starte(this, new Intent(ContactsContract.Intents.Insert.ACTION).setType(ContactsContract.RawContacts.CONTENT_TYPE)
+                        .putExtra(ContactsContract.Intents.Insert.PHONE, nr), Apps.KONTAKTE)) melde("Keine Kontakte-App");
+            } else if (w.equals("Empfänger bearbeiten")) {
+                // Text zieht zum neuen Empfaenger um; bis der gewaehlt ist, bleibt er als Entwurf hier (Abbrechen verliert nichts)
+                entwurf(text); umzugVon = faden; mitText = text.trim().isEmpty() ? null : text; kontakte();
+            }
+            else if (w.equals("Vorlage")) { entwurf(text); vorlagen(true); }
+            else frage("Konversation löschen?", () -> loeschen(faden), () -> zeige(SCHREIBEN));
+        }, () -> zeige(SCHREIBEN), () -> zeige(SCHREIBEN));
+    }
+
+    /** Punkt auf einer Nachricht: Menue wie ConversationSingleMessage im Original. */
+    void nachrichtMenue() {
+        final Faden.B x = fadenView.gewaehlt();
+        if (x == null) { schreiben(); return; }
+        List<String> e = new ArrayList<>(Arrays.asList("Antworten", "Weiterleiten"));
+        if (x.typ == Telephony.Sms.MESSAGE_TYPE_FAILED) e.add(0, "Erneut versuchen");
+        e.addAll(Arrays.asList("Als Notiz speichern", "Anrufen", "Löschen"));
+        final Uri u = ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, x.id);
+        menue(x.kopf, e, 0, w -> {
+            if (w.equals("Antworten")) schreiben();
+            else if (w.equals("Weiterleiten")) { mitText = x.text; kontakte(); }
+            else if (w.equals("Anrufen")) { zeige(FADEN); anrufen(nr); }
+            else if (w.equals("Erneut versuchen")) {
+                zeige(FADEN);
+                final String an = nr;
+                bg.execute(() -> {
+                    try { getContentResolver().delete(u, null, null); } catch (Exception ignored) { }
+                    Sms.senden(getApplicationContext(), an, x.text);
+                });
+            } else if (w.equals("Als Notiz speichern")) { zeige(FADEN); bg.execute(() -> notiz(x.text)); }
+            else frage("Nachricht löschen?", () -> {
+                zeige(FADEN);
+                bg.execute(() -> { try { getContentResolver().delete(u, null, null); } catch (Exception ignored) { } });
+            }, () -> zeige(FADEN));
+        }, () -> zeige(FADEN), null);
+    }
+
+    /** Text als .txt in /sdcard/Notizen ablegen (dort liest ihn die App Notizen). */
+    void notiz(String t) {
+        File d = new File(Environment.getExternalStorageDirectory(), "Notizen");
+        boolean ok = d.isDirectory() || d.mkdirs();
+        if (ok) {
+            File f = new File(d, new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(new Date()) + ".txt");
+            try (OutputStream o = new FileOutputStream(f)) { o.write(t.getBytes(StandardCharsets.UTF_8)); }
+            catch (Exception e) { ok = false; }
+        }
+        final boolean gut = ok;
+        runOnUiThread(() -> melde(gut ? "Als Notiz gespeichert" : "Speichern nicht möglich"));
+    }
+
+    void anrufen(String n) {
+        if (n == null || n.isEmpty()) return;
+        if (!Apps.starte(this, new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", n, null)), Apps.TELEFON)) melde("Keine Telefon-App");
+    }
+
+    void loeschen(final long id) {
+        prefs.edit().remove("t" + id).apply();
+        faden = -1;
+        zeige(LISTE);
+        bg.execute(() -> {
+            try { getContentResolver().delete(Uri.withAppendedPath(Telephony.Threads.CONTENT_URI, String.valueOf(id)), null, null); }
+            catch (Exception e) {
+                try { getContentResolver().delete(Telephony.Sms.CONTENT_URI, Telephony.Sms.THREAD_ID + "=?", new String[]{String.valueOf(id)}); }
+                catch (Exception ignored) { }
+            }
+            runOnUiThread(this::ladeListe);
+        });
+    }
+
+    // ---------- Empfaenger, Vorlagen ----------
+
+    /** Neue Nachricht: Empfaenger waehlen (Nummer eingeben oder Kontakt). */
+    void kontakte() {
+        List<Punkt.Item> it = new ArrayList<>();
+        it.add(new Punkt.Item("Nummer eingeben", "An", null));
+        if (kontakte != null) it.addAll(kontakte);
+        liste.set(it, 0);
+        liste.hint = "";
+        zeige(KONTAKTE);
+        if (kontakte != null) return;
+        bg.execute(() -> {
+            final List<Punkt.Item> k = new ArrayList<>();
+            try (Cursor q = getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER},
+                    null, null, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE LOCALIZED ASC")) {
+                while (q != null && q.moveToNext()) if (q.getString(1) != null) k.add(new Punkt.Item(q.getString(0), q.getString(1), q.getString(1)));
+            } catch (Exception ignored) { }
+            runOnUiThread(() -> {
+                kontakte = k;
+                if (modus != KONTAKTE) return;
+                List<Punkt.Item> alle = new ArrayList<>();
+                alle.add(new Punkt.Item("Nummer eingeben", "An", null));
+                alle.addAll(k);
+                liste.set(alle, liste.selected());
+            });
+        });
+    }
+
+    void neuAn(final String an) {
+        bg.execute(() -> {
+            long id = -1;
+            try { id = Telephony.Threads.getOrCreateThreadId(this, an); } catch (Exception ignored) { }
+            final long t = id;
+            runOnUiThread(() -> {
+                if (t < 0) { zeige(LISTE); melde("Nummer nicht möglich"); return; }
+                if (umzugVon >= 0) { prefs.edit().remove("t" + umzugVon).apply(); umzugVon = -1; } // Entwurf ist mit umgezogen
+                oeffnen(t, an);
+                schreiben();
+            });
+        });
+    }
+
+    List<String> vorlagenText() {
+        String s = prefs.getString("vorlagen", null);
+        if (s == null) return new ArrayList<>(Arrays.asList("Ich rufe zurück.", "Bin unterwegs.", "Komme etwas später.", "Danke!"));
+        return s.isEmpty() ? new ArrayList<String>() : new ArrayList<String>(Arrays.asList(s.split(TRENN)));
+    }
+
+    void vorlagenSichern(List<String> l) {
+        StringBuilder b = new StringBuilder();
+        for (String s : l) b.append(b.length() > 0 ? TRENN : "").append(s);
+        prefs.edit().putString("vorlagen", b.toString()).apply();
+    }
+
+    void vorlagen(boolean insText) {
+        einfuegen = insText;
+        List<Punkt.Item> it = new ArrayList<>();
+        it.add(new Punkt.Item("Neue Vorlage", null, null));
+        List<String> v = vorlagenText();
+        for (int i = 0; i < v.size(); i++) it.add(new Punkt.Item(v.get(i), null, i));
+        liste.set(it, v.isEmpty() ? 0 : 1);
+        liste.hint = "0 = Vorlage löschen";
+        zeige(VORLAGEN);
+    }
+
+    // ---------- Tasten ----------
+
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (box.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
+            int c = e.getKeyCode();
+            String t = eingabe.getText().toString().trim();
+            if (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) {
+                if (modus == SCHREIBEN) senden();
+                else if (modus == NUMMER) { if (t.isEmpty()) melde("An"); else neuAn(t); }
+                else { if (!t.isEmpty()) { List<String> v = vorlagenText(); v.add(t); vorlagenSichern(v); } vorlagen(einfuegen); }
+                return true;
+            }
+            if (c == KeyEvent.KEYCODE_BACK) {
+                if (modus == SCHREIBEN) {
+                    entwurf(eingabe.getText().toString());
+                    if (!t.isEmpty()) melde("Nachricht als Entwurf gespeichert");
+                    zeige(FADEN);
+                } else if (modus == NUMMER) kontakte();
+                else vorlagen(einfuegen);
+                return true;
+            }
+            if (modus == SCHREIBEN && c == KeyEvent.KEYCODE_DPAD_UP && zeile(false) == 0) { // oben raus: zurueck zu den Nachrichten
+                entwurf(eingabe.getText().toString());
+                zeige(FADEN);
+                return true;
+            }
+            if (modus == SCHREIBEN && c == KeyEvent.KEYCODE_DPAD_DOWN && zeile(false) >= zeile(true)) { schreibMenue(); return true; }
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
+    @Override public boolean onKeyDown(int c, KeyEvent e) {
+        switch (modus) {
+            case FADEN:
+                switch (c) {
+                    case KeyEvent.KEYCODE_DPAD_UP: fadenView.bewegen(-1); return true;
+                    case KeyEvent.KEYCODE_DPAD_DOWN: if (!fadenView.bewegen(1)) schreiben(); return true;
+                    case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: nachrichtMenue(); return true;
+                    case KeyEvent.KEYCODE_POUND: schreiben(); return true;
+                    case KeyEvent.KEYCODE_CALL: anrufen(nr); return true;
+                    case KeyEvent.KEYCODE_BACK: schliessen(); return true;
+                    default: return super.onKeyDown(c, e);
+                }
+            case MENUE: case KONTAKTE: case VORLAGEN: {
+                Punkt.Item it = liste.current();
+                switch (c) {
+                    case KeyEvent.KEYCODE_DPAD_UP:
+                        if (modus == MENUE && liste.selected() == 0 && menueHoch != null) { menueHoch.run(); return true; }
+                        liste.move(-1); return true;
+                    case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
+                    case KeyEvent.KEYCODE_BACK:
+                        if (modus == MENUE) menueZurueck.run();
+                        else if (modus == VORLAGEN && einfuegen) schreiben();
+                        else { mitText = null; umzugVon = -1; zeige(LISTE); ladeListe(); }
+                        return true;
+                    case KeyEvent.KEYCODE_0: case KeyEvent.KEYCODE_DEL:
+                        if (modus == VORLAGEN && it != null && it.tag != null) {
+                            final int i = (Integer) it.tag;
+                            final boolean ins = einfuegen;
+                            frage("Vorlage löschen?", () -> { List<String> v = vorlagenText(); if (i < v.size()) v.remove(i); vorlagenSichern(v); vorlagen(ins); }, () -> vorlagen(ins));
+                        }
+                        return true;
+                    case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
+                        if (it == null) return true;
+                        if (modus == MENUE) wahl.nimm(it.text);
+                        else if (modus == KONTAKTE) {
+                            if (it.tag != null) neuAn((String) it.tag);
+                            else {
+                                eingabe.setSingleLine(true);
+                                eingabe.setInputType(InputType.TYPE_CLASS_PHONE);
+                                eingabe.setHint("An");
+                                eingabe.setText("");
+                                zeige(NUMMER);
+                            }
+                        } else if (it.tag == null) {
+                            eingabe.setSingleLine(false);
+                            eingabe.setMaxLines(4);
+                            eingabe.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+                            eingabe.setHint("Neue Vorlage");
+                            eingabe.setText("");
+                            zeige(VORLAGE_NEU);
+                        } else if (einfuegen) { mitText = it.text; schreiben(); }
+                        else { mitText = it.text; kontakte(); }
+                        return true;
+                    default: return super.onKeyDown(c, e);
+                }
+            }
+            case LISTE: {
+                Zeilen.Z z = zeilen.current();
+                Kopf k = z != null && z.tag instanceof Kopf ? (Kopf) z.tag : null;
+                switch (c) {
+                    case KeyEvent.KEYCODE_DPAD_UP: zeilen.move(-1); return true;
+                    case KeyEvent.KEYCODE_DPAD_DOWN: zeilen.move(1); return true;
+                    case KeyEvent.KEYCODE_POUND: kontakte(); return true;
+                    case KeyEvent.KEYCODE_CALL: if (k != null) anrufen(k.nr); return true;
+                    case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
+                        if (z == null) return true;
+                        if ("vorlagen".equals(z.tag)) vorlagen(false);
+                        else if ("neu".equals(z.tag)) kontakte();
+                        else if (k != null) oeffnen(k.id, k.nr);
+                        return true;
+                    case KeyEvent.KEYCODE_0: case KeyEvent.KEYCODE_DEL:
+                        if (k == null) return true;
+                        final long id = k.id;
+                        gewaehlt = id;
+                        frage("Konversation löschen?", () -> loeschen(id), () -> { zeige(LISTE); ladeListe(); });
+                        return true;
+                    default: return super.onKeyDown(c, e);
+                }
+            }
+            default: return super.onKeyDown(c, e);
+        }
+    }
+}
