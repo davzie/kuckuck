@@ -48,7 +48,7 @@ public class Tasten extends AccessibilityService {
     };
 
     private final BroadcastReceiver an = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) { Hell.auto(c); if (Warm.modus(c) == 2) Warm.auto(c); Sensorruhe.apply(c); } // Sensorruhe auch hier: nach Neuinstallation fehlte beim ersten Start noch die Berechtigung
+        @Override public void onReceive(Context c, Intent i) { Hell.auto(c); if (Warm.modus(c) == 2) Warm.auto(c); }
     };
 
     private Ohr ohr;
@@ -85,7 +85,6 @@ public class Tasten extends AccessibilityService {
         ohr = new Ohr(this);
         heben = new Annehmen(this);
         Vorwecker.plan(this);
-        Sensorruhe.apply(this);
         try { ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).listen(anruf, android.telephony.PhoneStateListener.LISTEN_CALL_STATE); } catch (Exception ignored) { }
         filtern();
     }

@@ -19,7 +19,7 @@ public class Einstellungen extends Activity {
     static final String RUHE_FAV = "ruhe_nur_favoriten", VORWECKER = "vorwecker", OHR = "ohr", LADEN = "ladehinweis", HELL_AUTO = "hell_auto", LAUT_PFEILE = "laut_pfeile";
 
     static SharedPreferences p(Context c) { return c.getSharedPreferences("einst", Context.MODE_PRIVATE); }
-    static boolean get(Context c, String k) { return p(c).getBoolean(k, !k.equals(RUHE_FAV) && !k.equals(HELL_AUTO) && !k.equals(Annehmen.HEBEN) && !k.equals(LAUT_PFEILE) && !k.equals(Sensorruhe.KEY)); } // Sensorruhe ab Werk aus: der Startbildschirm ist jetzt selbst repariert
+    static boolean get(Context c, String k) { return p(c).getBoolean(k, !k.equals(RUHE_FAV) && !k.equals(HELL_AUTO) && !k.equals(Annehmen.HEBEN) && !k.equals(LAUT_PFEILE)); }
 
     Punkt.Liste liste;
     static final int HAUPT = 0, TELEFON = 1, WEITERE = 2, KUERZEL = 3, TASTEN = 4, AUSWAHL = 5, ANZEIGE = 6, TOENE = 7, WECKER = 8;
@@ -93,7 +93,6 @@ public class Einstellungen extends Activity {
             it.add(new Punkt.Item(getString(R.string.og_more), null, "og:Settings$CallsDashboardActivity"));
         } else {
             it.add(new Punkt.Item(getString(R.string.charge_hint), get(this, LADEN) ? getString(R.string.on) : aus, LADEN));
-            it.add(new Punkt.Item(getString(R.string.sensor_home), getString(get(this, Sensorruhe.KEY) ? R.string.sensor_locked : R.string.sensor_normal), Sensorruhe.KEY));
             it.add(new Punkt.Item(getString(R.string.key_help), Punkt.hinweiseAn(this) ? getString(R.string.on) : aus, "hilfe"));
             it.add(new Punkt.Item(getString(R.string.backup_sms), null, "sms"));
         }
@@ -200,7 +199,6 @@ public class Einstellungen extends Activity {
                 else {
                     p(this).edit().putBoolean(k, !get(this, k)).apply();
                     if (k.equals(VORWECKER)) Vorwecker.plan(this);
-                    if (k.equals(Sensorruhe.KEY)) Sensorruhe.apply(this);
                     if (k.equals(RUHE_FAV) && Ruhe.on(this)) Ruhe.filter(this, true); // sofort wirksam
                     if (k.equals(HELL_AUTO)) { if (get(this, HELL_AUTO)) { p(this).edit().putInt("hell_tag", hell()).apply(); Hell.auto(this); } }
                 }

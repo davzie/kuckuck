@@ -33,10 +33,7 @@ Vorher Akku über 60 %, Telefon am Kabel.
 | Touch-Modus aus | erster Tastendruck wird nicht mehr verschluckt | `overlay/system_build.sh` |
 | Doze an | Tiefschlaf bei Ruhe (Punkt hatte ihn ganz abgeschaltet) | `overlay/system_build.sh` |
 | Akku-Warnung 20 %, dunkelste Helligkeit | | `overlay/system_build.sh` |
-| Startbildschirm ohne Dauer-Sensor | rund 100 Sensor-Weckrufe pro Sekunde weniger | `sys/dexwechsel.sh` (Launcher) |
 | Sperrbildschirm-Uhr minütlich | statt jede Sekunde | `sys/dexwechsel.sh` (SystemUI) |
-| Anrufliste: Namen sauber nachschlagen | offene Datenbankabfragen geschlossen | `sys/namensuche.smali` |
-| SMS: Pfeile zeilenweise | lange Nachrichten durchblättern | `sys/mms_patch.sh` |
 | Neue Startanimation: die Taube fliegt frei | Ton aus der Original-Animation des eigenen Telefons | `sys/taube_bauen.sh`, dann `sys/taube.sh` |
 | Ruhemodus schaltet mobile Daten ab | braucht Systemrecht für den Helfer | `patch/system_apps.sh` |
 

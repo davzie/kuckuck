@@ -9,7 +9,6 @@ import android.content.Intent;
 /**
  * Frueher: „Sanft wecken“ (Vorwecker) im Helfer. Das wohnt jetzt im Wecker selbst (Einstellungen › Vorwecken,
  * je Wecker oder fuer alle), damit es nur eine Stelle gibt. Hier bleibt nur:
- *  - nach dem Neustart die Sensorruhe anwenden,
  *  - einen noch vom alten Helfer gestellten Vorwecker abbestellen.
  */
 public class Vorwecker extends BroadcastReceiver {
@@ -20,6 +19,6 @@ public class Vorwecker extends BroadcastReceiver {
     }
 
     @Override public void onReceive(Context c, Intent i) {
-        if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) { plan(c); Sensorruhe.apply(c); }
+        if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) plan(c);
     }
 }

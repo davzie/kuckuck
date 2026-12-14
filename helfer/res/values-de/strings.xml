@@ -71,9 +71,6 @@
     <string name="menu_sounds">Menütöne</string>
     <string name="menu_sounds_on">an · bei Lautlos ohnehin still</string>
     <string name="lock_sounds">Sperrtöne</string>
-    <string name="sensor_home">Sensor Startbildschirm</string>
-    <string name="sensor_locked">gesperrt</string>
-    <string name="sensor_normal">normal (Startbildschirm repariert)</string>
     <string name="backup_sms">SMS sichern</string>
     <string name="backup_sms_sub">als Tabelle in Download · für andere Apps lesbar</string>
     <string name="hint_dot_opens">Punkt öffnet</string>
