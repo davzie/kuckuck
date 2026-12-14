@@ -18,6 +18,8 @@ final class Lib {
     static final File BOOKS = new File(ROOT, "Hörbücher");
     static final File PODS = new File(ROOT, "Podcasts");
     static final File MUSIK = new File(ROOT, "Musik");
+    /** Name der losen Titel im Musikordner; MainActivity setzt die Uebersetzung (R.string.single_tracks). */
+    static String einzelneTitel = "Einzelne Titel";
     private static final String[] EXT = {".mp3", ".m4a", ".m4b", ".aac", ".ogg", ".opus", ".oga", ".flac", ".wav"};
 
     /** Ein abspielbares Stueck: Hoerbuch (mehrere Dateien) oder Folge (eine Quelle). */
@@ -129,7 +131,7 @@ final class Lib {
         if (songs.isEmpty()) return;
         Track t = new Track();
         t.key = "m:" + d.getAbsolutePath();
-        t.title = d.equals(MUSIK) ? "Einzelne Titel" : d.getName();
+        t.title = d.equals(MUSIK) ? einzelneTitel : d.getName();
         t.sub = d.getParentFile() == null || d.getParentFile().equals(MUSIK) || d.equals(MUSIK) ? "" : d.getParentFile().getName();
         t.uris = new String[songs.size()];
         t.names = new String[songs.size()];
@@ -314,7 +316,7 @@ final class Lib {
         List<Feed> old = load(c), out = new ArrayList<>();
         int fail = 0;
         List<String> urls = feedUrls();
-        if (urls.isEmpty()) return "Keine Sendungen eingetragen"; // Zwischenspeicher nicht mit Leerem ueberschreiben
+        if (urls.isEmpty()) return c.getString(R.string.no_shows); // Zwischenspeicher nicht mit Leerem ueberschreiben
         for (String u : urls) {
             try { out.add(fetch(u)); }
             catch (Exception e) {
@@ -322,8 +324,8 @@ final class Lib {
                 for (Feed o : old) if (o.url.equals(u)) out.add(o);
             }
         }
-        try { save(c, out); } catch (Exception e) { return "Speichern fehlgeschlagen"; }
-        return fail == 0 ? "" : fail + " Feed(s) nicht erreichbar";
+        try { save(c, out); } catch (Exception e) { return c.getString(R.string.save_failed); }
+        return fail == 0 ? "" : c.getString(R.string.feeds_unreachable, fail);
     }
 
     static String safe(String s) {

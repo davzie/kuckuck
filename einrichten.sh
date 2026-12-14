@@ -21,6 +21,7 @@ lvl=$(adb shell dumpsys battery | awk '/level/{print $2; exit}' | tr -d "\r")
 [ "${lvl:-0}" -lt 50 ] && { echo "Akku unter 50 % – erst laden"; exit 1; }
 
 echo "== Apps installieren"
+alte_entfernen
 anki="${ANKIDROID_APK:-}"
 [ -n "$anki" ] && [ -f "$anki" ] && { adb install -r "$anki" 2>&1 | tail -1 | sed "s/^/AnkiDroid: /"; sleep "${PAUSE:-8}"; }   # zuerst: die Anki-App braucht dessen Berechtigung
 for a in $(namen); do

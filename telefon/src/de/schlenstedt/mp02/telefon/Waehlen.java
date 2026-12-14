@@ -20,6 +20,7 @@ import java.util.List;
  * Anruftaste bei leerem Feld holt die zuletzt gewaehlte Nummer.
  */
 public class Waehlen extends Activity {
+    // Feste Schluessel der Auswahl; angezeigt wird die Uebersetzung (tafel.namen)
     static final String ANRUFEN = "Anrufen", SMS = "Nachricht senden", SPEICHERN = "Nummer speichern",
         NEU = "Neuer Kontakt", VORHANDEN = "Zu Kontakt hinzufügen";
     static final List<String> AUSWAHL = Arrays.asList(ANRUFEN, SMS, SPEICHERN), SICHERN = Arrays.asList(NEU, VORHANDEN);
@@ -32,7 +33,12 @@ public class Waehlen extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().getDecorView().setBackgroundColor(Punkt.BG);
         tafel = new Tafel(this);
-        tafel.leer = "Nummer eingeben";
+        tafel.leer = getString(R.string.enter_number);
+        tafel.namen.put(ANRUFEN, getString(R.string.call));
+        tafel.namen.put(SMS, getString(R.string.send_message));
+        tafel.namen.put(SPEICHERN, getString(R.string.save_number));
+        tafel.namen.put(NEU, getString(R.string.new_contact));
+        tafel.namen.put(VORHANDEN, getString(R.string.add_to_contact));
         setContentView(tafel);
         java.util.List<String> fehlt = new java.util.ArrayList<>();
         for (String r : MainActivity.RECHTE) if (checkSelfPermission(r) != android.content.pm.PackageManager.PERMISSION_GRANTED) fehlt.add(r);
@@ -132,7 +138,7 @@ public class Waehlen extends Activity {
         String n = null;
         try { n = Settings.Global.getString(getContentResolver(), "mp02_kurz" + d); } catch (Exception ignored) { }
         if (n == null || n.isEmpty()) n = getSharedPreferences("kurzwahl", MODE_PRIVATE).getString("" + d, null);
-        if (n == null || n.isEmpty()) { Toast.makeText(this, "Keine Kurzwahl auf " + d, Toast.LENGTH_SHORT).show(); return; }
+        if (n == null || n.isEmpty()) { Toast.makeText(this, getString(R.string.no_speed_dial, d), Toast.LENGTH_SHORT).show(); return; }
         nr.append(n);
         anrufen();
     }

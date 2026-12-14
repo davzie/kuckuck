@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
         Punkt.fenster(this); // liest die Farbe neu (frage hat keine Punkt.Liste, die das sonst tut)
         Netz.token(this);    // Zugangsschluessel gleich beim Start aus Download uebernehmen (Datei liegt dort nur kurz)
         store = getSharedPreferences("frage", MODE_PRIVATE);
-        eingabe = new Eingabe(this, "Frage an Claude");
+        eingabe = new Eingabe(this, getString(R.string.ask_hint));
         eingabe.setOnEditorActionListener((v, a, e) -> { senden(); return true; });
         antwort = new Antwort(this);
         LinearLayout root = new LinearLayout(this);
@@ -65,11 +65,11 @@ public class MainActivity extends Activity {
         eingabe.setText("");
         eingabe.setVisibility(View.GONE);
         antwort.requestFocus();
-        antwort.set(q, "Claude denkt …");
+        antwort.set(q, getString(R.string.thinking));
         new Thread(() -> {
             String a;
-            try { a = new JSONObject(Netz.call(this, null, "a", "frage", "q", q)).optString("antwort", "Keine Antwort"); }
-            catch (Exception e) { a = e.getMessage() != null && e.getMessage().startsWith("Kein Server") ? "Kein Server eingerichtet (MP02/server.txt)" : "Keine Verbindung" + (e.getMessage() != null && e.getMessage().startsWith("Kein Zugang") ? " – Zugang fehlt" : ""); }
+            try { a = new JSONObject(Netz.call(this, null, "a", "frage", "q", q)).optString("antwort", getString(R.string.no_answer)); }
+            catch (Exception e) { a = e.getMessage() != null && e.getMessage().equals(getString(R.string.common_no_server)) ? e.getMessage() : getString(e.getMessage() != null && e.getMessage().startsWith(getString(R.string.common_no_access)) ? R.string.no_connection_no_access : R.string.common_no_connection); }
             final String r = a;
             store.edit().putString("q", q).putString("a", r).apply();
             runOnUiThread(() -> { busy = false; antwort.set(q, r); });
@@ -136,7 +136,7 @@ public class MainActivity extends Activity {
             p.setTextSize(22 * k); p.setColor(Punkt.FG);
             float y = 52 * k, lh = 28 * k;
             for (int i = top; i < lines.size() && y < getHeight() - 4; i++, y += lh) c.drawText(lines.get(i), Punkt.FOCUS_X + 3, y, p);
-            if (a.isEmpty()) { p.setColor(Punkt.DIM); c.drawText("Frage tippen, dann Punkt", Punkt.ROW_X, 52 * k, p); }
+            if (a.isEmpty()) { p.setColor(Punkt.DIM); c.drawText(getString(R.string.type_question), Punkt.ROW_X, 52 * k, p); }
         }
     }
 }

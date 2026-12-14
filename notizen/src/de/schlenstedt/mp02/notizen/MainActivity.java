@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
         k = Punkt.scale(this);
         liste = new Punkt.Liste(this);
         seite = new Seite(this);
-        feld = new Eingabe(this, "Neue Notiz");
+        feld = new Eingabe(this, getString(R.string.new_note));
         feld.setSingleLine(false);
         feld.setGravity(Gravity.TOP | Gravity.START);
         feld.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
@@ -98,7 +98,7 @@ public class MainActivity extends Activity {
         feld.setHintTextColor(Punkt.FAINT);
         feld.setPadding(5, (int) (15 * k), (int) (19 * k), 0);
         TextView speichern = text(24, Punkt.DIM);
-        speichern.setText("Speichern");
+        speichern.setText(getString(R.string.save));
         speichern.setPadding(Punkt.ROW_X, (int) (8 * k), 5, (int) (15 * k));
         box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -178,14 +178,14 @@ public class MainActivity extends Activity {
         } catch (IOException e) { return ""; }
     }
 
-    static String titel(File f) {
+    String titel(File f) {
         try (BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
             for (String z; (z = r.readLine()) != null; ) if (!z.trim().isEmpty()) return z.trim();
         } catch (IOException ignored) { }
-        return "(leer)";
+        return getString(R.string.empty_note);
     }
 
-    static String datum(File f) { return new SimpleDateFormat("d.M.yyyy HH:mm", Locale.GERMANY).format(new Date(f.lastModified())); }
+    String datum(File f) { return new SimpleDateFormat(getString(R.string.date_time_pattern), Locale.getDefault()).format(new Date(f.lastModified())); }
 
     void scan(File f) { MediaScannerConnection.scanFile(getApplicationContext(), new String[]{f.getPath()}, null, null); } // per USB sichtbar
 
@@ -199,8 +199,8 @@ public class MainActivity extends Activity {
             List<File> l = new ArrayList<File>(Arrays.asList(dateien()));
             Collections.sort(l, (a, c) -> Long.compare(c.lastModified(), a.lastModified()));
             final List<Punkt.Item> it = new ArrayList<>();
-            it.add(new Punkt.Item("Alles löschen", null, "alle"));
-            it.add(new Punkt.Item("Neue Notiz", null, "neu"));
+            it.add(new Punkt.Item(getString(R.string.delete_all), null, "alle"));
+            it.add(new Punkt.Item(getString(R.string.new_note), null, "neu"));
             for (File x : l) it.add(new Punkt.Item(titel(x), datum(x), x));
             runOnUiThread(() -> {
                 if (modus != LISTE) return;
@@ -226,23 +226,25 @@ public class MainActivity extends Activity {
 
     void leseMenue() {
         final File f = offen;
-        menue(null, Arrays.asList("Bearbeiten", "Als SMS senden", "Löschen"), 0, e -> {
-            if (e.equals("Bearbeiten")) schreiben(f);
-            else if (e.equals("Als SMS senden")) {
+        final String bearbeiten = getString(R.string.edit), alsSms = getString(R.string.send_as_sms);
+        menue(null, Arrays.asList(bearbeiten, alsSms, getString(R.string.delete)), 0, e -> {
+            if (e.equals(bearbeiten)) schreiben(f);
+            else if (e.equals(alsSms)) {
                 oeffnen(f, true);
-                if (!Apps.starte(this, new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")).putExtra("sms_body", lesen(f)), Apps.NACHRICHTEN)) melde("Keine Nachrichten-App");
+                if (!Apps.starte(this, new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")).putExtra("sms_body", lesen(f)), Apps.NACHRICHTEN)) melde(getString(R.string.no_messages_app));
             } else loeschenFragen(f, () -> oeffnen(f, true));
         }, () -> oeffnen(f, true), () -> oeffnen(f, true));
     }
 
     void loeschenFragen(final File f, final Runnable nein) {
-        menue("Notiz löschen?", Arrays.asList("Nein", "Ja"), 0, e -> { // „Nein“ zuerst wie in Nachrichten und Wecker
-            if (!e.equals("Ja")) { nein.run(); return; }
+        final String ja = getString(R.string.yes);
+        menue(getString(R.string.delete_note_q), Arrays.asList(getString(R.string.no), ja), 0, e -> { // „Nein“ zuerst wie in Nachrichten und Wecker
+            if (!e.equals(ja)) { nein.run(); return; }
             boolean weg = f == null || f.delete();
             if (f != null && weg) scan(f);
             selListe = Math.max(1, selListe - 1);
             zurListe();
-            melde(weg ? "Gelöscht" : "Löschen nicht möglich");
+            melde(getString(weg ? R.string.deleted : R.string.delete_failed));
         }, nein, null);
     }
 
@@ -257,8 +259,9 @@ public class MainActivity extends Activity {
 
     void schreibMenue() {
         final String t = feld.getText().toString();
-        menue(null, Arrays.asList("Speichern", "Löschen"), 0, e -> {
-            if (e.equals("Speichern")) speichern(true);
+        final String sichern = getString(R.string.save);
+        menue(null, Arrays.asList(sichern, getString(R.string.delete)), 0, e -> {
+            if (e.equals(sichern)) speichern(true);
             else loeschenFragen(offen, () -> { zeige(SCHREIBEN); feld.setText(t); feld.setSelection(t.length()); });
         }, () -> zeige(SCHREIBEN), () -> zeige(SCHREIBEN));
     }
@@ -270,15 +273,15 @@ public class MainActivity extends Activity {
             if (schliessen) { if (offen != null) oeffnen(offen, false); else zurListe(); }
             return;
         }
-        if (!DIR.exists() && !DIR.mkdirs()) { melde("Speicher nicht erreichbar"); return; }
+        if (!DIR.exists() && !DIR.mkdirs()) { melde(getString(R.string.storage_unreachable)); return; }
         if (offen == null) offen = new File(DIR, new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(new Date()) + ".txt");
         boolean ok;
         try (OutputStream o = new FileOutputStream(offen)) { o.write(t.getBytes(StandardCharsets.UTF_8)); ok = true; }
         catch (IOException e) { ok = false; }
         scan(offen);
         if (!schliessen) return;
-        if (ok) { oeffnen(offen, false); melde("Gespeichert"); }
-        else { zurListe(); melde("Speichern nicht möglich"); }
+        if (ok) { oeffnen(offen, false); melde(getString(R.string.saved)); }
+        else { zurListe(); melde(getString(R.string.save_failed)); }
     }
 
     int zeile(boolean letzte) {
@@ -330,8 +333,9 @@ public class MainActivity extends Activity {
                 selListe = liste.selected();
                 if ("neu".equals(it.tag)) schreiben(null);
                 else if ("alle".equals(it.tag)) {
-                    menue("Alle Notizen löschen?", Arrays.asList("Nein", "Ja"), 0, x -> {
-                        if (x.equals("Ja")) for (File f : dateien()) if (f.delete()) scan(f);
+                    final String ja = getString(R.string.yes);
+                    menue(getString(R.string.delete_all_q), Arrays.asList(getString(R.string.no), ja), 0, x -> {
+                        if (x.equals(ja)) for (File f : dateien()) if (f.delete()) scan(f);
                         selListe = 1;
                         zurListe();
                     }, this::zurListe, null);

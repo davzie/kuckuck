@@ -38,8 +38,8 @@ import java.util.Locale;
  */
 public class MainActivity extends Activity {
     static final int HAUPT = 0, WECKER = 1, MENUE = 2, STELLEN = 3, TON = 4, GROSS = 5;
-    static final String[] TAGE_LANG = {"Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"};
-    static final String[][] ORDNER = {{"alarms", "Wecker"}, {"ringtones", "Klingelton"}, {"notifications", "Mitteilung"}, {"ui", "System"}};
+    // Wochentage lang: R.array.days_long; Tonordner und ihre Namen: ORDNER / R.array.sound_folders
+    static final String[] ORDNER = {"alarms", "ringtones", "notifications", "ui"};
 
     interface Wahl { void nimm(String eintrag); }
     interface Zahl { void nimm(int wert); }
@@ -162,7 +162,8 @@ public class MainActivity extends Activity {
     }
 
     void frage(String t, Runnable ja, Runnable nein) {
-        menue(t, Arrays.asList("Nein", "Ja"), 0, e -> ("Ja".equals(e) ? ja : nein).run(), nein);
+        final String jaText = getString(R.string.yes);
+        menue(t, Arrays.asList(getString(R.string.no), jaText), 0, e -> (jaText.equals(e) ? ja : nein).run(), nein);
     }
 
     long timerEnde() { return Plan.sp(this).getLong("timer", 0); }
@@ -174,12 +175,12 @@ public class MainActivity extends Activity {
         long jetzt = System.currentTimeMillis(), best = Long.MAX_VALUE;
         Plan.W naechster = null;
         for (Plan.W x : Plan.laden(this)) if (x.an) { long t = Plan.naechste(x, jetzt); if (t < best) { best = t; naechster = x; } }
-        it.add(new Punkt.Item("Wecker", naechster == null ? "Kein Wecker an" : Plan.zeile(naechster), "wecker"));
+        it.add(new Punkt.Item(getString(R.string.alarm), naechster == null ? getString(R.string.no_alarm_on) : Plan.zeile(this, naechster), "wecker"));
         long ende = timerEnde();
-        it.add(new Punkt.Item("Timer", ende > jetzt ? "läuft bis " + new SimpleDateFormat("HH:mm:ss", Locale.GERMANY).format(new Date(ende)) : null, "timer"));
-        it.add(new Punkt.Item("Stoppuhr", gross.laeuft() ? "läuft" : null, "uhr"));
-        it.add(new Punkt.Item("Schlafenszeit", Schlaf.an(this) ? "an · Mo–Fr " + Schlaf.hm(Schlaf.bett(this, false)) + "–" + Schlaf.hm(Schlaf.auf(this, false)) : "aus", "schlaf"));
-        it.add(new Punkt.Item("Einstellungen", "Anschwellen, Vorwecken, Schlummern", "einst"));
+        it.add(new Punkt.Item(getString(R.string.timer), ende > jetzt ? getString(R.string.running_until, new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date(ende))) : null, "timer"));
+        it.add(new Punkt.Item(getString(R.string.stopwatch), gross.laeuft() ? getString(R.string.running) : null, "uhr"));
+        it.add(new Punkt.Item(getString(R.string.bedtime), Schlaf.an(this) ? getString(R.string.bedtime_on_weekdays, Schlaf.hm(Schlaf.bett(this, false)), Schlaf.hm(Schlaf.auf(this, false))) : getString(R.string.off), "schlaf"));
+        it.add(new Punkt.Item(getString(R.string.settings), getString(R.string.settings_sub), "einst"));
         liste.set(it, selHaupt);
         liste.hint = "";
         zeige(HAUPT);
@@ -189,10 +190,10 @@ public class MainActivity extends Activity {
 
     void wecker(int sel) {
         List<Punkt.Item> it = new ArrayList<>();
-        it.add(new Punkt.Item("Alles löschen", null, "alle"));
-        it.add(new Punkt.Item("Neu", null, "neu"));
+        it.add(new Punkt.Item(getString(R.string.delete_all), null, "alle"));
+        it.add(new Punkt.Item(getString(R.string.new_alarm), null, "neu"));
         for (Plan.W x : Plan.laden(this))
-            it.add(new Punkt.Item(Plan.zeile(x) + (x.an ? "" : " · aus"), x.an ? "an · klingelt " + Plan.bis(Plan.naechste(x, System.currentTimeMillis())) : "aus", x));
+            it.add(new Punkt.Item(Plan.zeile(this, x) + (x.an ? "" : getString(R.string.suffix_off)), x.an ? getString(R.string.on_rings, Plan.bis(this, Plan.naechste(x, System.currentTimeMillis()))) : getString(R.string.off), x));
         liste.set(it, sel < 0 ? (it.size() > 2 ? 2 : 1) : sel);
         liste.hint = "";
         zeige(WECKER);
@@ -215,9 +216,10 @@ public class MainActivity extends Activity {
     }
 
     void weckerMenue() {
-        menue(Plan.zeile(w), Arrays.asList(w.an ? "Ausschalten" : "Anschalten", "Bearbeiten", "Löschen"), 0, e -> {
-            if (e.equals("Bearbeiten")) bearbeiten(0);
-            else if (e.equals("Löschen")) frage("Wecker löschen?", () -> {
+        final String bearb = getString(R.string.edit), loesch = getString(R.string.delete);
+        menue(Plan.zeile(this, w), Arrays.asList(getString(w.an ? R.string.turn_off : R.string.turn_on), bearb, loesch), 0, e -> {
+            if (e.equals(bearb)) bearbeiten(0);
+            else if (e.equals(loesch)) frage(getString(R.string.delete_alarm_q), () -> {
                 List<Plan.W> l = Plan.laden(this);
                 for (int i = l.size() - 1; i >= 0; i--) if (l.get(i).id == w.id) l.remove(i);
                 Plan.speichern(this, l);
@@ -229,7 +231,7 @@ public class MainActivity extends Activity {
                 w.an = !w.an;
                 sichern();
                 zurWecker();
-                melde(w.an ? "Weckzeit: " + Plan.bis(Plan.naechste(w, System.currentTimeMillis())) : "Ausgeschaltet");
+                melde(w.an ? getString(R.string.alarm_time, Plan.bis(this, Plan.naechste(w, System.currentTimeMillis()))) : getString(R.string.switched_off));
             }
         }, this::zurWecker);
     }
@@ -237,12 +239,12 @@ public class MainActivity extends Activity {
     void bearbeiten(int sel) {
         global = false;
         List<Punkt.Item> it = new ArrayList<>();
-        it.add(new Punkt.Item("Einstellen", String.format(Locale.ROOT, "%02d:%02d", w.h, w.m), "zeit"));
-        it.add(new Punkt.Item("Wiederholungen ändern", Plan.tage(w.tage), "tage"));
-        it.add(new Punkt.Item("Weckton", w.ton.isEmpty() ? "wie Standard" : tonName(w.ton), "ton"));
+        it.add(new Punkt.Item(getString(R.string.set_time), String.format(Locale.ROOT, "%02d:%02d", w.h, w.m), "zeit"));
+        it.add(new Punkt.Item(getString(R.string.change_repeat), Plan.tage(this, w.tage), "tage"));
+        it.add(new Punkt.Item(getString(R.string.alarm_sound), w.ton.isEmpty() ? getString(R.string.as_default) : tonName(w.ton), "ton"));
         optionenZeilen(it, w);
-        menueMit(Plan.zeile(w), it, sel, e -> {
-            if (e.equals("zeit")) stellen.start("Einstellen", new int[]{w.h, w.m}, new int[]{23, 59}, new String[]{"", ""}, 75, 1);
+        menueMit(Plan.zeile(this, w), it, sel, e -> {
+            if (e.equals("zeit")) stellen.start(getString(R.string.set_time), new int[]{w.h, w.m}, new int[]{23, 59}, new String[]{"", ""}, 75, 1);
             else if (e.equals("tage")) wiederholung();
             else if (e.equals("ton")) { tonZurueck = () -> bearbeiten(2); toene(); }
             else { int s = liste.selected(); option(e, () -> bearbeiten(s)); }
@@ -252,7 +254,7 @@ public class MainActivity extends Activity {
     // ---------- Anschwellen, Vorwecken, Schlummern, Vibration (je Wecker oder Standard) ----------
 
     static final String[] OPT = {"anschwellen", "vorwecken", "schlummer", "wiederholen", "vibration"};
-    static final String[] OPT_NAME = {"Anschwellen", "Vorwecken", "Schlummern", "Schlummern höchstens", "Vibration"};
+    String[] optName() { return getResources().getStringArray(R.array.option_names); } // Anschwellen, Vorwecken, Schlummern, …
 
     static int[] werte(String o) {
         switch (o) {
@@ -264,13 +266,14 @@ public class MainActivity extends Activity {
         }
     }
 
-    static String wertText(String o, int v) {
+    String wertText(String o, int v) {
+        String aus = getString(R.string.off);
         switch (o) {
-            case "anschwellen": return v == 0 ? "aus · sofort laut" : v < 60 ? "über " + v + " s" : "über " + v / 60 + " Min.";
-            case "vorwecken": return v == 0 ? "aus" : "leiser Gong " + v + " Min. vorher";
-            case "schlummer": return v == 0 ? "aus" : v + " Min.";
-            case "wiederholen": return v == 0 ? "unbegrenzt" : v + "×";
-            default: return v == 1 ? "an" : "aus";
+            case "anschwellen": return v == 0 ? getString(R.string.swell_off) : v < 60 ? getString(R.string.over_s, v) : getString(R.string.over_min, v / 60);
+            case "vorwecken": return v == 0 ? aus : getString(R.string.gong_before, v);
+            case "schlummer": return v == 0 ? aus : getString(R.string.n_min, v);
+            case "wiederholen": return v == 0 ? getString(R.string.unlimited) : v + "×";
+            default: return v == 1 ? getString(R.string.on) : aus;
         }
     }
 
@@ -305,7 +308,7 @@ public class MainActivity extends Activity {
         Plan.W s = global ? null : Plan.standard(this);
         for (int i = 0; i < OPT.length; i++) {
             int v = hole(x, OPT[i]);
-            it.add(new Punkt.Item(OPT_NAME[i], v < 0 && s != null ? "wie Standard (" + wertText(OPT[i], hole(s, OPT[i])) + ")" : wertText(OPT[i], v), OPT[i]));
+            it.add(new Punkt.Item(optName()[i], v < 0 && s != null ? getString(R.string.as_default_value, wertText(OPT[i], hole(s, OPT[i]))) : wertText(OPT[i], v), OPT[i]));
         }
     }
 
@@ -317,13 +320,13 @@ public class MainActivity extends Activity {
         final List<Integer> wahlWerte = new ArrayList<>();
         List<Punkt.Item> it = new ArrayList<>();
         int aktuell = hole(ziel(), o), sel = 0;
-        if (!global) { wahlWerte.add(-1); it.add(new Punkt.Item("Wie Standard", wertText(o, hole(Plan.standard(this), o)), "w")); }
+        if (!global) { wahlWerte.add(-1); it.add(new Punkt.Item(getString(R.string.as_default_cap), wertText(o, hole(Plan.standard(this), o)), "w")); }
         for (int x : v) {
             if (x == aktuell) sel = it.size();
             wahlWerte.add(x);
             it.add(new Punkt.Item(wertText(o, x), null, "w"));
         }
-        menueMit(OPT_NAME[i], it, sel, e -> {
+        menueMit(optName()[i], it, sel, e -> {
             setze(ziel(), o, wahlWerte.get(liste.selected()));
             zielSichern();
             zurueck.run();
@@ -336,10 +339,10 @@ public class MainActivity extends Activity {
         global = true;
         std = Plan.standard(this);
         List<Punkt.Item> it = new ArrayList<>();
-        it.add(new Punkt.Item("Weckton", std.ton.isEmpty() ? "Weckton des Systems" : tonName(std.ton), "ton"));
+        it.add(new Punkt.Item(getString(R.string.alarm_sound), std.ton.isEmpty() ? getString(R.string.system_alarm_sound) : tonName(std.ton), "ton"));
         optionenZeilen(it, std);
-        it.add(new Punkt.Item("Guten Morgen", Schlaf.opt(this, Schlaf.GUTEN_MORGEN) ? "an · Wetter und Termine nach dem Wecker" : "aus", Schlaf.GUTEN_MORGEN));
-        menueMit("Für alle Wecker", it, sel, e -> {
+        it.add(new Punkt.Item(getString(R.string.good_morning), Schlaf.opt(this, Schlaf.GUTEN_MORGEN) ? getString(R.string.good_morning_on) : getString(R.string.off), Schlaf.GUTEN_MORGEN));
+        menueMit(getString(R.string.for_all_alarms), it, sel, e -> {
             if (e.equals("ton")) { tonZurueck = () -> einstellungen(0); toene(); }
             else if (e.equals(Schlaf.GUTEN_MORGEN)) { umschalten(e); einstellungen(liste.selected()); }
             else { int s = liste.selected(); option(e, () -> einstellungen(s)); }
@@ -354,21 +357,23 @@ public class MainActivity extends Activity {
         SharedPreferences sp = Plan.sp(this);
         boolean an = Schlaf.an(this);
         List<Punkt.Item> it = new ArrayList<>();
-        it.add(new Punkt.Item("Schlafenszeit", an ? "an · Nicht stören in der Nacht" : "aus", Schlaf.AN));
-        it.add(new Punkt.Item("Mo–Fr", "Bett " + Schlaf.hm(Schlaf.bett(this, false)) + " · Aufwachen " + Schlaf.hm(Schlaf.auf(this, false)), "wt"));
-        it.add(new Punkt.Item("Sa–So", "Bett " + Schlaf.hm(Schlaf.bett(this, true)) + " · Aufwachen " + Schlaf.hm(Schlaf.auf(this, true)), "we"));
-        it.add(new Punkt.Item("Wecker zur Aufwachzeit", Schlaf.opt(this, Schlaf.WECKEN) ? "an · mit den Standard-Einstellungen" : "aus · nur Nicht stören endet", Schlaf.WECKEN));
-        it.add(new Punkt.Item("Erinnerung", Schlaf.opt(this, Schlaf.VORHER) ? "an · 30 Min. vor dem Zubettgehen" : "aus", Schlaf.VORHER));
-        it.add(new Punkt.Item("WLAN und Daten aus", Schlaf.opt(this, Schlaf.FUNK) ? "an · über den Ruhemodus des Helfers" : "aus", Schlaf.FUNK));
-        it.add(new Punkt.Item("Bildschirm dunkel, warm", Schlaf.opt(this, Schlaf.DIMMEN) ? "an · über den Helfer" : "aus", Schlaf.DIMMEN));
+        String aus = getString(R.string.off);
+        it.add(new Punkt.Item(getString(R.string.bedtime), an ? getString(R.string.bedtime_on) : aus, Schlaf.AN));
+        it.add(new Punkt.Item(getString(R.string.mon_fri), getString(R.string.bed_wake, Schlaf.hm(Schlaf.bett(this, false)), Schlaf.hm(Schlaf.auf(this, false))), "wt"));
+        it.add(new Punkt.Item(getString(R.string.sat_sun), getString(R.string.bed_wake, Schlaf.hm(Schlaf.bett(this, true)), Schlaf.hm(Schlaf.auf(this, true))), "we"));
+        it.add(new Punkt.Item(getString(R.string.alarm_at_wake), getString(Schlaf.opt(this, Schlaf.WECKEN) ? R.string.alarm_at_wake_on : R.string.alarm_at_wake_off), Schlaf.WECKEN));
+        it.add(new Punkt.Item(getString(R.string.reminder), Schlaf.opt(this, Schlaf.VORHER) ? getString(R.string.reminder_on) : aus, Schlaf.VORHER));
+        it.add(new Punkt.Item(getString(R.string.wifi_data_off), Schlaf.opt(this, Schlaf.FUNK) ? getString(R.string.wifi_data_off_on) : aus, Schlaf.FUNK));
+        it.add(new Punkt.Item(getString(R.string.screen_dark_warm), Schlaf.opt(this, Schlaf.DIMMEN) ? getString(R.string.screen_dark_warm_on) : aus, Schlaf.DIMMEN));
         int e = sp.getInt(Schlaf.EINSCHLAFEN, 0);
-        it.add(new Punkt.Item("Einschlafen mit …", e == 0 ? "nicht anbieten" : Schlaf.EINSCHLAFEN_NAME[e] + " · aus nach " + sp.getInt(Schlaf.EINSCHLAFEN_MIN, 30) + " Min.", Schlaf.EINSCHLAFEN));
-        if (e > 0) it.add(new Punkt.Item("Einschlaf-Timer", sp.getInt(Schlaf.EINSCHLAFEN_MIN, 30) + " Min.", Schlaf.EINSCHLAFEN_MIN));
-        menueMit("Schlafenszeit", it, sel, x -> {
+        String[] einschlafen = getResources().getStringArray(R.array.fall_asleep_names);
+        it.add(new Punkt.Item(getString(R.string.fall_asleep_with), e == 0 ? getString(R.string.dont_offer) : getString(R.string.fall_asleep_value, einschlafen[e], sp.getInt(Schlaf.EINSCHLAFEN_MIN, 30)), Schlaf.EINSCHLAFEN));
+        if (e > 0) it.add(new Punkt.Item(getString(R.string.sleep_timer), getString(R.string.n_min, sp.getInt(Schlaf.EINSCHLAFEN_MIN, 30)), Schlaf.EINSCHLAFEN_MIN));
+        menueMit(getString(R.string.bedtime), it, sel, x -> {
             int s = liste.selected();
             if (x.equals("wt") || x.equals("we")) { schlafZeiten(x.equals("we"), 0); return; }
             if (x.equals(Schlaf.AN)) sp.edit().putBoolean(Schlaf.AN, !an).apply();
-            else if (x.equals(Schlaf.EINSCHLAFEN)) sp.edit().putInt(Schlaf.EINSCHLAFEN, (e + 1) % Schlaf.EINSCHLAFEN_NAME.length).apply();
+            else if (x.equals(Schlaf.EINSCHLAFEN)) sp.edit().putInt(Schlaf.EINSCHLAFEN, (e + 1) % einschlafen.length).apply();
             else if (x.equals(Schlaf.EINSCHLAFEN_MIN)) {
                 int[] m = Schlaf.EINSCHLAFEN_MINUTEN;
                 int j = Arrays.binarySearch(m, sp.getInt(Schlaf.EINSCHLAFEN_MIN, 30));
@@ -378,20 +383,20 @@ public class MainActivity extends Activity {
             schlafenszeit(s);
             if (x.equals(Schlaf.AN) && !an) {
                 boolean darf = ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).isNotificationPolicyAccessGranted();
-                melde(darf ? "Schlafenszeit ab " + Schlaf.hm(Schlaf.bett(this, Schlaf.istWochenendNacht(this)))
-                    : "Nicht stören ist nicht erlaubt (Einrichtung am Rechner)");
+                melde(darf ? getString(R.string.bedtime_from, Schlaf.hm(Schlaf.bett(this, Schlaf.istWochenendNacht(this))))
+                    : getString(R.string.dnd_not_allowed));
             }
         }, this::haupt);
     }
 
     void schlafZeiten(boolean we, int sel) {
         List<Punkt.Item> it = new ArrayList<>();
-        it.add(new Punkt.Item("Zubettgehen", Schlaf.hm(Schlaf.bett(this, we)), "bett"));
-        it.add(new Punkt.Item("Aufwachen", Schlaf.hm(Schlaf.auf(this, we)), "auf"));
-        menueMit(we ? "Sa–So" : "Mo–Fr", it, sel, x -> {
+        it.add(new Punkt.Item(getString(R.string.go_to_bed), Schlaf.hm(Schlaf.bett(this, we)), "bett"));
+        it.add(new Punkt.Item(getString(R.string.wake_up), Schlaf.hm(Schlaf.auf(this, we)), "auf"));
+        menueMit(getString(we ? R.string.sat_sun : R.string.mon_fri), it, sel, x -> {
             int v = x.equals("bett") ? Schlaf.bett(this, we) : Schlaf.auf(this, we);
             int zweck = (x.equals("bett") ? 3 : 4) + (we ? 2 : 0);
-            stellen.start(x.equals("bett") ? "Zubettgehen" : "Aufwachen", new int[]{v / 60, v % 60}, new int[]{23, 59}, new String[]{"", ""}, 75, zweck);
+            stellen.start(getString(x.equals("bett") ? R.string.go_to_bed : R.string.wake_up), new int[]{v / 60, v % 60}, new int[]{23, 59}, new String[]{"", ""}, 75, zweck);
         }, () -> schlafenszeit(we ? 2 : 1));
     }
 
@@ -399,9 +404,11 @@ public class MainActivity extends Activity {
 
     void wiederholung() {
         int t = w.tage, sel = t == 0 ? 0 : t == 0x7f ? 1 : t == 0x1f ? 2 : t == 0x60 ? 3 : 4;
-        menue("Wiederholungen ändern", Arrays.asList("Einmal", "Jeden Tag", "Wochentage", "Wochenende", "Tage bestimmen"), sel, e -> {
-            if (e.equals("Tage bestimmen")) { tage(0); return; }
-            w.tage = e.equals("Einmal") ? 0 : e.equals("Jeden Tag") ? 0x7f : e.equals("Wochentage") ? 0x1f : 0x60;
+        final List<String> optionen = Arrays.asList(getString(R.string.once), getString(R.string.every_day), getString(R.string.weekdays), getString(R.string.weekend), getString(R.string.choose_days));
+        menue(getString(R.string.change_repeat), optionen, sel, e -> {
+            int j = optionen.indexOf(e);
+            if (j == 4) { tage(0); return; }
+            w.tage = j == 0 ? 0 : j == 1 ? 0x7f : j == 2 ? 0x1f : 0x60;
             sichern();
             bearbeiten(1);
         }, () -> bearbeiten(1));
@@ -410,9 +417,10 @@ public class MainActivity extends Activity {
     /** Tage bestimmen: Einstellen oben, darunter die Tage mit Haken (wie AlarmDefineDay). */
     void tage(int sel) {
         List<String> e = new ArrayList<>();
-        e.add("Einstellen");
-        for (int i = 0; i < 7; i++) e.add(((w.tage & (1 << i)) != 0 ? "✓ " : "    ") + TAGE_LANG[i]);
-        menue("Tage bestimmen", e, sel, x -> {
+        e.add(getString(R.string.set_time));
+        String[] tageLang = getResources().getStringArray(R.array.days_long);
+        for (int i = 0; i < 7; i++) e.add(((w.tage & (1 << i)) != 0 ? "✓ " : "    ") + tageLang[i]);
+        menue(getString(R.string.choose_days), e, sel, x -> {
             int i = liste.selected() - 1;
             if (i < 0) { sichern(); bearbeiten(1); return; }
             w.tage ^= 1 << i;
@@ -420,8 +428,8 @@ public class MainActivity extends Activity {
         }, () -> { sichern(); bearbeiten(1); });
     }
 
-    static String tonName(String pfad) {
-        if (pfad == null || pfad.isEmpty()) return "Standard";
+    String tonName(String pfad) {
+        if (pfad == null || pfad.isEmpty()) return getString(R.string.standard);
         String n = new File(pfad).getName();
         int p = n.lastIndexOf('.');
         return (p > 0 ? n.substring(0, p) : n).replace('_', ' ');
@@ -429,10 +437,12 @@ public class MainActivity extends Activity {
 
     void toene() {
         List<Punkt.Item> it = new ArrayList<>();
-        it.add(new Punkt.Item("Standard", global ? "Weckton des Systems" : "wie in den Einstellungen", ""));
+        it.add(new Punkt.Item(getString(R.string.standard), getString(global ? R.string.system_alarm_sound : R.string.as_in_settings), ""));
         int sel = 0;
         String aktuell = ziel().ton;
-        for (String[] o : ORDNER) {
+        String[] ordnerName = getResources().getStringArray(R.array.sound_folders);
+        for (int oi = 0; oi < ORDNER.length; oi++) {
+            String[] o = {ORDNER[oi], ordnerName[oi]};
             File[] f = new File("/system/media/audio/" + o[0]).listFiles();
             if (f == null) continue;
             Arrays.sort(f);
@@ -484,7 +494,7 @@ public class MainActivity extends Activity {
         w.h = v[0]; w.m = v[1];
         if (zweck == 0) w.an = true;
         sichern();
-        if (zweck == 0) { zurWecker(); melde("Weckzeit: " + String.format(Locale.ROOT, "%02d:%02d", w.h, w.m) + ", " + Plan.bis(Plan.naechste(w, System.currentTimeMillis()))); }
+        if (zweck == 0) { zurWecker(); melde(getString(R.string.alarm_time, String.format(Locale.ROOT, "%02d:%02d", w.h, w.m) + ", " + Plan.bis(this, Plan.naechste(w, System.currentTimeMillis())))); }
         else bearbeiten(0);
     }
 
@@ -521,7 +531,7 @@ public class MainActivity extends Activity {
                     if ("wecker".equals(it.tag)) wecker(-1);
                     else if ("timer".equals(it.tag)) {
                         if (timerEnde() > System.currentTimeMillis()) { uhrZeigen = false; zeige(GROSS); }
-                        else { long d = Plan.sp(this).getLong("timerDauer", 300000) / 1000; stellen.start("Timer", new int[]{(int) (d / 3600), (int) (d / 60 % 60), (int) (d % 60)}, new int[]{23, 59, 59}, new String[]{"Std.", "Min.", "Sek."}, 77, 2); }
+                        else { long d = Plan.sp(this).getLong("timerDauer", 300000) / 1000; stellen.start(getString(R.string.timer), new int[]{(int) (d / 3600), (int) (d / 60 % 60), (int) (d % 60)}, new int[]{23, 59, 59}, new String[]{getString(R.string.unit_h), getString(R.string.unit_min), getString(R.string.unit_s)}, 77, 2); }
                     } else if ("schlaf".equals(it.tag)) schlafenszeit(0);
                     else if ("einst".equals(it.tag)) einstellungen(0);
                     else { uhrZeigen = true; zeige(GROSS); }
@@ -529,7 +539,7 @@ public class MainActivity extends Activity {
                     selWecker = liste.selected();
                     if ("alle".equals(it.tag)) {
                         if (Plan.laden(this).isEmpty()) return true;
-                        frage("Alle Alarme löschen?", () -> { Plan.speichern(this, new ArrayList<Plan.W>()); Plan.planen(this); w = null; wecker(1); }, () -> wecker(selWecker));
+                        frage(getString(R.string.delete_all_alarms_q), () -> { Plan.speichern(this, new ArrayList<Plan.W>()); Plan.planen(this); w = null; wecker(1); }, () -> wecker(selWecker));
                     } else if ("neu".equals(it.tag)) neu();
                     else { w = (Plan.W) it.tag; weckerMenue(); }
                 }
@@ -542,7 +552,7 @@ public class MainActivity extends Activity {
         w = new Plan.W();
         w.id = Plan.neueId(this);
         w.h = 7;
-        stellen.start("Neu", new int[]{7, 0}, new int[]{23, 59}, new String[]{"", ""}, 75, 0);
+        stellen.start(getString(R.string.new_alarm), new int[]{7, 0}, new int[]{23, 59}, new String[]{"", ""}, 75, 0);
     }
 
     // ---------- Zeit stellen (AlarmActivityMP02 / TimerActivity) ----------
@@ -610,7 +620,7 @@ public class MainActivity extends Activity {
                 x += sw;
             }
             p.setTextSize(15 * k); p.setColor(Punkt.DIM);
-            c.drawText(Punkt.fit(p, "hoch/runter oder Ziffern · Punkt weiter", getWidth() - 10), 5, getHeight() - 5 * k, p);
+            c.drawText(Punkt.fit(p, getString(R.string.hint_set_time), getWidth() - 10), 5, getHeight() - 5 * k, p);
         }
     }
 
@@ -643,8 +653,9 @@ public class MainActivity extends Activity {
             if (c == KeyEvent.KEYCODE_BACK) { haupt(); return true; }
             if (!uhrZeigen) {
                 if (c != KeyEvent.KEYCODE_DPAD_CENTER && c != KeyEvent.KEYCODE_ENTER) return false;
-                menue("Timer", Arrays.asList("Zurücksetzen", "Abbrechen"), 0, e -> {
-                    if (e.equals("Zurücksetzen")) { Plan.sp(MainActivity.this).edit().putLong("timer", 0).apply(); Plan.planen(MainActivity.this); haupt(); }
+                final String zurueck = getString(R.string.reset);
+                menue(getString(R.string.timer), Arrays.asList(zurueck, getString(R.string.cancel)), 0, e -> {
+                    if (e.equals(zurueck)) { Plan.sp(MainActivity.this).edit().putLong("timer", 0).apply(); Plan.planen(MainActivity.this); haupt(); }
                     else zeige(GROSS);
                 }, () -> zeige(GROSS));
                 return true;
@@ -663,7 +674,7 @@ public class MainActivity extends Activity {
         @Override protected void onDraw(Canvas c) {
             c.drawColor(Punkt.BG);
             p.setTextSize(Punkt.ROW_T * k); p.setColor(Punkt.DIM);
-            c.drawText(uhrZeigen ? "Stoppuhr" : "Timer", Punkt.ROW_X, 36 * k, p);
+            c.drawText(getString(uhrZeigen ? R.string.stopwatch : R.string.timer), Punkt.ROW_X, 36 * k, p);
             String t = hms(uhrZeigen ? zeit() : Math.max(0, timerEnde() - System.currentTimeMillis() + 999));
             float g = 77 * k;
             p.setTextSize(g);
@@ -671,7 +682,7 @@ public class MainActivity extends Activity {
             p.setColor(Punkt.FG);
             c.drawText(t, Punkt.FOCUS_X, getHeight() / 2f + g * 0.35f, p);
             p.setTextSize(Punkt.ROW_T * k); p.setColor(Punkt.DIM);
-            String unten = uhrZeigen ? (laeuft() ? "Punkt: Anhalten" : "Punkt: Starten · 0: Zurücksetzen") : "Punkt: Zurücksetzen";
+            String unten = getString(uhrZeigen ? (laeuft() ? R.string.dot_stop : R.string.dot_start_0_reset) : R.string.dot_reset);
             c.drawText(Punkt.fit(p, unten, getWidth() - Punkt.ROW_X - 5), Punkt.ROW_X, getHeight() - 12 * k, p);
         }
     }

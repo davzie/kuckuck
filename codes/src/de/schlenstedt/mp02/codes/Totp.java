@@ -67,7 +67,7 @@ final class Totp {
             // In Dreiergruppen wie auf dem iPhone: 123 456
             return digits == 6 ? c.substring(0, 3) + " " + c.substring(3) : c;
         } catch (Exception e) {
-            return "Fehler";
+            return null; // die App zeigt dann „Fehler“
         }
     }
 

@@ -92,9 +92,9 @@ public class MainActivity extends Activity {
 
     private void sync(final boolean manual) {
         if (syncing) return;
-        if (!online()) { if (manual) { status = "Keine Verbindung"; refresh(); } return; }
+        if (!online()) { if (manual) { status = getString(R.string.common_no_connection); refresh(); } return; }
         syncing = true;
-        status = "Abgleich …";
+        status = getString(R.string.syncing);
         refresh();
         new Thread(new Runnable() {
             @Override public void run() {
@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
                         syncing = false;
                         events = fresh;
                         status = err == null ? "" : err;
-                        if (err != null && err.startsWith("Passwort")) show(2); else refresh();
+                        if (err != null && err.equals(getString(R.string.wrong_password))) show(2); else refresh();
                     }
                 });
             }
@@ -161,9 +161,7 @@ public class MainActivity extends Activity {
         MonthView(Context c) {
             super(c);
             p.setTypeface(font);
-            String[] d = Locale.getDefault().getLanguage().equals("de")
-                    ? new String[]{"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"} : new String[]{"MO", "TU", "WE", "TH", "FR", "SA", "SU"};
-            wd = d;
+            wd = getResources().getStringArray(R.array.weekdays_short);
         }
 
         @Override protected void onDraw(Canvas cv) {
@@ -249,7 +247,7 @@ public class MainActivity extends Activity {
         private List<Ev> list = new ArrayList<>();
         private int pos;
         private boolean detail;
-        private final SimpleDateFormat dayFmt = new SimpleDateFormat("EEE, d. MMMM", Locale.getDefault());
+        private final SimpleDateFormat dayFmt = new SimpleDateFormat(getString(R.string.day_pattern), Locale.getDefault());
         private final SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
         DayView(Context c) { super(c); p.setTypeface(font); }
@@ -274,9 +272,9 @@ public class MainActivity extends Activity {
                     if (detail && !list.get(pos).location.isEmpty()) {
                         Ev t = list.get(pos);
                         try {
-                            startActivity(new android.content.Intent().setClassName("de.schlenstedt.mp02.abfahrten", "de.schlenstedt.mp02.abfahrten.MainActivity")
+                            startActivity(new android.content.Intent().setClassName("de.schlenstedt.mp02.karte", "de.schlenstedt.mp02.karte.MainActivity")
                                 .putExtra("ziel", t.location).putExtra("an", t.start));
-                        } catch (Exception x) { status = "Abfahrten nicht installiert"; invalidate(); }
+                        } catch (Exception x) { status = getString(R.string.departures_not_installed); invalidate(); }
                     }
                     return true;
                 case KeyEvent.KEYCODE_5:
@@ -285,7 +283,7 @@ public class MainActivity extends Activity {
                         try {
                             startActivity(new android.content.Intent().setClassName("de.schlenstedt.mp02.karte", "de.schlenstedt.mp02.karte.MainActivity")
                                 .putExtra("suche", list.get(pos).location));
-                        } catch (Exception x) { status = "Karte nicht installiert"; invalidate(); }
+                        } catch (Exception x) { status = getString(R.string.maps_not_installed); invalidate(); }
                         return true;
                     }
                     return false;
@@ -300,9 +298,9 @@ public class MainActivity extends Activity {
         }
 
         private String when(Ev e) {
-            if (e.allDay) return "Ganztägig";
+            if (e.allDay) return getString(R.string.all_day);
             Calendar s = Calendar.getInstance(); s.setTimeInMillis(e.start);
-            if (!same(s, sel)) return "bis " + hm.format(e.end);
+            if (!same(s, sel)) return getString(R.string.until, hm.format(e.end));
             return e.end > e.start ? hm.format(e.start) + "–" + hm.format(e.end) : hm.format(e.start);
         }
 
@@ -319,19 +317,19 @@ public class MainActivity extends Activity {
         private void inhalt(Canvas cv, float w) {
             if (list.isEmpty()) {
                 p.setTextSize(20 * k); p.setColor(Punkt.DIM);
-                cv.drawText("Keine Termine", 20, 90, p);
+                cv.drawText(getString(R.string.no_events), 20, 90, p);
                 return;
             }
             if (detail) {
                 Ev e = list.get(pos);
                 float y = 70;
                 p.setTextSize(22 * k); p.setColor(Punkt.FG);
-                for (String line : wrap(e.title.isEmpty() ? "(ohne Titel)" : e.title, w - 40, 3)) { cv.drawText(line, 20, y, p); y += 28 * k; }
+                for (String line : wrap(e.title.isEmpty() ? getString(R.string.untitled) : e.title, w - 40, 3)) { cv.drawText(line, 20, y, p); y += 28 * k; }
                 p.setTextSize(19 * k); p.setColor(Punkt.DIM);
                 cv.drawText(when(e), 20, y + 4, p); y += 30 * k;
                 if (!e.location.isEmpty()) for (String line : wrap(e.location, w - 40, 2)) { cv.drawText(line, 20, y, p); y += 24 * k; }
                 if (!e.cal.isEmpty()) cv.drawText(e.cal, 20, y, p);
-                if (!e.location.isEmpty() && status.isEmpty() && Punkt.hinweiseAn(getContext())) { p.setTextSize(14 * k); cv.drawText("# Verbindung dorthin · 5 Karte", 20, getHeight() - 8, p); } // Tastenhinweis
+                if (!e.location.isEmpty() && status.isEmpty() && Punkt.hinweiseAn(getContext())) { p.setTextSize(14 * k); cv.drawText(getString(R.string.hint_event_place), 20, getHeight() - 8, p); } // Tastenhinweis
                 return;
             }
             // Liste: ausgewaehlter Eintrag hell, uebrige gedimmt (Punkt-Listenstil)
@@ -342,7 +340,7 @@ public class MainActivity extends Activity {
                 boolean on = i == pos;
                 p.setColor(on ? Punkt.FG : Punkt.DIM);
                 p.setTextSize((on ? 22 : 19) * k);
-                cv.drawText(ellipsize(e.title.isEmpty() ? "(ohne Titel)" : e.title, w - 40), 20, y, p);
+                cv.drawText(ellipsize(e.title.isEmpty() ? getString(R.string.untitled) : e.title, w - 40), 20, y, p);
                 p.setTextSize(16 * k);
                 cv.drawText(when(e), 20, y + 20 * k, p);
                 y += 46 * k;
@@ -377,15 +375,15 @@ public class MainActivity extends Activity {
         l.setBackgroundColor(Punkt.BG);
         l.setPadding(20, 10, 20, 10);
         TextView t = new TextView(this);
-        t.setText(status.isEmpty() ? "iCloud-Kalender verbinden" : status);
+        t.setText(status.isEmpty() ? getString(R.string.connect_icloud) : status);
         t.setTextColor(Punkt.FG); t.setTextSize(18); t.setTypeface(font);
         l.addView(t);
-        final EditText user = field("Apple-ID (E-Mail)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        final EditText user = field(getString(R.string.apple_id), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         user.setText(Sync.prefs(this).getString("user", ""));
-        final EditText pass = field("App-spezifisches Passwort", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        final EditText pass = field(getString(R.string.app_password), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         l.addView(user); l.addView(pass);
         TextView hint = new TextView(this);
-        hint.setText("Punkt-Taste: speichern");
+        hint.setText(getString(R.string.dot_key_save));
         hint.setTextColor(Punkt.DIM); hint.setTextSize(14); hint.setTypeface(font);
         l.addView(hint);
         View.OnKeyListener save = new View.OnKeyListener() {

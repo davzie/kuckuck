@@ -1,1 +1,17 @@
-<resources><string name="app_name">Claude</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Claude</string>
+    <string name="common_no_access">Kein Zugang</string>
+    <string name="common_no_gps">Kein GPS-Empfang</string>
+    <string name="common_no_wifi_no_cell">Kein WLAN und kein Netz in Reichweite</string>
+    <string name="common_not_mapped">Ort hier nicht kartiert</string>
+    <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
+    <string name="common_no_connection">Keine Verbindung</string>
+    <string name="common_no_server">Kein Server eingerichtet (MP02/server.txt)</string>
+    <string name="common_home">Zuhause</string>
+    <string name="ask_hint">Frage an Claude</string>
+    <string name="thinking">Claude denkt …</string>
+    <string name="no_answer">Keine Antwort</string>
+    <string name="no_connection_no_access">Keine Verbindung – Zugang fehlt</string>
+    <string name="type_question">Frage tippen, dann Punkt</string>
+</resources>

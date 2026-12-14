@@ -19,7 +19,6 @@ nachrichten  de.schlenstedt.mp02.nachrichten  -     nachrichten.apk    release
 wecker       de.schlenstedt.mp02.wecker       -     wecker.apk         release
 notizen      de.schlenstedt.mp02.notizen      -     notizen.apk        release
 kalender     de.schlenstedt.mp02.kalender     test  kalender-test.apk  release
-abfahrten    de.schlenstedt.mp02.abfahrten    -     abfahrten.apk      release
 karte        de.schlenstedt.mp02.karte        -     karte.apk          release
 wetter       de.schlenstedt.mp02.wetter       -     wetter.apk         release
 hoeren       de.schlenstedt.mp02.hoeren       -     hoeren.apk         release

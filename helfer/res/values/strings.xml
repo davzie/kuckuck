@@ -1,1 +1,400 @@
-<resources><string name="app_name">Helper</string><string name="desc">Answer key, call volume, screen off at the ear, charging hint at 80 %</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Helper</string>
+    <string name="desc">Answer key, call volume, screen off at the ear, charging hint at 80 %</string>
+    <string name="common_no_access">No access</string>
+    <string name="common_no_gps">No GPS reception</string>
+    <string name="common_no_wifi_no_cell">No Wi-Fi and no network in range</string>
+    <string name="common_not_mapped">This place is not mapped</string>
+    <string name="common_locating_unreachable">Location service unreachable</string>
+    <string name="common_no_connection">No connection</string>
+    <string name="common_no_server">No server set up (MP02/server.txt)</string>
+    <string name="common_home">Home</string>
+    <string name="off">off</string>
+    <string name="on">on</string>
+    <string-array name="warm_modi">
+        <item>off</item>
+        <item>always</item>
+        <item>evenings and at night</item>
+    </string-array>
+    <string-array name="warm_staerken">
+        <item>light</item>
+        <item>medium</item>
+        <item>strong</item>
+    </string-array>
+    <string-array name="farbe_namen">
+        <item>Punkt green</item>
+        <item>Black</item>
+        <item>Light, inverted</item>
+    </string-array>
+    <string name="brightness">Brightness</string>
+    <string name="brightness_of_5">%1$d of 5</string>
+    <string name="brightness_of_5_night">%1$d of 5 · darker at night</string>
+    <string name="colors">Colors</string>
+    <string name="warm_light">Warm light</string>
+    <string name="screen_off_after">Screen off after</string>
+    <string name="seconds">%1$d seconds</string>
+    <string name="silent_in_status_menu">Silent in status menu</string>
+    <string name="with_vibration">with vibration</string>
+    <string name="fully_silent">completely silent, no vibration</string>
+    <string name="quiet_mode">Quiet mode</string>
+    <string name="quiet_mode_on">on · data, Wi-Fi, Bluetooth off</string>
+    <string name="skip_next_alarm">Skip next alarm</string>
+    <string name="time_oclock">%1$s</string>
+    <string name="calls">Calls</string>
+    <string name="calls_sub">Answer, ear, quiet mode</string>
+    <string name="more">More</string>
+    <string name="more_sub">Waking, charging, sounds, SMS backup</string>
+    <string name="shortcuts">Key shortcuts</string>
+    <string name="shortcuts_sub">Guide for all apps</string>
+    <string name="key_help">Key help</string>
+    <string name="key_help_on">on · key hints at the bottom of all apps</string>
+    <string name="ring_in_quiet_mode">Ring in quiet mode</string>
+    <string name="only_favorites_repeaters">only favorites and repeat callers</string>
+    <string name="all_calls_sms">all calls and SMS</string>
+    <string name="lift_to_answer">Lift = answer</string>
+    <string name="lift_to_answer_on">on · raise to your ear</string>
+    <string name="updown_in_call">Up/down during a call</string>
+    <string name="volume">Volume</string>
+    <string name="like_punkt">as on Punkt</string>
+    <string name="screen_at_ear">Screen at the ear</string>
+    <string name="screen_at_ear_on">on · off while on a call</string>
+    <string name="brightness_by_time">Brightness by time of day</string>
+    <string name="brightness_by_time_on">on · darker in the evening and at night</string>
+    <string name="warmth">Warmth</string>
+    <string name="gentle_wake">Gentle wake</string>
+    <string name="gentle_wake_sub">now in the Alarms app › Settings</string>
+    <string name="bedtime">Bedtime</string>
+    <string name="bedtime_sub">in the Alarms app · Do not disturb at night</string>
+    <string name="charge_hint">Charging hint</string>
+    <string name="charge_hint_on">on · unplug at 80 %</string>
+    <string name="menu_sounds">Menu sounds</string>
+    <string name="menu_sounds_on">on · silent anyway when muted</string>
+    <string name="lock_sounds">Lock sounds</string>
+    <string name="sensor_home">Home screen sensor</string>
+    <string name="sensor_locked">locked</string>
+    <string name="sensor_normal">normal (home screen repaired)</string>
+    <string name="backup_sms">Back up SMS</string>
+    <string name="backup_sms_sub">as a table in Download · readable by other apps</string>
+    <string name="hint_dot_opens">Dot opens</string>
+    <string name="hint_answer_long">Long press answer key = answer on speaker</string>
+    <string name="no_brightness_permission">Not allowed to change brightness</string>
+    <string name="no_permission">No permission</string>
+    <string name="saving">Saving …</string>
+    <string name="backup_failed">Backup not possible</string>
+    <string name="sms_saved">%1$d SMS saved in Download (readable by all apps)</string>
+    <string name="clock_unreachable">Clock not reachable</string>
+    <string name="alarms_not_installed">Alarms app not installed</string>
+    <string name="csv_header">Date;Direction;Number;Text</string>
+    <string-array name="csv_direction">
+        <item>received</item>
+        <item>sent</item>
+        <item>draft</item>
+        <item>other</item>
+    </string-array>
+    <string name="channel_charging">Charging</string>
+    <string name="charged_percent">%1$d %% charged</string>
+    <string name="unplug_now">Unplugging now protects the battery</string>
+    <string-array name="kuerzel_bereiche">
+        <item>Home screen</item>
+        <item>Phone</item>
+        <item>During a call</item>
+        <item>Contacts</item>
+        <item>Messages</item>
+        <item>Notes</item>
+        <item>Everywhere</item>
+        <item>Listen</item>
+        <item>Maps</item>
+        <item>Calendar</item>
+        <item>Lists</item>
+        <item>Anki</item>
+        <item>Focus</item>
+        <item>Alarms</item>
+        <item>Weather</item>
+        <item>Tickets and codes</item>
+        <item>Claude</item>
+        <item>Dictation</item>
+    </string-array>
+    <string-array name="kuerzel_0">
+        <item>Dot</item>
+        <item>Menu</item>
+        <item>up</item>
+        <item>Status menu: network, battery, sound</item>
+        <item>down</item>
+        <item>Notifications</item>
+        <item>Digit, * or #</item>
+        <item>Start dialling</item>
+        <item>0 long</item>
+        <item>+ for international numbers</item>
+        <item>1 long</item>
+        <item>Call voicemail</item>
+        <item>2 to 9 long</item>
+        <item>Speed dial (in Contacts)</item>
+        <item># long</item>
+        <item>Silent on/off</item>
+        <item>Answer key</item>
+        <item>Call log</item>
+        <item>Status menu: Dot long</item>
+        <item>Settings for it</item>
+        <item>Back</item>
+        <item>in a call: back to the call</item>
+    </string-array>
+    <string-array name="kuerzel_1">
+        <item>Dot</item>
+        <item>Choose, then call</item>
+        <item>Answer key</item>
+        <item>call right away</item>
+        <item>Digit</item>
+        <item>Dial pad</item>
+        <item>Dial pad: down</item>
+        <item>Call, message, save</item>
+        <item>Dial pad: Back</item>
+        <item>delete, long = all</item>
+        <item>Dial pad: 0 long</item>
+        <item>+</item>
+        <item>Dial pad: * / # long</item>
+        <item>Pause (,) / Wait (;)</item>
+        <item>Dial pad: 2–9 long</item>
+        <item>Speed dial (empty field)</item>
+        <item>Answer key, empty</item>
+        <item>fetch last number</item>
+    </string-array>
+    <string-array name="kuerzel_2">
+        <item>Answer key short</item>
+        <item>Answer call</item>
+        <item>Answer key long</item>
+        <item>answer on speaker</item>
+        <item>Back</item>
+        <item>decline or hang up</item>
+        <item>up / down</item>
+        <item>Volume</item>
+        <item>Dot</item>
+        <item>Choose, then up/down</item>
+        <item>Answer key long</item>
+        <item>in a call: speaker</item>
+        <item>* long</item>
+        <item>mute on/off</item>
+        <item>Digit</item>
+        <item>Tones for menus</item>
+        <item>to the ear</item>
+        <item>Screen off, keys locked</item>
+        <item>Lift</item>
+        <item>answer (enable in Helper)</item>
+    </string-array>
+    <string-array name="kuerzel_3">
+        <item>Dot</item>
+        <item>Open contact</item>
+        <item>Digits</item>
+        <item>search (2 = abc …)</item>
+        <item>Back</item>
+        <item>shorten search</item>
+        <item>Answer key</item>
+        <item>call</item>
+        <item>#</item>
+        <item>Write message</item>
+        <item>Dot on number</item>
+        <item>Call, message, speed dial</item>
+        <item>Menu at top</item>
+        <item>New, My number, Speed dial</item>
+    </string-array>
+    <string-array name="kuerzel_4">
+        <item>Dot</item>
+        <item>open, or message menu</item>
+        <item>#</item>
+        <item>new message / reply</item>
+        <item>0</item>
+        <item>Delete conversation (asks)</item>
+        <item>Answer key</item>
+        <item>call</item>
+        <item>Writing: Dot</item>
+        <item>send</item>
+        <item>Writing: down</item>
+        <item>Menu (draft, template …)</item>
+        <item>Writing: Back</item>
+        <item>keep as draft</item>
+        <item>Templates: 0</item>
+        <item>Delete template (asks)</item>
+    </string-array>
+    <string-array name="kuerzel_5">
+        <item>Dot</item>
+        <item>read, or menu</item>
+        <item>#</item>
+        <item>new note / edit</item>
+        <item>0</item>
+        <item>Delete note (asks)</item>
+        <item>up / down</item>
+        <item>scroll</item>
+        <item>Writing: Dot</item>
+        <item>Menu (save, delete)</item>
+        <item>Writing: Back</item>
+        <item>save</item>
+        <item>Files</item>
+        <item>/sdcard/Notizen (.txt)</item>
+    </string-array>
+    <string-array name="kuerzel_6">
+        <item>Quiet mode</item>
+        <item>in Helper: data, Wi-Fi, Bluetooth off</item>
+        <item>App “Helper”</item>
+        <item>Light, quiet, key help …</item>
+        <item>Gentle wake</item>
+        <item>now in Alarms › Settings</item>
+    </string-array>
+    <string-array name="kuerzel_7">
+        <item>Dot or 5</item>
+        <item>Play/pause</item>
+        <item>4 / 6</item>
+        <item>30 s back / forward</item>
+        <item>1 / 3</item>
+        <item>Chapter back / forward</item>
+        <item>7 / 9</item>
+        <item>slower / faster</item>
+        <item>8</item>
+        <item>Sleep timer, repeatedly</item>
+        <item>Podcasts: *</item>
+        <item>Reload shows</item>
+        <item>Podcasts: #</item>
+        <item>Download episode</item>
+    </string-array>
+    <string-array name="kuerzel_8">
+        <item>Arrows</item>
+        <item>Move the map</item>
+        <item>1 / 3</item>
+        <item>zoom out / in</item>
+        <item>5 or *</item>
+        <item>to me</item>
+        <item>#</item>
+        <item>Search place or stop</item>
+        <item>Result: Dot</item>
+        <item>Walk, transit, departures</item>
+        <item>Result: 0</item>
+        <item>save as home</item>
+        <item>2</item>
+        <item>Stops, departures</item>
+        <item>0 (no destination)</item>
+        <item>go home</item>
+        <item>0 twice</item>
+        <item>Delete route</item>
+        <item>7</item>
+        <item>walk / bus and train</item>
+        <item>Connection: 4 / 6</item>
+        <item>earlier / later</item>
+        <item>Connection: 5</item>
+        <item>Return trip</item>
+        <item>Connection: Dot</item>
+        <item>Legs</item>
+        <item>Walk: Dot</item>
+        <item>Route as a list</item>
+        <item>Board: *</item>
+        <item>reload</item>
+        <item>Stop: 0 twice</item>
+        <item>remove</item>
+    </string-array>
+    <string-array name="kuerzel_9">
+        <item>up / down</item>
+        <item>Day</item>
+        <item>2 / 8</item>
+        <item>Week</item>
+        <item>1 / 3</item>
+        <item>Month</item>
+        <item>0</item>
+        <item>today</item>
+        <item>Dot</item>
+        <item>Open day</item>
+        <item>*</item>
+        <item>sync</item>
+        <item># on event with place</item>
+        <item>Connection there</item>
+        <item>5 on event with place</item>
+        <item>Place on the map</item>
+    </string-array>
+    <string-array name="kuerzel_10">
+        <item>Dot</item>
+        <item>open, or tick off</item>
+        <item>#</item>
+        <item>new entry</item>
+        <item>0 twice</item>
+        <item>Remove done items</item>
+        <item>*</item>
+        <item>reload</item>
+    </string-array>
+    <string-array name="kuerzel_11">
+        <item>Dot</item>
+        <item>study, or show answer</item>
+        <item>1 to 4</item>
+        <item>again, hard, good, easy</item>
+        <item>*</item>
+        <item>sync with AnkiWeb</item>
+    </string-array>
+    <string-array name="kuerzel_12">
+        <item>Dot</item>
+        <item>start, pause, resume</item>
+        <item>4 / 6</item>
+        <item>Breathing pace or time</item>
+        <item>0 twice</item>
+        <item>stop</item>
+        <item>Back</item>
+        <item>List, timer keeps running</item>
+        <item>Soundscapes: Dot</item>
+        <item>play or stop sound</item>
+        <item>Soundscapes: 4 / 6</item>
+        <item>Sleep timer 15–60 min</item>
+        <item>Soundscapes: 0</item>
+        <item>fade out and stop</item>
+        <item>Own sounds</item>
+        <item>to /sdcard/Klangraeume</item>
+    </string-array>
+    <string-array name="kuerzel_13">
+        <item>#</item>
+        <item>new alarm</item>
+        <item>Dot on alarm</item>
+        <item>on/off, edit, delete</item>
+        <item>Edit</item>
+        <item>Swell, pre-alarm …</item>
+        <item>Settings</item>
+        <item>Default for all alarms</item>
+        <item>Ringing: up/down</item>
+        <item>Snooze or stop</item>
+        <item>Ringing: 0, Back</item>
+        <item>off right away</item>
+        <item>Bedtime</item>
+        <item>Mon–Fri and Sat–Sun, Do not disturb</item>
+        <item>Good morning: Dot</item>
+        <item>close</item>
+    </string-array>
+    <string-array name="kuerzel_14">
+        <item>1 / 3</item>
+        <item>Change place</item>
+        <item>0</item>
+        <item>Weather here</item>
+        <item>*</item>
+        <item>reload</item>
+    </string-array>
+    <string-array name="kuerzel_15">
+        <item>Dot</item>
+        <item>Ticket large and bright</item>
+        <item>0 twice</item>
+        <item>Remove entry</item>
+        <item>New</item>
+        <item>Put file in Download</item>
+    </string-array>
+    <string-array name="kuerzel_16">
+        <item>Dot</item>
+        <item>Send question</item>
+        <item>up / down</item>
+        <item>Scroll answer</item>
+        <item>#</item>
+        <item>new question</item>
+    </string-array>
+    <string-array name="kuerzel_17">
+        <item>Dot</item>
+        <item>record, or play</item>
+        <item>Dot</item>
+        <item>Stop recording</item>
+        <item>5</item>
+        <item>Pause/resume</item>
+        <item>4 / 6</item>
+        <item>10 s back / forward</item>
+        <item>0 twice</item>
+        <item>Delete recording</item>
+    </string-array>
+</resources>

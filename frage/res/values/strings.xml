@@ -1,1 +1,17 @@
-<resources><string name="app_name">Ask Claude</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ask Claude</string>
+    <string name="common_no_access">No access</string>
+    <string name="common_no_gps">No GPS reception</string>
+    <string name="common_no_wifi_no_cell">No Wi-Fi and no network in range</string>
+    <string name="common_not_mapped">This place is not mapped</string>
+    <string name="common_locating_unreachable">Location service unreachable</string>
+    <string name="common_no_connection">No connection</string>
+    <string name="common_no_server">No server set up (MP02/server.txt)</string>
+    <string name="common_home">Home</string>
+    <string name="ask_hint">Question for Claude</string>
+    <string name="thinking">Claude is thinking …</string>
+    <string name="no_answer">No answer</string>
+    <string name="no_connection_no_access">No connection – access missing</string>
+    <string name="type_question">Type a question, then Dot</string>
+</resources>

@@ -27,10 +27,11 @@ final class SmsSichern {
              Writer w = new OutputStreamWriter(new FileOutputStream(f), StandardCharsets.UTF_8)) {
             if (cur == null) return -1;
             w.write('﻿'); // damit Excel die Umlaute richtig liest
-            w.write("Datum;Richtung;Nummer;Text\n");
+            w.write(c.getString(R.string.csv_header) + "\n");
+            String[] richtung = c.getResources().getStringArray(R.array.csv_direction);
             while (cur.moveToNext()) {
                 int type = cur.getInt(1);
-                String dir = type == 1 ? "empfangen" : type == 2 ? "gesendet" : type == 3 ? "Entwurf" : "sonstige";
+                String dir = richtung[type >= 1 && type <= 3 ? type - 1 : 3];
                 w.write(ts.format(new Date(cur.getLong(0))) + ";" + dir + ";" + q(cur.getString(2)) + ";" + q(cur.getString(3)) + "\n");
                 n++;
             }

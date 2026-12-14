@@ -11,7 +11,7 @@ import android.content.Intent;
 public final class Apps {
     public static final String TELEFON = "de.schlenstedt.mp02.telefon", NACHRICHTEN = "de.schlenstedt.mp02.nachrichten",
         KONTAKTE = "de.schlenstedt.mp02.kontakte", NOTIZEN = "de.schlenstedt.mp02.notizen", WECKER = "de.schlenstedt.mp02.wecker",
-        ABFAHRTEN = "de.schlenstedt.mp02.abfahrten", KARTE = "de.schlenstedt.mp02.karte";
+        KARTE = "de.schlenstedt.mp02.karte"; // Karten: Karte, Wege, Bus und Bahn, Abfahrten (frueher zwei Apps)
 
     private Apps() { }
 

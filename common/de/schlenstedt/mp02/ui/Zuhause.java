@@ -11,7 +11,7 @@ import java.util.Locale;
 
 /**
  * Die Heimatadresse, einmal fuer alle eigenen Apps: /sdcard/MP02/zuhause.txt, eine Zeile „Name TAB Breite TAB Laenge“.
- * Gespeichert in der Karte (0 auf einem Suchtreffer); die Karte fuehrt mit 0 nach Hause, Abfahrten bietet „Nach Hause“ als Ziel.
+ * Gespeichert in der Karte (0 auf einem Suchtreffer); die Karte fuehrt mit 0 nach Hause (zu Fuss oder mit Bus und Bahn).
  * Braucht die Speicher-Berechtigung; ohne sie gibt lesen() null und speichern() false zurueck.
  */
 public final class Zuhause {
@@ -22,8 +22,8 @@ public final class Zuhause {
 
     private static File datei() { return new File(new File(Environment.getExternalStorageDirectory(), "MP02"), "zuhause.txt"); }
 
-    /** Gespeicherte Adresse oder null. */
-    public static Zuhause lesen() {
+    /** Gespeicherte Adresse oder null; ohne Namen heisst sie „Zuhause“ (common_home der App). */
+    public static Zuhause lesen(android.content.Context c) {
         try {
             File f = datei();
             if (!f.canRead() || f.length() > 500) return null;
@@ -35,7 +35,7 @@ public final class Zuhause {
             if (t.length < 3) return null;
             double la = Double.parseDouble(t[1]), lo = Double.parseDouble(t[2]);
             if (la < -90 || la > 90 || lo < -180 || lo > 180) return null;
-            return new Zuhause(t[0].isEmpty() ? "Zuhause" : t[0], la, lo);
+            return new Zuhause(t[0].isEmpty() ? Punkt.text(c, "common_home", "Home") : t[0], la, lo);
         } catch (Exception e) { return null; }
     }
 

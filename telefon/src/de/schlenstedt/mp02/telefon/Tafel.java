@@ -18,6 +18,9 @@ final class Tafel extends View {
     final float k;
     String gross = "", klein, zustand, links, rechts, meldung; // links/rechts: unterste Zeile (Name/Zustand und Dauer)
     String leer; // Platzhalter, wenn gross leer ist
+    /** Anzeigetext je Auswahlpunkt: die Punkte selbst sind feste (deutsche) Schluessel, gezeigt wird die Uebersetzung. */
+    final java.util.Map<String, String> namen = new java.util.HashMap<>();
+    String name(String s) { String n = namen.get(s); return n == null ? s : n; }
     final List<String> punkte = new ArrayList<>();
     int sel = -1;
     boolean grossOben = true; // false: Auswahl oben, Zeilen unten (Gespraech)
@@ -74,14 +77,14 @@ final class Tafel extends View {
         for (int i = 0; i < punkte.size(); i++) {
             float y;
             if (sel >= 0 && i == sel) {
-                text(c, punkte.get(i), Punkt.FOCUS_X, anker + Punkt.FOCUS_H * k * 0.74f, Punkt.FOCUS_T * k, Punkt.FG, w - Punkt.FOCUS_X - 6);
+                text(c, name(punkte.get(i)), Punkt.FOCUS_X, anker + Punkt.FOCUS_H * k * 0.74f, Punkt.FOCUS_T * k, Punkt.FG, w - Punkt.FOCUS_X - 6);
                 continue;
             }
             if (sel < 0) y = anker + i * Punkt.ROW_H * k + Punkt.ROW_H * k * 0.78f;
             else if (i < s0) y = anker - (s0 - i) * Punkt.ROW_H * k + Punkt.ROW_H * k * 0.72f;
             else y = anker + Punkt.FOCUS_H * k + (i - s0 - 1) * Punkt.ROW_H * k + Punkt.ROW_H * k * 0.78f;
             if (y - Punkt.ROW_T * k * 0.75f < oben || y + 7 * k > unten) continue; // halb abgeschnittene Zeilen oben/unten weglassen (wie Punkt.Liste)
-            text(c, punkte.get(i), Punkt.ROW_X, y, Punkt.ROW_T * k, Punkt.DIM, w - Punkt.ROW_X - 6);
+            text(c, name(punkte.get(i)), Punkt.ROW_X, y, Punkt.ROW_T * k, Punkt.DIM, w - Punkt.ROW_X - 6);
         }
         c.restore();
         // Fusszeilen: Zustand/Name links, Dauer rechts; darunter eine kurze Meldung

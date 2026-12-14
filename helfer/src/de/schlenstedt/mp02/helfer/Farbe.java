@@ -20,7 +20,7 @@ import java.util.concurrent.Executors;
  * das Original vorher gesichert und beim Zurueckstellen wieder eingesetzt. Unsere Apps lesen mp02_farbe.
  */
 final class Farbe {
-    static final String[] NAME = {"Punkt-Grün", "Schwarz", "Hell, umgekehrt"};
+    // Namen der drei Modi: res/values*/strings.xml, Liste farbe_namen
     private static final String INV = "accessibility_display_inversion_enabled";
 
     static int modus(Context c) {

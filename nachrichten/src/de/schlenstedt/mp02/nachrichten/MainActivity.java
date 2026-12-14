@@ -106,7 +106,7 @@ public class MainActivity extends Activity {
         zeilen = new Zeilen(this);
         fadenView = new Faden(this);
         liste = new Punkt.Liste(this);
-        eingabe = new Eingabe(this, "Neue Nachricht");
+        eingabe = new Eingabe(this, getString(R.string.new_message));
         eingabe.setHintTextColor(Punkt.FAINT);
         eingabe.setBackground(null);
         sendenAn = text(24, Punkt.DIM);
@@ -204,7 +204,8 @@ public class MainActivity extends Activity {
     }
 
     void frage(String t, Runnable ja, Runnable nein) {
-        menue(t, Arrays.asList("Nein", "Ja"), 0, e -> ("Ja".equals(e) ? ja : nein).run(), nein, null);
+        final String jaText = getString(R.string.yes);
+        menue(t, Arrays.asList(getString(R.string.no), jaText), 0, e -> (jaText.equals(e) ? ja : nein).run(), nein, null);
     }
 
     /** Aufruf von aussen: sms:/smsto:-Adresse, Text teilen, oder Tippen auf die Mitteilung. */
@@ -231,11 +232,11 @@ public class MainActivity extends Activity {
 
     // ---------- Liste ----------
 
-    static String wann(long d) {
+    String wann(long d) {
         Calendar c = Calendar.getInstance(), heute = Calendar.getInstance();
         c.setTimeInMillis(d);
         boolean gleich = c.get(Calendar.YEAR) == heute.get(Calendar.YEAR) && c.get(Calendar.DAY_OF_YEAR) == heute.get(Calendar.DAY_OF_YEAR);
-        return new SimpleDateFormat(gleich ? "HH:mm" : "d.M. HH:mm", Locale.GERMANY).format(new Date(d));
+        return new SimpleDateFormat(gleich ? "HH:mm" : getString(R.string.date_time_pattern), Locale.getDefault()).format(new Date(d));
     }
 
     void ladeListe() {
@@ -252,15 +253,15 @@ public class MainActivity extends Activity {
                 }
             } catch (Exception ignored) { }
             final List<Zeilen.Z> l = new ArrayList<>();
-            l.add(new Zeilen.Z("Vorlagen", null, 0, false, "vorlagen"));
-            l.add(new Zeilen.Z("Neue Nachricht", null, 0, false, "neu"));
+            l.add(new Zeilen.Z(getString(R.string.templates), null, 0, false, "vorlagen"));
+            l.add(new Zeilen.Z(getString(R.string.new_message), null, 0, false, "neu"));
             int sel = m.isEmpty() ? 1 : 2;
             for (Kopf k : m.values()) {
                 if (k.id == gewaehlt) sel = l.size();
                 String s = (k.typ != Telephony.Sms.MESSAGE_TYPE_INBOX ? "Ich: " : "") + (k.text == null ? "" : k.text.replace('\n', ' '));
                 l.add(new Zeilen.Z(Sms.name(this, k.nr), wann(k.datum) + " · " + s, k.neu, prefs.contains("t" + k.id), k));
             }
-            if (m.isEmpty()) l.add(new Zeilen.Z("Keine Konversationen", null, 0, false, null));
+            if (m.isEmpty()) l.add(new Zeilen.Z(getString(R.string.no_conversations), null, 0, false, null));
             final int s = sel;
             runOnUiThread(() -> zeilen.set(l, s, 2));
         });
@@ -270,7 +271,7 @@ public class MainActivity extends Activity {
 
     void oeffnen(long id, String nummer) {
         faden = id; nr = nummer == null ? "" : nummer; name = Sms.NAMEN.containsKey(nr) ? Sms.NAMEN.get(nr) : nr;
-        sendenAn.setText("Senden an " + name);
+        sendenAn.setText(getString(R.string.send_to, name));
         fadenView.set(name, new ArrayList<Faden.B>(), -1);
         zeige(FADEN);
         ladeFaden(true);
@@ -325,7 +326,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (faden != f) return;
                 name = wer;
-                sendenAn.setText("Senden an " + wer);
+                sendenAn.setText(getString(R.string.send_to, wer));
                 fadenView.set(wer, l, start);
             });
         });
@@ -335,7 +336,7 @@ public class MainActivity extends Activity {
         eingabe.setSingleLine(false);
         eingabe.setMaxLines(4);
         eingabe.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        eingabe.setHint("Neue Nachricht");
+        eingabe.setHint(getString(R.string.new_message));
         String t = entwurf();
         if (mitText != null) { t = t.isEmpty() ? mitText : t + " " + mitText; mitText = null; }
         eingabe.setText(t);
@@ -350,11 +351,11 @@ public class MainActivity extends Activity {
 
     void senden() {
         final String t = eingabe.getText().toString().trim();
-        if (t.isEmpty()) { melde("Bitte geben Sie eine Nachricht ein"); return; }
+        if (t.isEmpty()) { melde(getString(R.string.please_enter_message)); return; }
         entwurf("");
         eingabe.setText("");
         zeige(FADEN);
-        melde("Nachricht wird gesendet...");
+        melde(getString(R.string.sending));
         final String an = nr;
         bg.execute(() -> { Sms.senden(getApplicationContext(), an, t); runOnUiThread(() -> ladeFaden(false)); });
     }
@@ -362,23 +363,25 @@ public class MainActivity extends Activity {
     /** Menue unter dem Schreibfeld (wie im Original: Senden an …, Als Entwurf speichern, …). */
     void schreibMenue() {
         final String text = eingabe.getText().toString();
-        List<String> e = new ArrayList<>(Arrays.asList("Senden an " + name, "Als Entwurf speichern"));
-        if (name.equals(nr)) e.add("Zu Kontakten hinzufügen");
-        e.addAll(Arrays.asList("Empfänger bearbeiten", "Vorlage", "Konversation löschen"));
+        final String sendenAnText = getString(R.string.send_to, name), alsEntwurf = getString(R.string.save_as_draft),
+            zuKontakten = getString(R.string.add_to_contacts), empfaenger = getString(R.string.edit_recipient), vorlage = getString(R.string.template);
+        List<String> e = new ArrayList<>(Arrays.asList(sendenAnText, alsEntwurf));
+        if (name.equals(nr)) e.add(zuKontakten);
+        e.addAll(Arrays.asList(empfaenger, vorlage, getString(R.string.delete_conversation)));
         menue(null, e, 0, w -> {
-            if (w.startsWith("Senden an")) { zeige(SCHREIBEN); senden(); }
-            else if (w.equals("Als Entwurf speichern")) { entwurf(text); zeige(FADEN); if (!text.trim().isEmpty()) melde("Nachricht als Entwurf gespeichert"); }
-            else if (w.equals("Zu Kontakten hinzufügen")) {
+            if (w.equals(sendenAnText)) { zeige(SCHREIBEN); senden(); }
+            else if (w.equals(alsEntwurf)) { entwurf(text); zeige(FADEN); if (!text.trim().isEmpty()) melde(getString(R.string.saved_as_draft)); }
+            else if (w.equals(zuKontakten)) {
                 entwurf(text);
                 zeige(FADEN);
                 if (!Apps.starte(this, new Intent(ContactsContract.Intents.Insert.ACTION).setType(ContactsContract.RawContacts.CONTENT_TYPE)
-                        .putExtra(ContactsContract.Intents.Insert.PHONE, nr), Apps.KONTAKTE)) melde("Keine Kontakte-App");
-            } else if (w.equals("Empfänger bearbeiten")) {
+                        .putExtra(ContactsContract.Intents.Insert.PHONE, nr), Apps.KONTAKTE)) melde(getString(R.string.no_contacts_app));
+            } else if (w.equals(empfaenger)) {
                 // Text zieht zum neuen Empfaenger um; bis der gewaehlt ist, bleibt er als Entwurf hier (Abbrechen verliert nichts)
                 entwurf(text); umzugVon = faden; mitText = text.trim().isEmpty() ? null : text; kontakte();
             }
-            else if (w.equals("Vorlage")) { entwurf(text); vorlagen(true); }
-            else frage("Konversation löschen?", () -> loeschen(faden), () -> zeige(SCHREIBEN));
+            else if (w.equals(vorlage)) { entwurf(text); vorlagen(true); }
+            else frage(getString(R.string.delete_conversation_q), () -> loeschen(faden), () -> zeige(SCHREIBEN));
         }, () -> zeige(SCHREIBEN), () -> zeige(SCHREIBEN));
     }
 
@@ -386,23 +389,25 @@ public class MainActivity extends Activity {
     void nachrichtMenue() {
         final Faden.B x = fadenView.gewaehlt();
         if (x == null) { schreiben(); return; }
-        List<String> e = new ArrayList<>(Arrays.asList("Antworten", "Weiterleiten"));
-        if (x.typ == Telephony.Sms.MESSAGE_TYPE_FAILED) e.add(0, "Erneut versuchen");
-        e.addAll(Arrays.asList("Als Notiz speichern", "Anrufen", "Löschen"));
+        final String antworten = getString(R.string.reply), weiterleiten = getString(R.string.forward), anrufenText = getString(R.string.call),
+            nochmal = getString(R.string.retry), alsNotiz = getString(R.string.save_as_note);
+        List<String> e = new ArrayList<>(Arrays.asList(antworten, weiterleiten));
+        if (x.typ == Telephony.Sms.MESSAGE_TYPE_FAILED) e.add(0, nochmal);
+        e.addAll(Arrays.asList(alsNotiz, anrufenText, getString(R.string.delete)));
         final Uri u = ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, x.id);
         menue(x.kopf, e, 0, w -> {
-            if (w.equals("Antworten")) schreiben();
-            else if (w.equals("Weiterleiten")) { mitText = x.text; kontakte(); }
-            else if (w.equals("Anrufen")) { zeige(FADEN); anrufen(nr); }
-            else if (w.equals("Erneut versuchen")) {
+            if (w.equals(antworten)) schreiben();
+            else if (w.equals(weiterleiten)) { mitText = x.text; kontakte(); }
+            else if (w.equals(anrufenText)) { zeige(FADEN); anrufen(nr); }
+            else if (w.equals(nochmal)) {
                 zeige(FADEN);
                 final String an = nr;
                 bg.execute(() -> {
                     try { getContentResolver().delete(u, null, null); } catch (Exception ignored) { }
                     Sms.senden(getApplicationContext(), an, x.text);
                 });
-            } else if (w.equals("Als Notiz speichern")) { zeige(FADEN); bg.execute(() -> notiz(x.text)); }
-            else frage("Nachricht löschen?", () -> {
+            } else if (w.equals(alsNotiz)) { zeige(FADEN); bg.execute(() -> notiz(x.text)); }
+            else frage(getString(R.string.delete_message_q), () -> {
                 zeige(FADEN);
                 bg.execute(() -> { try { getContentResolver().delete(u, null, null); } catch (Exception ignored) { } });
             }, () -> zeige(FADEN));
@@ -419,12 +424,12 @@ public class MainActivity extends Activity {
             catch (Exception e) { ok = false; }
         }
         final boolean gut = ok;
-        runOnUiThread(() -> melde(gut ? "Als Notiz gespeichert" : "Speichern nicht möglich"));
+        runOnUiThread(() -> melde(getString(gut ? R.string.saved_as_note : R.string.save_failed)));
     }
 
     void anrufen(String n) {
         if (n == null || n.isEmpty()) return;
-        if (!Apps.starte(this, new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", n, null)), Apps.TELEFON)) melde("Keine Telefon-App");
+        if (!Apps.starte(this, new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", n, null)), Apps.TELEFON)) melde(getString(R.string.no_phone_app));
     }
 
     void loeschen(final long id) {
@@ -446,7 +451,7 @@ public class MainActivity extends Activity {
     /** Neue Nachricht: Empfaenger waehlen (Nummer eingeben oder Kontakt). */
     void kontakte() {
         List<Punkt.Item> it = new ArrayList<>();
-        it.add(new Punkt.Item("Nummer eingeben", "An", null));
+        it.add(new Punkt.Item(getString(R.string.enter_number), getString(R.string.to), null));
         if (kontakte != null) it.addAll(kontakte);
         liste.set(it, 0);
         liste.hint = "";
@@ -463,7 +468,7 @@ public class MainActivity extends Activity {
                 kontakte = k;
                 if (modus != KONTAKTE) return;
                 List<Punkt.Item> alle = new ArrayList<>();
-                alle.add(new Punkt.Item("Nummer eingeben", "An", null));
+                alle.add(new Punkt.Item(getString(R.string.enter_number), getString(R.string.to), null));
                 alle.addAll(k);
                 liste.set(alle, liste.selected());
             });
@@ -476,7 +481,7 @@ public class MainActivity extends Activity {
             try { id = Telephony.Threads.getOrCreateThreadId(this, an); } catch (Exception ignored) { }
             final long t = id;
             runOnUiThread(() -> {
-                if (t < 0) { zeige(LISTE); melde("Nummer nicht möglich"); return; }
+                if (t < 0) { zeige(LISTE); melde(getString(R.string.number_not_possible)); return; }
                 if (umzugVon >= 0) { prefs.edit().remove("t" + umzugVon).apply(); umzugVon = -1; } // Entwurf ist mit umgezogen
                 oeffnen(t, an);
                 schreiben();
@@ -486,7 +491,7 @@ public class MainActivity extends Activity {
 
     List<String> vorlagenText() {
         String s = prefs.getString("vorlagen", null);
-        if (s == null) return new ArrayList<>(Arrays.asList("Ich rufe zurück.", "Bin unterwegs.", "Komme etwas später.", "Danke!"));
+        if (s == null) return new ArrayList<>(Arrays.asList(getResources().getStringArray(R.array.default_templates)));
         return s.isEmpty() ? new ArrayList<String>() : new ArrayList<String>(Arrays.asList(s.split(TRENN)));
     }
 
@@ -499,11 +504,11 @@ public class MainActivity extends Activity {
     void vorlagen(boolean insText) {
         einfuegen = insText;
         List<Punkt.Item> it = new ArrayList<>();
-        it.add(new Punkt.Item("Neue Vorlage", null, null));
+        it.add(new Punkt.Item(getString(R.string.new_template), null, null));
         List<String> v = vorlagenText();
         for (int i = 0; i < v.size(); i++) it.add(new Punkt.Item(v.get(i), null, i));
         liste.set(it, v.isEmpty() ? 0 : 1);
-        liste.hint = "0 = Vorlage löschen";
+        liste.hint = getString(R.string.hint_0_delete_template);
         zeige(VORLAGEN);
     }
 
@@ -515,14 +520,14 @@ public class MainActivity extends Activity {
             String t = eingabe.getText().toString().trim();
             if (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) {
                 if (modus == SCHREIBEN) senden();
-                else if (modus == NUMMER) { if (t.isEmpty()) melde("An"); else neuAn(t); }
+                else if (modus == NUMMER) { if (t.isEmpty()) melde(getString(R.string.to)); else neuAn(t); }
                 else { if (!t.isEmpty()) { List<String> v = vorlagenText(); v.add(t); vorlagenSichern(v); } vorlagen(einfuegen); }
                 return true;
             }
             if (c == KeyEvent.KEYCODE_BACK) {
                 if (modus == SCHREIBEN) {
                     entwurf(eingabe.getText().toString());
-                    if (!t.isEmpty()) melde("Nachricht als Entwurf gespeichert");
+                    if (!t.isEmpty()) melde(getString(R.string.saved_as_draft));
                     zeige(FADEN);
                 } else if (modus == NUMMER) kontakte();
                 else vorlagen(einfuegen);
@@ -566,7 +571,7 @@ public class MainActivity extends Activity {
                         if (modus == VORLAGEN && it != null && it.tag != null) {
                             final int i = (Integer) it.tag;
                             final boolean ins = einfuegen;
-                            frage("Vorlage löschen?", () -> { List<String> v = vorlagenText(); if (i < v.size()) v.remove(i); vorlagenSichern(v); vorlagen(ins); }, () -> vorlagen(ins));
+                            frage(getString(R.string.delete_template_q), () -> { List<String> v = vorlagenText(); if (i < v.size()) v.remove(i); vorlagenSichern(v); vorlagen(ins); }, () -> vorlagen(ins));
                         }
                         return true;
                     case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
@@ -577,7 +582,7 @@ public class MainActivity extends Activity {
                             else {
                                 eingabe.setSingleLine(true);
                                 eingabe.setInputType(InputType.TYPE_CLASS_PHONE);
-                                eingabe.setHint("An");
+                                eingabe.setHint(getString(R.string.to));
                                 eingabe.setText("");
                                 zeige(NUMMER);
                             }
@@ -585,7 +590,7 @@ public class MainActivity extends Activity {
                             eingabe.setSingleLine(false);
                             eingabe.setMaxLines(4);
                             eingabe.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-                            eingabe.setHint("Neue Vorlage");
+                            eingabe.setHint(getString(R.string.new_template));
                             eingabe.setText("");
                             zeige(VORLAGE_NEU);
                         } else if (einfuegen) { mitText = it.text; schreiben(); }
@@ -612,7 +617,7 @@ public class MainActivity extends Activity {
                         if (k == null) return true;
                         final long id = k.id;
                         gewaehlt = id;
-                        frage("Konversation löschen?", () -> loeschen(id), () -> { zeige(LISTE); ladeListe(); });
+                        frage(getString(R.string.delete_conversation_q), () -> loeschen(id), () -> { zeige(LISTE); ladeListe(); });
                         return true;
                     default: return super.onKeyDown(c, e);
                 }

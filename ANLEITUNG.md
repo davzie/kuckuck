@@ -52,14 +52,16 @@ Punkt lesen bzw. Menü (Bearbeiten, Als SMS senden, Löschen) · # neue Notiz bz
 ## Hören
 Punkt oder 5 Start/Pause · 4/6 30 s zurück/vor · 1/3 Kapitel · 7/9 Tempo · 8 Schlaf-Timer (mehrmals: 15/30/45/60 min) · Podcasts: * neu laden, # Folge laden · Aufruf mit Extra `schlaf` (Minuten) spielt das zuletzt Gehörte mit Schlaf-Timer (Schlafenszeit im Wecker)
 
-## Abfahrten
-# Haltestelle suchen · 0 zweimal entfernen · Tafel: * neu laden · Verbindungen: Punkt Einzelheiten, 4/6 früher/später, 5 Rückfahrt · „Mein Standort“ als Start oder für Haltestellen in der Nähe · „Nach Hause“ als Ziel, sobald in der Karte ein Zuhause gespeichert ist
-
-## Karte
-Pfeile, 2/8, 4/6 verschieben · 1/3 kleiner/größer · 5 zu mir · # Ort suchen, Punkt auf Treffer = Fußweg · Punkt = Weg als Liste · 0 zweimal Weg löschen · **Zuhause:** in der Trefferliste 0 = Treffer als Zuhause speichern; auf der Karte 0 (ohne Weg) = Fußweg nach Hause. GPS nur, solange die Karte offen ist. Die zuletzt bestimmte Position teilen sich Karte, Wetter und Abfahrten (`/sdcard/MP02/ort.txt`).
+## Karten
+Karte, Fußwege, Bus und Bahn und Abfahrtstafeln in einer App (früher „Karte“ und „Abfahrten“).
+**Karte:** Pfeile verschieben · 1/3 kleiner/größer · 5 oder * zu mir · # Ort oder Haltestelle suchen · 2 Haltestellen (gemerkte und „In der Nähe“) · 0 nach Hause (zu Fuß oder mit Bus und Bahn, wie zuletzt gewählt) · 7 wechselt zwischen zu Fuß und Bus und Bahn · 0 zweimal Weg löschen
+**Treffer:** Punkt = Menü: Zu Fuß, Mit Bus und Bahn, Abfahrten hier (bei Haltestellen), Als Zuhause speichern · 0 = gleich als Zuhause speichern
+**Bus und Bahn:** Verbindungen vom Standort zum Ziel (Abfahrt, Ankunft, Dauer, Umstiege) · Punkt zeigt die Verbindung auf der Karte: Fußwege gepunktet, Fahrten durchgezogen mit Linie, Halte als Punkte; unten die nächste Anweisung („In 240 m: Haltestelle …“, während der Fahrt „Noch 3 Halte, dann aussteigen“) · auf der Karte 4/6 frühere/spätere Verbindung, 5 Rückfahrt, Punkt Abschnitte · in der Liste 4/6 früher/später, 5 Rückfahrt, * neu
+**Fußweg:** Punkt = Weg als Liste · **Tafel:** * oder Punkt neu laden (läuft nur, solange sie zu sehen ist: alle 60 s) · Haltestellen: 0 zweimal entfernen
+GPS nur, solange die App offen ist. Die zuletzt bestimmte Position teilen sich Karten und Wetter (`/sdcard/MP02/ort.txt`), das Zuhause alle Apps (`/sdcard/MP02/zuhause.txt`).
 
 ## Kalender
-hoch/runter Tag · 2/8 Woche · 1/3 Monat · 0 heute · Punkt Tag öffnen · * abgleichen · # im Termin mit Ort: Verbindung dorthin (Abfahrten) · 5 im Termin mit Ort: Ort auf der Karte suchen
+hoch/runter Tag · 2/8 Woche · 1/3 Monat · 0 heute · Punkt Tag öffnen · * abgleichen · # im Termin mit Ort: Verbindung dorthin (Karten) · 5 im Termin mit Ort: Ort auf der Karte suchen
 
 ## Listen
 Punkt öffnen bzw. abhaken · # neuer Eintrag · 0 zweimal Erledigtes entfernen · * neu laden

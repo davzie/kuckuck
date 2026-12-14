@@ -89,17 +89,17 @@ final class Sync {
     // ---------- Abgleich ----------
     /** Laedt alle Kalender neu. Gibt eine Fehlermeldung oder null zurueck. */
     static String run(Context c) {
-        if (!Erinnerung.uhrOk()) return "Uhrzeit noch nicht gestellt";
+        if (!Erinnerung.uhrOk()) return c.getString(R.string.clock_not_set);
         SharedPreferences p = prefs(c);
         String auth = "Basic " + Base64.encodeToString((p.getString("user", "") + ":" + p.getString("pass", "")).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
         try {
             String base = "https://caldav.icloud.com";
             String principal = href(dav("PROPFIND", base + "/", "0", auth,
                     "<d:propfind xmlns:d=\"DAV:\"><d:prop><d:current-user-principal/></d:prop></d:propfind>"), "current-user-principal");
-            if (principal == null) return "Anmeldung fehlgeschlagen";
+            if (principal == null) return c.getString(R.string.login_failed);
             String home = href(dav("PROPFIND", abs(base, principal), "0", auth,
                     "<d:propfind xmlns:d=\"DAV:\" xmlns:c=\"urn:ietf:params:xml:ns:caldav\"><d:prop><c:calendar-home-set/></d:prop></d:propfind>"), "calendar-home-set");
-            if (home == null) return "Kalender nicht gefunden";
+            if (home == null) return c.getString(R.string.calendar_not_found);
             home = abs(base, home);
             List<String[]> cals = calendars(dav("PROPFIND", home, "1", auth,
                     "<d:propfind xmlns:d=\"DAV:\" xmlns:c=\"urn:ietf:params:xml:ns:caldav\"><d:prop><d:displayname/><d:resourcetype/><c:supported-calendar-component-set/></d:prop></d:propfind>"));
@@ -119,9 +119,9 @@ final class Sync {
             p.edit().putLong("last", now).apply();
             return null;
         } catch (SecurityException e) {
-            return "Passwort oder Apple-ID falsch";
+            return c.getString(R.string.wrong_password);
         } catch (Exception e) {
-            return "Kein Abgleich: " + e.getMessage();
+            return c.getString(R.string.no_sync, e.getMessage());
         }
     }
 

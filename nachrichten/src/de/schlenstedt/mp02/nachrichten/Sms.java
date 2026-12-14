@@ -26,7 +26,7 @@ final class Sms {
     private Sms() { }
 
     static String name(Context c, String nr) {
-        if (nr == null || nr.isEmpty()) return "Unbekannt";
+        if (nr == null || nr.isEmpty()) return c.getString(R.string.unknown);
         String n = NAMEN.get(nr);
         if (n != null) return n;
         n = nr;
@@ -90,7 +90,7 @@ final class Sms {
     static void melden(Context c, long faden, String wer, String text) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm.getNotificationChannel(CH) == null)
-            nm.createNotificationChannel(new NotificationChannel(CH, "Nachrichten", NotificationManager.IMPORTANCE_HIGH));
+            nm.createNotificationChannel(new NotificationChannel(CH, c.getString(R.string.channel_messages), NotificationManager.IMPORTANCE_HIGH));
         Intent i = new Intent(c, MainActivity.class).putExtra("faden", faden)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         nm.notify(MELDUNG, new Notification.Builder(c, CH)

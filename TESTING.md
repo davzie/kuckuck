@@ -4,8 +4,8 @@ Diese Liste ist die Grundlage für Gerätetests. Bitte beim Melden (Issue-Vorlag
 **Überschrift der App und den Wortlaut des Prüfpunkts** angeben, dazu Firmware-Version und Akkustand.
 
 Stand der Vorschau: **Start, Telefon, Kontakte, Nachrichten, Wecker (mit Schlafenszeit, Guten Morgen), Notizen
-und die Klangräume in Fokus sind nur übersetzt, nie auf einem MP02 gelaufen.** Die älteren Apps (Hören, Abfahrten,
-Wetter, Kalender, Karte, Fokus-Timer, Diktat, Listen, Codes, Tickets, Anki, Frage, Helfer) liefen bereits am Gerät,
+und die Klangräume in Fokus sind nur übersetzt, nie auf einem MP02 gelaufen.** Die älteren Apps (Hören,
+Wetter, Kalender, Karten (Karte und Abfahrten liefen getrennt; zusammengelegt noch nicht am Gerät), Fokus-Timer, Diktat, Listen, Codes, Tickets, Anki, Frage, Helfer) liefen bereits am Gerät,
 aber nicht mit allen späteren Änderungen. Reihenfolge unten = Reihenfolge des Risikos. Erst mit Punkts Apps daneben
 testen (Einrichtungsassistent ohne „Standard-Apps“ bzw. `bash einrichten.sh`), Standard-Apps erst setzen, wenn Telefon
 und Nachrichten bestanden haben (`STANDARD=1 bash einrichten.sh` bzw. Schritt 8 im Assistenten).
@@ -67,8 +67,8 @@ machen“ im Assistenten.
 - [ ] Aus Nachrichten „Als Notiz speichern“ erscheint hier
 
 ## Verzahnung der Apps
-- [ ] Wetter „0 = hier“ → sofort danach Karte öffnen: zeigt den Ort ohne neue Suche; Abfahrten „Mein Standort“ ebenso (`/sdcard/MP02/ort.txt` existiert)
-- [ ] Kalender: Termin mit Ort öffnen → `#` Abfahrten mit Ziel und Ankunftszeit, `5` Karte sucht den Ort
+- [ ] Wetter „0 = hier“ → sofort danach Karte öffnen: zeigt den Ort ohne neue Suche; Abfahrten in Karten mit „Mein Standort“ ebenso (`/sdcard/MP02/ort.txt` existiert)
+- [ ] Kalender: Termin mit Ort öffnen → `#` Karten: Verbindung mit Ziel und Ankunftszeit, `5` Karten sucht den Ort
 - [ ] Fokus › Klangräume: Rechte-Abfrage einmal, Klang läuft bei ausgeschaltetem Bildschirm in Schleife, Timer blendet aus und stoppt, kein Akkuverbrauch danach
 - [ ] Einschlafen mit Hörbuch: Hören spielt das zuletzt Gehörte, Schlaf-Timer steht
 - [ ] Helfer › Tastenkürzel: neue Bereiche (Telefon, Im Gespräch, Kontakte, Nachrichten, Notizen) lesbar, nichts abgeschnitten
@@ -80,7 +80,7 @@ machen“ im Assistenten.
 - [ ] `release/deinstallieren.sh`: danach Punkts Startbildschirm, Telefon, SMS wieder da und Standard
 
 ## Weitere Prüfpunkte
-- [ ] Abfahrten: „Mein Standort“ einmal draußen testen (wie lange braucht die erste Ortung ohne Google-Dienste?)
+- [ ] Karten (Bus und Bahn): „Mein Standort“ einmal draußen testen (wie lange braucht die erste Ortung ohne Google-Dienste?)
 - [ ] Helfer-App: Ruhemodus „nur Favoriten“ testen (Anruf von Nicht-Favorit bleibt still, zweiter Anruf binnen 15 min klingelt)
 - [ ] Helfer: „Warmes Licht“ einschalten – wird der Bildschirm gelblich? (sonst schaltet Punkt das Nachtlicht im Vendor-Teil ab)
 - [ ] Gespräch mit digitalem USB-C-Headset: Bildschirm darf nicht schwarz werden

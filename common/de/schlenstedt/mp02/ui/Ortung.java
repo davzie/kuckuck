@@ -71,7 +71,7 @@ public final class Ortung {
             };
             try {
                 lm.requestSingleUpdate(android.location.LocationManager.GPS_PROVIDER, ll[0], Looper.getMainLooper());
-                ui.postAtTime(() -> eins.da(null, "Kein GPS-Empfang"), fertig, android.os.SystemClock.uptimeMillis() + 90000);
+                ui.postAtTime(() -> eins.da(null, Punkt.text(c, "common_no_gps", "No GPS reception")), fertig, android.os.SystemClock.uptimeMillis() + 90000);
             } catch (SecurityException e) { offen[0]--; }
         }
         netz(c, ui, eins);
@@ -83,7 +83,7 @@ public final class Ortung {
         };
     }
 
-    // ---------- Gemeinsame letzte Position (Karte, Wetter, Abfahrten) ----------
+    // ---------- Gemeinsame letzte Position (Karten, Wetter) ----------
     // Eine Ortung nuetzt allen: /sdcard/MP02/ort.txt, eine Zeile „Breite Laenge Genauigkeit(m) Zeit(ms)“.
     // Braucht die Speicher-Berechtigung; fehlt sie, bleibt jede App bei ihrer eigenen Ortung (kein Fehler).
 
@@ -196,7 +196,7 @@ public final class Ortung {
                     }
                 } catch (SecurityException ignored) { }
                 if (cells.length() > 0) req.put("cellTowers", cells);
-                if (wifi.length() < 2 && cells.length() == 0) err = "Kein WLAN und kein Netz in Reichweite";
+                if (wifi.length() < 2 && cells.length() == 0) err = Punkt.text(c, "common_no_wifi_no_cell", "No Wi-Fi and no network in range");
                 else {
                     HttpURLConnection h = (HttpURLConnection) new URL("https://api.beacondb.net/v1/geolocate").openConnection();
                     h.setConnectTimeout(10000); h.setReadTimeout(15000);
@@ -214,10 +214,10 @@ public final class Ortung {
                         l.setLongitude(r.getJSONObject("location").getDouble("lng"));
                         l.setAccuracy((float) r.optDouble("accuracy", 1000));
                         l.setTime(System.currentTimeMillis());
-                    } else err = code == 404 ? "Ort hier nicht kartiert" : "Ortung nicht erreichbar";
+                    } else err = code == 404 ? Punkt.text(c, "common_not_mapped", "This place is not mapped") : Punkt.text(c, "common_locating_unreachable", "Location service unreachable");
                     h.disconnect();
                 }
-            } catch (Exception e) { err = "Keine Verbindung"; }
+            } catch (Exception e) { err = Punkt.text(c, "common_no_connection", "No connection"); }
             final Location fl = l; final String fe = err;
             ui.post(() -> cb.da(fl, fe));
         }).start();

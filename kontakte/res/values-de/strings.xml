@@ -1,1 +1,64 @@
-<resources><string name="app_name">Kontakte</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kontakte</string>
+    <string name="common_no_access">Kein Zugang</string>
+    <string name="common_no_gps">Kein GPS-Empfang</string>
+    <string name="common_no_wifi_no_cell">Kein WLAN und kein Netz in Reichweite</string>
+    <string name="common_not_mapped">Ort hier nicht kartiert</string>
+    <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
+    <string name="common_no_connection">Keine Verbindung</string>
+    <string name="common_no_server">Kein Server eingerichtet (MP02/server.txt)</string>
+    <string name="common_home">Zuhause</string>
+    <string name="name">Name</string>
+    <string name="number">Nummer</string>
+    <string name="contact_not_found">Kontakt nicht gefunden</string>
+    <string name="speed_dial_n">Kurzwahl %1$d</string>
+    <string name="new_contact">Neuer Kontakt</string>
+    <string name="search">Suchen</string>
+    <string name="my_number">Meine Nummer</string>
+    <string name="speed_dial">Kurzwahl</string>
+    <string name="delete">Löschen</string>
+    <string name="add_to_favorites">Zu Favoriten hinzufügen</string>
+    <string name="remove_from_favorites">Aus Favoriten entfernen</string>
+    <string name="edit">Bearbeiten</string>
+    <string name="call">Anrufen</string>
+    <string name="send_message">Nachricht senden</string>
+    <string name="set_speed_dial">Kurzwahl festlegen</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="add_number_to">Nummer hinzufügen zu</string>
+    <string name="type_digits">Ziffern tippen</string>
+    <string name="search_for">Suche %1$s</string>
+    <string name="favorite_prefix">Favorit ·\u0020</string>
+    <string name="no_number">keine Nummer</string>
+    <string name="nothing_found">Nichts gefunden</string>
+    <string name="no_contacts">Keine Kontakte</string>
+    <string name="hint_list">Punkt = öffnen  Ziffern = suchen</string>
+    <string name="email">E-Mail</string>
+    <string name="hint_contact">Anruftaste = anrufen  # = Nachricht</string>
+    <string name="speed_dial_for">Kurzwahl für %1$s</string>
+    <string name="key_n">Taste %1$d</string>
+    <string name="key_n_name">Taste %1$d: %2$s</string>
+    <string name="free">frei</string>
+    <string name="hint_set">Punkt oder Ziffer = festlegen</string>
+    <string name="speed_dial_header">Im Telefon: Taste 2–9 halten</string>
+    <string name="hint_remove">Punkt = entfernen</string>
+    <string name="not_on_sim">auf der SIM nicht hinterlegt</string>
+    <string name="saved">Gespeichert</string>
+    <string name="save_failed">Speichern ging nicht</string>
+    <string name="added_to">Zu %1$s hinzugefügt</string>
+    <string name="calling_not_allowed">Anrufen nicht erlaubt</string>
+    <string name="no_messages_app">Keine Nachrichten-App</string>
+    <string name="added_to_favorites">Zu Favoriten hinzugefügt</string>
+    <string name="removed_from_favorites">Aus Favoriten entfernt</string>
+    <string name="change_not_allowed">Ändern nicht erlaubt</string>
+    <string name="speed_dial_removed">Kurzwahl %1$d entfernt</string>
+    <string name="speed_dial_set">Kurzwahl %1$d festgelegt</string>
+    <string name="only_here">\u0020(nur hier)</string>
+    <string name="no_mail_app">Keine Mail-App</string>
+    <string name="remove_speed_dial_n">Kurzwahl %1$d entfernen</string>
+    <string name="type_digits_help">Ziffern tippen: 2 = abc, 3 = def …</string>
+    <string name="delete_name">%1$s löschen</string>
+    <string name="name_deleted">%1$s gelöscht</string>
+    <string name="delete_not_allowed">Löschen nicht erlaubt</string>
+    <string name="another_number">Weitere Nummer</string>
+</resources>

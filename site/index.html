@@ -6,6 +6,9 @@
 <title>MP02 Rebirth</title>
 <meta name="description" content="Eine erweiterte Firmware für das Punkt MP02 der ersten Generation: behobene Fehler, neue Apps, Tastenanleitung und Installation.">
 <meta name="theme-color" content="#000e00">
+<link rel="alternate" hreflang="de" href="./">
+<link rel="alternate" hreflang="en" href="en/">
+<link rel="alternate" hreflang="x-default" href="./">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&family=Noto+Sans:wght@300;400&display=swap" rel="stylesheet">
@@ -32,6 +35,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 nav .w{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;min-height:54px;padding-top:8px;padding-bottom:8px;font-size:15px}
 nav b{font-weight:400;margin-right:auto}
 nav a{text-decoration:none;color:var(--dim);white-space:nowrap}nav a:hover{color:var(--ink)}
+nav .lang{color:var(--dim);white-space:nowrap}nav .lang [aria-current]{color:var(--ink)}
 @media(max-width:720px){nav b{flex-basis:100%}nav .w{gap:2px 16px;font-size:14px}}
 
 /* Kopf */
@@ -103,7 +107,7 @@ footer p{margin:0 0 .5em;max-width:60em}
 </head>
 <body>
 
-<nav><div class="w"><b>MP02 Rebirth</b><a href="#warum">Warum</a><a href="#fehler">Reparaturen</a><a href="#apps">Apps</a><a href="#anleitung">Anleitung</a><a href="#installation">Installation</a><a href="#spenden">Spenden</a></div></nav>
+<nav><div class="w"><b>MP02 Rebirth</b><a href="#warum">Warum</a><a href="#fehler">Reparaturen</a><a href="#apps">Apps</a><a href="#anleitung">Anleitung</a><a href="#installation">Installation</a><a href="#spenden">Spenden</a><a href="https://github.com/moschle/mp02-rebirth" rel="noopener">GitHub</a><span class="lang"><a href="./" lang="de" hreflang="de" aria-current="page">DE</a> · <a href="en/" lang="en" hreflang="en">EN</a></span></div></nav>
 
 <header><div class="w">
   <div>
@@ -176,6 +180,7 @@ sudo apt install adb                   # Linux</code></pre></div></li>
   <p>Die Firmware ist kostenlos und bleibt es. Wer mag, hilft mit einer Spende, vor allem bei der Suche nach Ersatzteilen und neuen Akkus.</p>
   <p id="spk"></p>
   <p class="dim" id="spn">Die Spendenkonten richte ich gerade ein.</p>
+  <p class="dim">Fehler und Wünsche bitte als <a href="https://github.com/moschle/mp02-rebirth/issues" rel="noopener">GitHub-Issue</a>.</p>
   <script>
   // Spendenkanaele: Benutzernamen eintragen, dann erscheinen die Knoepfe von selbst. Leer = kein Knopf.
   { const SPENDEN = { liberapay: 'moschle', kofi: 'moschle', github: '' };
@@ -190,6 +195,7 @@ sudo apt install adb                   # Linux</code></pre></div></li>
   <div class="w">
   <p>MP02 Rebirth ist ein unabhängiges Projekt ohne Verbindung zu Punkt Tronics oder BlackBerry. „Punkt“ und „MP02“ sind Marken ihrer Inhaber und werden nur zur Beschreibung des Geräts genannt. Die Bildschirme oben sind nachgebaut, die Inhalte erfunden.</p>
   <p>Kartendaten in der App: Esri, HERE, Garmin, © OpenStreetMap-Mitwirkende. Benutzung auf eigene Verantwortung.</p>
+  <p>Quelltext: <a href="https://github.com/moschle/mp02-rebirth" rel="noopener">github.com/moschle/mp02-rebirth</a> · <a href="https://github.com/moschle/mp02-rebirth/issues" rel="noopener">Fehler melden</a> · <a href="en/" lang="en" hreflang="en">English</a></p>
 </div></footer>
 
 <script>
@@ -334,8 +340,7 @@ const KB=[
  ['Startbildschirm',[['Ziffer','wählen'],['0 lang','+ für Ausland'],['1 lang','Mailbox'],['2–9 lang','Kurzwahl'],['Annehmen','Anrufliste']]],
  ['Telefonieren',[['Annehmen kurz','annehmen'],['Annehmen lang','auf Lautsprecher'],['hoch, runter','Lautstärke'],['Punkt','Auswahl im Gespräch'],['* lang','stumm'],['ans Ohr','Bildschirm aus']]],
  ['SMS',[['hoch, runter','Zeile im Text'],['halten','weiter in Zeilen'],['Punkt','senden, Entwurf']]],
- ['Karte',[['Pfeile, 2/8, 4/6','verschieben'],['1 / 3','kleiner, größer'],['5','zu mir'],['#','Ort suchen, Weg'],['0 zweimal','Weg löschen']]],
- ['Abfahrten',[['#','Haltestelle suchen'],['*','neu laden'],['4 / 6','früher, später'],['5','Rückfahrt']]],
+ ['Karten',[['Pfeile','verschieben'],['1 / 3','kleiner, größer'],['#','Ort oder Haltestelle suchen'],['2','Haltestellen, Abfahrten'],['0','nach Hause'],['7','zu Fuß / Bus und Bahn'],['4 / 6','frühere, spätere Verbindung'],['5','Rückfahrt']]],
  ['Hören',[['Punkt, 5','Start, Pause'],['4 / 6','30 s zurück, vor'],['1 / 3','Kapitel'],['7 / 9','Tempo'],['8','Schlaf-Timer']]],
  ['Kalender',[['hoch, runter','Tag'],['2 / 8','Woche'],['1 / 3','Monat'],['0','heute'],['#','Weg zum Termin']]],
  ['Wetter',[['runter','Woche'],['1 / 3','Ort wechseln'],['0','Wetter hier'],['*','neu laden']]],

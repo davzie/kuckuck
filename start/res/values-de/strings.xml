@@ -1,1 +1,79 @@
-<resources><string name="app_name">Start</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Start</string>
+    <string name="common_no_access">Kein Zugang</string>
+    <string name="common_no_gps">Kein GPS-Empfang</string>
+    <string name="common_no_wifi_no_cell">Kein WLAN und kein Netz in Reichweite</string>
+    <string name="common_not_mapped">Ort hier nicht kartiert</string>
+    <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
+    <string name="common_no_connection">Keine Verbindung</string>
+    <string name="common_no_server">Kein Server eingerichtet (MP02/server.txt)</string>
+    <string name="common_home">Zuhause</string>
+    <string-array name="app_names">
+        <item>Telefon</item>
+        <item>Nachrichten</item>
+        <item>Kontakte</item>
+        <item>Wecker</item>
+        <item>Notizen</item>
+        <item>Kalender</item>
+        <item>Abfahrten</item>
+        <item>Karte</item>
+        <item>Wetter</item>
+        <item>Hören</item>
+        <item>Listen</item>
+        <item>Diktat</item>
+        <item>Fokus</item>
+        <item>Anki</item>
+        <item>Tickets</item>
+        <item>Codes</item>
+        <item>Claude</item>
+        <item>Helfer</item>
+        <item>Einstellungen</item>
+    </string-array>
+    <string name="turn_on">Anschalten</string>
+    <string name="turn_off">Ausschalten</string>
+    <string name="usb_connection">USB-Verbindung</string>
+    <string name="sync_mode">Sync-Modus</string>
+    <string name="charge_only">Nur laden</string>
+    <string name="tethering_on">Tethering ist an</string>
+    <string name="tethering_off">Tethering ist aus</string>
+    <string name="network_percent">Netzwerk (%1$d %%)</string>
+    <string name="battery_is">Batterie ist %1$d%%</string>
+    <string name="full">Voll</string>
+    <string name="charging">Wird aufgeladen</string>
+    <string name="not_charging">Wird nicht geladen</string>
+    <string name="silent_on">Lautlosmodus ist an</string>
+    <string name="silent_off">Lautlosmodus ist aus</string>
+    <string name="airplane_on">Flugzeugmodus ist an</string>
+    <string name="airplane_off">Flugzeugmodus ist aus</string>
+    <string name="bluetooth_on">Bluetooth ist an</string>
+    <string name="bluetooth_off">Bluetooth ist aus</string>
+    <string name="wifi_on">Wi-Fi ist an</string>
+    <string name="wifi_off">Wi-Fi ist aus</string>
+    <string name="helper">Helfer</string>
+    <string name="helper_sub">Licht, Ruhemodus, Farben</string>
+    <string name="not_available">Nicht verfügbar</string>
+    <string name="alarm_at">Alarm um %1$s</string>
+    <plurals name="missed_calls">
+        <item quantity="one">%1$d verpasster Anruf</item>
+        <item quantity="other">%1$d verpasste Anrufe</item>
+    </plurals>
+    <plurals name="new_messages">
+        <item quantity="one">%1$d neue Nachricht</item>
+        <item quantity="other">%1$d neue Nachrichten</item>
+    </plurals>
+    <string name="today">heute</string>
+    <string name="tomorrow">morgen</string>
+    <string name="long_date_pattern">EEEE, d. MMMM</string>
+    <string name="app_not_installed">App ist nicht installiert.</string>
+    <string name="idle_date_pattern">dd MMM</string>
+    <string name="n_notifications">%1$d Benachrichtigungen</string>
+    <string name="fully_charged">Vollständig geladen</string>
+    <string name="charging_percent">Lädt (%1$d%%)</string>
+    <string name="very_low_battery">Sehr niedriger Akku (%1$d%%)</string>
+    <string name="low_battery">Niedriger Akku (%1$d%%)</string>
+    <string name="airplane_mode">Flugzeugmodus</string>
+    <string name="no_sim">Keine SIM</string>
+    <string name="no_service">Kein Dienst</string>
+    <string name="no_signal">Kein Signal</string>
+</resources>

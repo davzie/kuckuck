@@ -23,7 +23,7 @@ cp "release/MP02 einrichten.command" "$D/"
 if [ -n "${LK2ND:-}" ]; then cp "$LK2ND" "$D/lk2nd.img"; fi
 # Selbstpruefung: jede App der Liste liegt im Paket
 for a in $(namen release); do [ -s "$D/apps/$a.apk" ] || { echo "FEHLT im Paket: $a"; exit 1; }; done
-cp release/LIESMICH.txt release/LICENSES.txt "$D/"
+cp release/LIESMICH.txt release/README.txt release/LICENSES.txt "$D/"
 # adb/fastboot (Apache-2.0, siehe LICENSES.txt) beilegen, damit der Assistent ohne Homebrew auskommt
 for w in adb fastboot; do if [ -x /opt/homebrew/bin/$w ]; then mkdir -p "$D/tools"; cp -L /opt/homebrew/bin/$w "$D/tools/"; fi; done
 if [ -L /opt/homebrew/bin/adb ]; then N="$(dirname "$(readlink /opt/homebrew/bin/adb)")/NOTICE.txt"; if [ -f "$N" ]; then cp "$N" "$D/tools/NOTICE-platform-tools.txt"; fi; fi

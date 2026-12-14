@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
         Punkt.fenster(this);
         cache = getSharedPreferences("listen", MODE_PRIVATE);
         liste = new Punkt.Liste(this);
-        eingabe = new Eingabe(this, "Neuer Eintrag");
+        eingabe = new Eingabe(this, getString(R.string.new_entry));
         eingabe.setOnEditorActionListener((v, a, e) -> { senden(); return true; });
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -76,13 +76,13 @@ public class MainActivity extends Activity {
                 JSONObject o = new JSONObject(Netz.call(this, "a=listen"));
                 data = o.getJSONArray("listen");
                 cache.edit().putString("daten", data.toString()).apply();
-            } catch (Exception e) { err = e.getMessage() != null && e.getMessage().startsWith("Kein Server") ? "Kein Server eingerichtet (MP02/server.txt)" : "Keine Verbindung" + (e.getMessage() != null && e.getMessage().startsWith("Kein Zugang") ? " – Zugang fehlt" : ""); }
+            } catch (Exception e) { err = e.getMessage() != null && e.getMessage().equals(getString(R.string.common_no_server)) ? e.getMessage() : getString(e.getMessage() != null && e.getMessage().startsWith(getString(R.string.common_no_access)) ? R.string.no_connection_no_access : R.string.common_no_connection); }
             final String m = err;
-            runOnUiThread(() -> { busy = false; show(); status(m); if (!warte.isEmpty()) netz("Speichert …", warte.poll()); });
+            runOnUiThread(() -> { busy = false; show(); status(m); if (!warte.isEmpty()) netz(getString(R.string.saving), warte.poll()); });
         }).start();
     }
 
-    void laden() { netz("Lädt …", null); }
+    void laden() { netz(getString(R.string.loading), null); }
 
     JSONArray items(String name) {
         for (int i = 0; i < data.length(); i++) {
@@ -100,9 +100,9 @@ public class MainActivity extends Activity {
                 JSONArray its = l.optJSONArray("items");
                 int open = 0;
                 for (int j = 0; its != null && j < its.length(); j++) if (!its.optJSONObject(j).optBoolean("done")) open++;
-                it.add(new Punkt.Item(l.optString("name"), open == 0 ? "leer" : open + " offen", l.optString("name")));
+                it.add(new Punkt.Item(l.optString("name"), open == 0 ? getString(R.string.empty) : getString(R.string.n_open, open), l.optString("name")));
             }
-            if (it.isEmpty()) it.add(new Punkt.Item("Keine Listen", "* neu laden", null));
+            if (it.isEmpty()) it.add(new Punkt.Item(getString(R.string.no_lists), getString(R.string.star_reload), null));
             liste.set(it, selOverview);
         } else {
             JSONArray its = items(offen);
@@ -110,9 +110,9 @@ public class MainActivity extends Activity {
                 JSONObject x = its.optJSONObject(j);
                 boolean done = x.optBoolean("done");
                 // Erledigtes bleibt sichtbar, aber mit Vermerk – wie abgehakt auf Papier
-                it.add(new Punkt.Item(x.optString("t"), done ? "erledigt" : null, new Object[]{j, x.optString("t"), done}));
+                it.add(new Punkt.Item(x.optString("t"), done ? getString(R.string.done) : null, new Object[]{j, x.optString("t"), done}));
             }
-            if (it.isEmpty()) it.add(new Punkt.Item(offen + " ist leer", "# neuer Eintrag", null));
+            if (it.isEmpty()) it.add(new Punkt.Item(getString(R.string.list_is_empty, offen), getString(R.string.hash_new_entry), null));
             liste.set(it, liste.selected());
         }
     }
@@ -123,7 +123,7 @@ public class MainActivity extends Activity {
         eingabe.hideKeyboard();
         eingabe.setVisibility(View.GONE);
         liste.requestFocus();
-        if (!t.isEmpty() && offen != null) netz("Speichert …", new String[]{"a", "add", "liste", offen, "t", t});
+        if (!t.isEmpty() && offen != null) netz(getString(R.string.saving), new String[]{"a", "add", "liste", offen, "t", t});
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
@@ -144,10 +144,10 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: {
                 Punkt.Item it = liste.current();
                 if (it == null || it.tag == null) return true;
-                if (offen == null) { selOverview = liste.selected(); offen = (String) it.tag; liste.set(new ArrayList<>(), 0); show(); hint("# neuer Eintrag"); }
+                if (offen == null) { selOverview = liste.selected(); offen = (String) it.tag; liste.set(new ArrayList<>(), 0); show(); hint(getString(R.string.hash_new_entry)); }
                 else { // Position plus Text und bisheriger Zustand: der Server trifft so auch nach Verschiebungen den richtigen Eintrag
                     Object[] x = (Object[]) it.tag;
-                    netz("Speichert …", new String[]{"a", "toggle", "liste", offen, "i", String.valueOf(x[0]), "t", (String) x[1], "done", (Boolean) x[2] ? "1" : "0"});
+                    netz(getString(R.string.saving), new String[]{"a", "toggle", "liste", offen, "i", String.valueOf(x[0]), "t", (String) x[1], "done", (Boolean) x[2] ? "1" : "0"});
                 }
                 return true;
             }
@@ -158,8 +158,8 @@ public class MainActivity extends Activity {
                 return true;
             case KeyEvent.KEYCODE_0:
                 if (offen == null) return true;
-                if (confirm) { confirm = false; netz("Räumt auf …", new String[]{"a", "aufraeumen", "liste", offen}); }
-                else { confirm = true; status("Nochmal 0: Erledigtes entfernen"); }
+                if (confirm) { confirm = false; netz(getString(R.string.cleaning_up), new String[]{"a", "aufraeumen", "liste", offen}); }
+                else { confirm = true; status(getString(R.string.again_0_remove_done)); }
                 return true;
             case KeyEvent.KEYCODE_BACK:
                 if (offen == null) return super.onKeyDown(c, e);

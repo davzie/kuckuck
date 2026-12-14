@@ -21,10 +21,10 @@ public class Laeuft extends Service {
     @Override public int onStartCommand(Intent i, int f, int id) {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm.getNotificationChannel("aufnahme") == null)
-            nm.createNotificationChannel(new NotificationChannel("aufnahme", "Aufnahme", NotificationManager.IMPORTANCE_LOW));
+            nm.createNotificationChannel(new NotificationChannel("aufnahme", getString(R.string.recording), NotificationManager.IMPORTANCE_LOW));
         startForeground(1, new Notification.Builder(this, "aufnahme")
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle("Aufnahme läuft")
+            .setContentTitle(getString(R.string.recording_running))
             // singleTask (Manifest) plus Startflags: holt die laufende Instanz nach vorn statt eine zweite zu oeffnen
             .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class)
                 .setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)

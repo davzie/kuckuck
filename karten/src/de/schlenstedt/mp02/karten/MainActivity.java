@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
     static final Uri DECKS = Uri.parse("content://" + AUTH + "/decks");
     static final Uri SCHED = Uri.parse("content://" + AUTH + "/schedule");
     static final Uri SELECTED = Uri.parse("content://" + AUTH + "/selected_deck");
-    static final String[] NAMES = {"", "nochmal", "schwer", "gut", "leicht"};
+    String[] names() { return getResources().getStringArray(R.array.ease_names); } // "", nochmal, schwer, gut, leicht
 
     Punkt.Liste liste;
     Karte karte;
@@ -81,10 +81,10 @@ public class MainActivity extends Activity {
 
     boolean ready() {
         try { getPackageManager().getPackageInfo("com.ichi2.anki", 0); } catch (Exception e) {
-            info("AnkiDroid fehlt", "einmal installieren und anmelden"); return false;
+            info(getString(R.string.ankidroid_missing), getString(R.string.install_once)); return false;
         }
         if (checkSelfPermission(PERM) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{PERM}, 1); info("Zugriff auf Anki", "bitte erlauben"); return false;
+            requestPermissions(new String[]{PERM}, 1); info(getString(R.string.anki_access), getString(R.string.please_allow)); return false;
         }
         return true;
     }
@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
         liste.setVisibility(View.VISIBLE);
         liste.requestFocus();
         if (!ready()) return;
-        if (liste.size() == 0) info("Lädt …", null);
+        if (liste.size() == 0) info(getString(R.string.loading), null);
         // Abfrage im Hintergrund: sie startet notfalls den grossen AnkiDroid-Prozess, das darf die Tasten nicht blockieren
         hinten(this::ladeDecks);
     }
@@ -122,17 +122,17 @@ public class MainActivity extends Activity {
                 int sum = n[0] + n[1] + n[2];
                 if (name.equals("Default") && sum == 0) continue; // leerer Standardstapel
                 if (id == deck) sel = it.size();
-                String sub = sum == 0 ? "fertig für heute" : n[2] + " neu · " + (n[0] + n[1]) + " fällig";
+                String sub = sum == 0 ? getString(R.string.done_for_today) : getString(R.string.new_due, n[2], n[0] + n[1]);
                 it.add(new Punkt.Item(name.replace("::", " › "), sub, id));
             }
         } catch (Exception e) { fehler = "x"; }
         final int fsel = sel; final String ff = fehler;
         runOnUiThread(() -> {
             if (karte.getVisibility() == View.VISIBLE) return; // inzwischen beim Lernen
-            if (ff != null) { info("AnkiDroid öffnen", "einmal starten, dann zurück"); return; }
-            if (it.isEmpty()) { info("Keine Stapel", "* mit AnkiWeb abgleichen"); return; }
+            if (ff != null) { info(getString(R.string.open_ankidroid), getString(R.string.start_once_back)); return; }
+            if (it.isEmpty()) { info(getString(R.string.no_decks), getString(R.string.star_sync)); return; }
             liste.set(it, fsel);
-            liste.hint = "* mit AnkiWeb abgleichen"; // Tastenhinweis
+            liste.hint = getString(R.string.star_sync); // Tastenhinweis
             liste.invalidate();
         });
     }
@@ -151,8 +151,8 @@ public class MainActivity extends Activity {
             i.setPackage("com.ichi2.anki");
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
             startActivity(i);
-            liste.status("Abgleich in AnkiDroid gestartet");
-        } catch (Exception e) { liste.status("Abgleich nicht möglich"); }
+            liste.status(getString(R.string.sync_started));
+        } catch (Exception e) { liste.status(getString(R.string.sync_failed)); }
     }
 
     // ---------- Lernen ----------
@@ -194,7 +194,7 @@ public class MainActivity extends Activity {
         laeuft = false;
         if (isDestroyed()) return;
         note = n.note;
-        if (note < 0) { showDecks(); liste.status("Stapel fertig · " + done + " gelernt"); return; }
+        if (note < 0) { showDecks(); liste.status(getString(R.string.deck_done, done)); return; }
         ord = n.ord; buttons = n.buttons; next = n.next; frage = n.frage; antwort = n.antwort;
         offen = false;
         seit = SystemClock.elapsedRealtime();
@@ -224,6 +224,7 @@ public class MainActivity extends Activity {
     String label(int key) {
         int e = ease(key);
         if (e == 0) return null;
+        String[] NAMES = names();
         String name = buttons >= 4 ? NAMES[e] : e == 1 ? NAMES[1] : e == 2 ? NAMES[3] : NAMES[4];
         // Schmaler Bildschirm: Abstand statt Name, wenn Anki ihn liefert ("1 <1m · 2 6m · 3 1d · 4 4d")
         return key + " " + (e - 1 < next.length && !next[e - 1].isEmpty() ? next[e - 1] : name);
@@ -315,7 +316,7 @@ public class MainActivity extends Activity {
             }
             c.restore();
             StringBuilder sb = new StringBuilder();
-            if (!offen) sb.append("Punkt = Antwort");
+            if (!offen) sb.append(getString(R.string.dot_answer));
             else for (int i = 1; i <= 4; i++) { String l = label(i); if (l != null) sb.append(sb.length() > 0 ? " · " : "").append(l); }
             c.drawText(Punkt.fit(small, sb.toString(), getWidth() - 12), 6, getHeight() - 8 * k, small);
         }

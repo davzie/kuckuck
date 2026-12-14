@@ -1,1 +1,400 @@
-<resources><string name="app_name">Helfer</string><string name="desc">Annehmen-Taste, Gesprächslautstärke, Bildschirm aus am Ohr · Ladehinweis bei 80 %</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Helfer</string>
+    <string name="desc">Annehmen-Taste, Gesprächslautstärke, Bildschirm aus am Ohr · Ladehinweis bei 80 %</string>
+    <string name="common_no_access">Kein Zugang</string>
+    <string name="common_no_gps">Kein GPS-Empfang</string>
+    <string name="common_no_wifi_no_cell">Kein WLAN und kein Netz in Reichweite</string>
+    <string name="common_not_mapped">Ort hier nicht kartiert</string>
+    <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
+    <string name="common_no_connection">Keine Verbindung</string>
+    <string name="common_no_server">Kein Server eingerichtet (MP02/server.txt)</string>
+    <string name="common_home">Zuhause</string>
+    <string name="off">aus</string>
+    <string name="on">an</string>
+    <string-array name="warm_modi">
+        <item>aus</item>
+        <item>immer</item>
+        <item>abends und nachts</item>
+    </string-array>
+    <string-array name="warm_staerken">
+        <item>leicht</item>
+        <item>mittel</item>
+        <item>stark</item>
+    </string-array>
+    <string-array name="farbe_namen">
+        <item>Punkt-Grün</item>
+        <item>Schwarz</item>
+        <item>Hell, umgekehrt</item>
+    </string-array>
+    <string name="brightness">Helligkeit</string>
+    <string name="brightness_of_5">%1$d von 5</string>
+    <string name="brightness_of_5_night">%1$d von 5 · nachts dunkler</string>
+    <string name="colors">Farben</string>
+    <string name="warm_light">Warmes Licht</string>
+    <string name="screen_off_after">Bildschirm aus nach</string>
+    <string name="seconds">%1$d Sekunden</string>
+    <string name="silent_in_status_menu">Lautlos im Statusmenü</string>
+    <string name="with_vibration">mit Vibration</string>
+    <string name="fully_silent">ganz still, ohne Vibration</string>
+    <string name="quiet_mode">Ruhemodus</string>
+    <string name="quiet_mode_on">an · Daten, WLAN, Bluetooth aus</string>
+    <string name="skip_next_alarm">Nächsten Wecker auslassen</string>
+    <string name="time_oclock">%1$s Uhr</string>
+    <string name="calls">Telefonieren</string>
+    <string name="calls_sub">Annehmen, Ohr, Ruhemodus</string>
+    <string name="more">Weitere</string>
+    <string name="more_sub">Wecken, Laden, Töne, SMS sichern</string>
+    <string name="shortcuts">Tastenkürzel</string>
+    <string name="shortcuts_sub">Anleitung für alle Apps</string>
+    <string name="key_help">Tastenhilfe</string>
+    <string name="key_help_on">an · Tastenhinweise unten in allen Apps</string>
+    <string name="ring_in_quiet_mode">Im Ruhemodus klingeln</string>
+    <string name="only_favorites_repeaters">nur Favoriten und Wiederholer</string>
+    <string name="all_calls_sms">alle Anrufe und SMS</string>
+    <string name="lift_to_answer">Hochheben = annehmen</string>
+    <string name="lift_to_answer_on">an · ans Ohr führen</string>
+    <string name="updown_in_call">Hoch/runter im Gespräch</string>
+    <string name="volume">Lautstärke</string>
+    <string name="like_punkt">wie bei Punkt</string>
+    <string name="screen_at_ear">Bildschirm am Ohr</string>
+    <string name="screen_at_ear_on">an · aus beim Telefonieren</string>
+    <string name="brightness_by_time">Helligkeit nach Tageszeit</string>
+    <string name="brightness_by_time_on">an · abends und nachts dunkler</string>
+    <string name="warmth">Wärme</string>
+    <string name="gentle_wake">Sanft wecken</string>
+    <string name="gentle_wake_sub">jetzt in der App Wecker › Einstellungen</string>
+    <string name="bedtime">Schlafenszeit</string>
+    <string name="bedtime_sub">in der App Wecker · Nicht stören nachts</string>
+    <string name="charge_hint">Hinweis beim Laden</string>
+    <string name="charge_hint_on">an · bei 80 % abstecken</string>
+    <string name="menu_sounds">Menütöne</string>
+    <string name="menu_sounds_on">an · bei Lautlos ohnehin still</string>
+    <string name="lock_sounds">Sperrtöne</string>
+    <string name="sensor_home">Sensor Startbildschirm</string>
+    <string name="sensor_locked">gesperrt</string>
+    <string name="sensor_normal">normal (Startbildschirm repariert)</string>
+    <string name="backup_sms">SMS sichern</string>
+    <string name="backup_sms_sub">als Tabelle in Download · für andere Apps lesbar</string>
+    <string name="hint_dot_opens">Punkt öffnet</string>
+    <string name="hint_answer_long">Annehmen-Taste lang = laut annehmen</string>
+    <string name="no_brightness_permission">Darf Helligkeit nicht ändern</string>
+    <string name="no_permission">Keine Berechtigung</string>
+    <string name="saving">Sichere …</string>
+    <string name="backup_failed">Sichern nicht möglich</string>
+    <string name="sms_saved">%1$d SMS in Download gesichert (für alle Apps lesbar)</string>
+    <string name="clock_unreachable">Uhr nicht erreichbar</string>
+    <string name="alarms_not_installed">Wecker nicht installiert</string>
+    <string name="csv_header">Datum;Richtung;Nummer;Text</string>
+    <string-array name="csv_direction">
+        <item>empfangen</item>
+        <item>gesendet</item>
+        <item>Entwurf</item>
+        <item>sonstige</item>
+    </string-array>
+    <string name="channel_charging">Laden</string>
+    <string name="charged_percent">%1$d %% geladen</string>
+    <string name="unplug_now">Jetzt abstecken schont den Akku</string>
+    <string-array name="kuerzel_bereiche">
+        <item>Startbildschirm</item>
+        <item>Telefon</item>
+        <item>Im Gespräch</item>
+        <item>Kontakte</item>
+        <item>Nachrichten</item>
+        <item>Notizen</item>
+        <item>Überall</item>
+        <item>Hören</item>
+        <item>Karten</item>
+        <item>Kalender</item>
+        <item>Listen</item>
+        <item>Anki</item>
+        <item>Fokus</item>
+        <item>Wecker</item>
+        <item>Wetter</item>
+        <item>Tickets und Codes</item>
+        <item>Claude</item>
+        <item>Diktat</item>
+    </string-array>
+    <string-array name="kuerzel_0">
+        <item>Punkt</item>
+        <item>Menü</item>
+        <item>hoch</item>
+        <item>Statusmenü: Netz, Akku, Ton</item>
+        <item>runter</item>
+        <item>Benachrichtigungen</item>
+        <item>Ziffer, * oder #</item>
+        <item>Wählen beginnen</item>
+        <item>0 lang</item>
+        <item>+ für Auslandsnummern</item>
+        <item>1 lang</item>
+        <item>Mailbox anrufen</item>
+        <item>2 bis 9 lang</item>
+        <item>Kurzwahl (in Kontakten)</item>
+        <item># lang</item>
+        <item>Lautlos an/aus</item>
+        <item>Annehmen-Taste</item>
+        <item>Anrufliste</item>
+        <item>Statusmenü: Punkt lang</item>
+        <item>Einstellungen dazu</item>
+        <item>Zurück</item>
+        <item>im Gespräch: zum Anruf</item>
+    </string-array>
+    <string-array name="kuerzel_1">
+        <item>Punkt</item>
+        <item>Auswahl zum Anruf</item>
+        <item>Annehmen-Taste</item>
+        <item>sofort anrufen</item>
+        <item>Ziffer</item>
+        <item>Wählfeld</item>
+        <item>Wählfeld: runter</item>
+        <item>Anrufen, Nachricht, Speichern</item>
+        <item>Wählfeld: Zurück</item>
+        <item>löschen, lang = alles</item>
+        <item>Wählfeld: 0 lang</item>
+        <item>+</item>
+        <item>Wählfeld: * / # lang</item>
+        <item>Pause (,) / Warten (;)</item>
+        <item>Wählfeld: 2–9 lang</item>
+        <item>Kurzwahl (leeres Feld)</item>
+        <item>Annehmen-Taste leer</item>
+        <item>letzte Nummer holen</item>
+    </string-array>
+    <string-array name="kuerzel_2">
+        <item>Annehmen-Taste kurz</item>
+        <item>Anruf annehmen</item>
+        <item>Annehmen-Taste lang</item>
+        <item>annehmen auf Lautsprecher</item>
+        <item>Zurück</item>
+        <item>ablehnen bzw. auflegen</item>
+        <item>hoch / runter</item>
+        <item>Lautstärke</item>
+        <item>Punkt</item>
+        <item>Auswahl, dann hoch/runter</item>
+        <item>Annehmen-Taste lang</item>
+        <item>im Gespräch: Lautsprecher</item>
+        <item>* lang</item>
+        <item>stumm an/aus</item>
+        <item>Ziffer</item>
+        <item>Tastentöne für Ansagen</item>
+        <item>ans Ohr</item>
+        <item>Bildschirm aus, Tasten zu</item>
+        <item>Hochheben</item>
+        <item>annehmen (im Helfer an)</item>
+    </string-array>
+    <string-array name="kuerzel_3">
+        <item>Punkt</item>
+        <item>Kontakt öffnen</item>
+        <item>Ziffern</item>
+        <item>suchen (2 = abc …)</item>
+        <item>Zurück</item>
+        <item>Suche kürzen</item>
+        <item>Annehmen-Taste</item>
+        <item>anrufen</item>
+        <item>#</item>
+        <item>Nachricht schreiben</item>
+        <item>Punkt auf Nummer</item>
+        <item>Anrufen, Nachricht, Kurzwahl</item>
+        <item>Menü oben</item>
+        <item>Neu, Meine Nummer, Kurzwahl</item>
+    </string-array>
+    <string-array name="kuerzel_4">
+        <item>Punkt</item>
+        <item>öffnen bzw. Menü zur Nachricht</item>
+        <item>#</item>
+        <item>neue Nachricht / antworten</item>
+        <item>0</item>
+        <item>Konversation löschen (fragt)</item>
+        <item>Annehmen-Taste</item>
+        <item>anrufen</item>
+        <item>Schreiben: Punkt</item>
+        <item>senden</item>
+        <item>Schreiben: runter</item>
+        <item>Menü (Entwurf, Vorlage …)</item>
+        <item>Schreiben: Zurück</item>
+        <item>als Entwurf behalten</item>
+        <item>Vorlagen: 0</item>
+        <item>Vorlage löschen (fragt)</item>
+    </string-array>
+    <string-array name="kuerzel_5">
+        <item>Punkt</item>
+        <item>lesen bzw. Menü</item>
+        <item>#</item>
+        <item>neue Notiz / bearbeiten</item>
+        <item>0</item>
+        <item>Notiz löschen (fragt)</item>
+        <item>hoch / runter</item>
+        <item>blättern</item>
+        <item>Schreiben: Punkt</item>
+        <item>Menü (Speichern, Löschen)</item>
+        <item>Schreiben: Zurück</item>
+        <item>speichern</item>
+        <item>Dateien</item>
+        <item>/sdcard/Notizen (.txt)</item>
+    </string-array>
+    <string-array name="kuerzel_6">
+        <item>Ruhemodus</item>
+        <item>im Helfer: Daten, WLAN, Bluetooth aus</item>
+        <item>App „Helfer“</item>
+        <item>Licht, Ruhe, Tastenhilfe …</item>
+        <item>Sanft wecken</item>
+        <item>jetzt im Wecker › Einstellungen</item>
+    </string-array>
+    <string-array name="kuerzel_7">
+        <item>Punkt oder 5</item>
+        <item>Start/Pause</item>
+        <item>4 / 6</item>
+        <item>30 s zurück / vor</item>
+        <item>1 / 3</item>
+        <item>Kapitel zurück / vor</item>
+        <item>7 / 9</item>
+        <item>langsamer / schneller</item>
+        <item>8</item>
+        <item>Schlaf-Timer, mehrmals</item>
+        <item>Podcasts: *</item>
+        <item>Sendungen neu laden</item>
+        <item>Podcasts: #</item>
+        <item>Folge herunterladen</item>
+    </string-array>
+    <string-array name="kuerzel_8">
+        <item>Pfeile</item>
+        <item>Karte verschieben</item>
+        <item>1 / 3</item>
+        <item>kleiner / größer</item>
+        <item>5 oder *</item>
+        <item>zu mir</item>
+        <item>#</item>
+        <item>Ort oder Haltestelle suchen</item>
+        <item>Treffer: Punkt</item>
+        <item>Zu Fuß, Bahn, Abfahrten</item>
+        <item>Treffer: 0</item>
+        <item>als Zuhause speichern</item>
+        <item>2</item>
+        <item>Haltestellen, Abfahrten</item>
+        <item>0 (ohne Ziel)</item>
+        <item>nach Hause</item>
+        <item>0 zweimal</item>
+        <item>Weg löschen</item>
+        <item>7</item>
+        <item>zu Fuß / Bus und Bahn</item>
+        <item>Verbindung: 4 / 6</item>
+        <item>früher / später</item>
+        <item>Verbindung: 5</item>
+        <item>Rückfahrt</item>
+        <item>Verbindung: Punkt</item>
+        <item>Abschnitte</item>
+        <item>Fußweg: Punkt</item>
+        <item>Weg als Liste</item>
+        <item>Tafel: *</item>
+        <item>neu laden</item>
+        <item>Haltestelle: 0 zweimal</item>
+        <item>entfernen</item>
+    </string-array>
+    <string-array name="kuerzel_9">
+        <item>hoch / runter</item>
+        <item>Tag</item>
+        <item>2 / 8</item>
+        <item>Woche</item>
+        <item>1 / 3</item>
+        <item>Monat</item>
+        <item>0</item>
+        <item>heute</item>
+        <item>Punkt</item>
+        <item>Tag öffnen</item>
+        <item>*</item>
+        <item>abgleichen</item>
+        <item># im Termin mit Ort</item>
+        <item>Verbindung dorthin</item>
+        <item>5 im Termin mit Ort</item>
+        <item>Ort auf der Karte</item>
+    </string-array>
+    <string-array name="kuerzel_10">
+        <item>Punkt</item>
+        <item>öffnen bzw. abhaken</item>
+        <item>#</item>
+        <item>neuer Eintrag</item>
+        <item>0 zweimal</item>
+        <item>Erledigtes entfernen</item>
+        <item>*</item>
+        <item>neu laden</item>
+    </string-array>
+    <string-array name="kuerzel_11">
+        <item>Punkt</item>
+        <item>lernen bzw. Antwort zeigen</item>
+        <item>1 bis 4</item>
+        <item>nochmal, schwer, gut, leicht</item>
+        <item>*</item>
+        <item>mit AnkiWeb abgleichen</item>
+    </string-array>
+    <string-array name="kuerzel_12">
+        <item>Punkt</item>
+        <item>starten, Pause, weiter</item>
+        <item>4 / 6</item>
+        <item>Atemtempo bzw. Zeit</item>
+        <item>0 zweimal</item>
+        <item>beenden</item>
+        <item>Zurück</item>
+        <item>Liste, Timer läuft weiter</item>
+        <item>Klangräume: Punkt</item>
+        <item>Klang spielen bzw. stoppen</item>
+        <item>Klangräume: 4 / 6</item>
+        <item>Schlaf-Timer 15–60 min</item>
+        <item>Klangräume: 0</item>
+        <item>ausblenden und stoppen</item>
+        <item>Eigene Klänge</item>
+        <item>nach /sdcard/Klangraeume</item>
+    </string-array>
+    <string-array name="kuerzel_13">
+        <item>#</item>
+        <item>neuer Wecker</item>
+        <item>Punkt auf Wecker</item>
+        <item>an/aus, bearbeiten, löschen</item>
+        <item>Bearbeiten</item>
+        <item>Anschwellen, Vorwecken …</item>
+        <item>Einstellungen</item>
+        <item>Standard für alle Wecker</item>
+        <item>Klingeln: hoch/runter</item>
+        <item>Schlummern oder Stopp</item>
+        <item>Klingeln: 0, Zurück</item>
+        <item>sofort aus</item>
+        <item>Schlafenszeit</item>
+        <item>Mo–Fr und Sa–So, Nicht stören</item>
+        <item>Guten Morgen: Punkt</item>
+        <item>schließen</item>
+    </string-array>
+    <string-array name="kuerzel_14">
+        <item>1 / 3</item>
+        <item>Ort wechseln</item>
+        <item>0</item>
+        <item>Wetter hier</item>
+        <item>*</item>
+        <item>neu laden</item>
+    </string-array>
+    <string-array name="kuerzel_15">
+        <item>Punkt</item>
+        <item>Ticket groß und hell</item>
+        <item>0 zweimal</item>
+        <item>Eintrag entfernen</item>
+        <item>Neu</item>
+        <item>Datei in Download legen</item>
+    </string-array>
+    <string-array name="kuerzel_16">
+        <item>Punkt</item>
+        <item>Frage senden</item>
+        <item>hoch / runter</item>
+        <item>Antwort blättern</item>
+        <item>#</item>
+        <item>neue Frage</item>
+    </string-array>
+    <string-array name="kuerzel_17">
+        <item>Punkt</item>
+        <item>aufnehmen bzw. abspielen</item>
+        <item>Punkt</item>
+        <item>Aufnahme beenden</item>
+        <item>5</item>
+        <item>Pause/weiter</item>
+        <item>4 / 6</item>
+        <item>10 s zurück / vor</item>
+        <item>0 zweimal</item>
+        <item>Aufnahme löschen</item>
+    </string-array>
+</resources>

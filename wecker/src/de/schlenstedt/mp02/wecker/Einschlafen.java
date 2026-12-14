@@ -27,11 +27,11 @@ public class Einschlafen extends Activity {
         setContentView(liste);
         int wahl = Plan.sp(this).getInt(Schlaf.EINSCHLAFEN, 1), min = Plan.sp(this).getInt(Schlaf.EINSCHLAFEN_MIN, 30);
         List<Punkt.Item> it = new ArrayList<>();
-        it.add(new Punkt.Item("Klangraum", "aus Fokus · aus nach " + min + " Min.", "klang"));
-        it.add(new Punkt.Item("Hörbuch", "weiterhören · aus nach " + min + " Min.", "buch"));
-        it.add(new Punkt.Item("Nichts", "einfach schlafen", "nichts"));
+        it.add(new Punkt.Item(getString(R.string.soundscape), getString(R.string.soundscape_sub, min), "klang"));
+        it.add(new Punkt.Item(getString(R.string.audiobook), getString(R.string.audiobook_sub, min), "buch"));
+        it.add(new Punkt.Item(getString(R.string.nothing), getString(R.string.just_sleep), "nichts"));
         liste.set(it, wahl == 2 ? 1 : 0);
-        liste.status("Schlafenszeit · Einschlafen mit …");
+        liste.status(getString(R.string.bedtime_fall_asleep_with));
         liste.requestFocus();
         liste.postDelayed(this::finish, 120000);
     }
@@ -47,7 +47,7 @@ public class Einschlafen extends Activity {
             .putExtra("schlaf", min);
         if (i != null) {
             try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-            catch (Exception e) { liste.status(("klang".equals(was) ? "Fokus" : "Hören") + " nicht installiert"); return; }
+            catch (Exception e) { liste.status(getString("klang".equals(was) ? R.string.focus_not_installed : R.string.listen_not_installed)); return; }
         }
         finish();
     }

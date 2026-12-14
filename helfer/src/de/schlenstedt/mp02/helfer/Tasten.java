@@ -36,11 +36,11 @@ public class Tasten extends AccessibilityService {
             if (level >= LIMIT && !told) {
                 told = true;
                 if (nm.getNotificationChannel("laden") == null)
-                    nm.createNotificationChannel(new NotificationChannel("laden", "Laden", NotificationManager.IMPORTANCE_DEFAULT));
+                    nm.createNotificationChannel(new NotificationChannel("laden", c.getString(R.string.channel_charging), NotificationManager.IMPORTANCE_DEFAULT));
                 nm.notify(2, new Notification.Builder(c, "laden")
                     .setSmallIcon(android.R.drawable.stat_sys_warning)
-                    .setContentTitle(LIMIT + " % geladen")
-                    .setContentText("Jetzt abstecken schont den Akku")
+                    .setContentTitle(c.getString(R.string.charged_percent, LIMIT))
+                    .setContentText(c.getString(R.string.unplug_now))
                     .setAutoCancel(true).build());
                 Ruhe.buzz(c, new long[]{0, 120, 120, 120});
             }

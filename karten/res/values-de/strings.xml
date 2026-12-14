@@ -1,1 +1,34 @@
-<resources><string name="app_name">Anki</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Anki</string>
+    <string name="common_no_access">Kein Zugang</string>
+    <string name="common_no_gps">Kein GPS-Empfang</string>
+    <string name="common_no_wifi_no_cell">Kein WLAN und kein Netz in Reichweite</string>
+    <string name="common_not_mapped">Ort hier nicht kartiert</string>
+    <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
+    <string name="common_no_connection">Keine Verbindung</string>
+    <string name="common_no_server">Kein Server eingerichtet (MP02/server.txt)</string>
+    <string name="common_home">Zuhause</string>
+    <string-array name="ease_names">
+        <item></item>
+        <item>nochmal</item>
+        <item>schwer</item>
+        <item>gut</item>
+        <item>leicht</item>
+    </string-array>
+    <string name="ankidroid_missing">AnkiDroid fehlt</string>
+    <string name="install_once">einmal installieren und anmelden</string>
+    <string name="anki_access">Zugriff auf Anki</string>
+    <string name="please_allow">bitte erlauben</string>
+    <string name="loading">Lädt …</string>
+    <string name="done_for_today">fertig für heute</string>
+    <string name="new_due">%1$d neu · %2$d fällig</string>
+    <string name="open_ankidroid">AnkiDroid öffnen</string>
+    <string name="start_once_back">einmal starten, dann zurück</string>
+    <string name="no_decks">Keine Stapel</string>
+    <string name="star_sync">* mit AnkiWeb abgleichen</string>
+    <string name="sync_started">Abgleich in AnkiDroid gestartet</string>
+    <string name="sync_failed">Abgleich nicht möglich</string>
+    <string name="deck_done">Stapel fertig · %1$d gelernt</string>
+    <string name="dot_answer">Punkt = Antwort</string>
+</resources>

@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
         final List<String> nummern = new ArrayList<>();
     }
 
+    // Feste Schluessel (Tags) der Menuezeilen; angezeigt wird text(…) aus den Ressourcen
     static final String NEU = "Neuer Kontakt", SUCHEN = "Suchen", MEINE = "Meine Nummer", KURZWAHL = "Kurzwahl",
         LOESCHEN = "Löschen", FAV_AN = "Zu Favoriten hinzufügen", FAV_AUS = "Aus Favoriten entfernen", BEARBEITEN = "Bearbeiten",
         ANRUFEN = "Anrufen", SMS = "Nachricht senden", KURZ = "Kurzwahl festlegen", NEIN = "Abbrechen", JA = "ja";
@@ -88,8 +89,8 @@ public class MainActivity extends Activity {
         kopf.setPadding(Punkt.ROW_X, 4, 8, 0);
         kopf.setSingleLine(true);
         kopf.setEllipsize(TextUtils.TruncateAt.END);
-        name = new Eingabe(this, "Name");
-        nr = new Eingabe(this, "Nummer");
+        name = new Eingabe(this, getString(R.string.name));
+        nr = new Eingabe(this, getString(R.string.number));
         nr.setInputType(InputType.TYPE_CLASS_PHONE);
         name.setOnEditorActionListener((v, act, ev) -> { nr.requestFocus(); return true; });
         nr.setOnEditorActionListener((v, act, ev) -> { speichern(); return true; });
@@ -161,7 +162,7 @@ public class MainActivity extends Activity {
                 if (zeigen != null) {
                     zeigen = null;
                     for (Kontakt x : alle) if (x.id == g) { offen = x; selKontakt = -1; zeige(KONTAKT); return; }
-                    sag("Kontakt nicht gefunden");
+                    sag(getString(R.string.contact_not_found));
                 }
                 if (offen != null) {
                     Kontakt neu = null;
@@ -197,8 +198,27 @@ public class MainActivity extends Activity {
     }
 
     String kurzVon(String n) {
-        for (int d = 2; d <= 9; d++) if (n.equals(kurz.getString("" + d, null))) return "Kurzwahl " + d;
+        for (int d = 2; d <= 9; d++) if (n.equals(kurz.getString("" + d, null))) return getString(R.string.speed_dial_n, d);
         return null;
+    }
+
+    /** Anzeigetext zu einem festen Schluessel (Tag) der Menuezeilen. */
+    String text(String tag) {
+        switch (tag) {
+            case NEU: return getString(R.string.new_contact);
+            case SUCHEN: return getString(R.string.search);
+            case MEINE: return getString(R.string.my_number);
+            case KURZWAHL: return getString(R.string.speed_dial);
+            case LOESCHEN: return getString(R.string.delete);
+            case FAV_AN: return getString(R.string.add_to_favorites);
+            case FAV_AUS: return getString(R.string.remove_from_favorites);
+            case BEARBEITEN: return getString(R.string.edit);
+            case ANRUFEN: return getString(R.string.call);
+            case SMS: return getString(R.string.send_message);
+            case KURZ: return getString(R.string.set_speed_dial);
+            case NEIN: return getString(R.string.cancel);
+            default: return tag;
+        }
     }
 
     String nameVon(String n) {
@@ -221,25 +241,25 @@ public class MainActivity extends Activity {
         List<Punkt.Item> it = new ArrayList<>();
         int sel = 0;
         if (m == LISTE) {
-            if (hinzu != null) { kopf("Nummer hinzufügen zu"); it.add(new Punkt.Item(NEU, hinzu, NEU)); }
+            if (hinzu != null) { kopf(getString(R.string.add_number_to)); it.add(new Punkt.Item(text(NEU), hinzu, NEU)); }
             else if (such.length() == 0) {
-                it.add(new Punkt.Item(NEU, null, NEU));
-                it.add(new Punkt.Item(SUCHEN, "Ziffern tippen", SUCHEN));
-                it.add(new Punkt.Item(MEINE, meineNummer(), MEINE));
-                it.add(new Punkt.Item(KURZWAHL, null, KURZWAHL));
+                it.add(new Punkt.Item(text(NEU), null, NEU));
+                it.add(new Punkt.Item(text(SUCHEN), getString(R.string.type_digits), SUCHEN));
+                it.add(new Punkt.Item(text(MEINE), meineNummer(), MEINE));
+                it.add(new Punkt.Item(text(KURZWAHL), null, KURZWAHL));
             }
-            if (such.length() > 0) kopf("Suche " + such);
+            if (such.length() > 0) kopf(getString(R.string.search_for, such));
             int menue = it.size();
             for (Kontakt x : alle) if (passt(x))
-                it.add(new Punkt.Item(x.name, (x.fav ? "Favorit · " : "") + (x.nummern.isEmpty() ? "keine Nummer" : x.nummern.get(0)), x));
-            if (it.size() == menue) it.add(new Punkt.Item(such.length() > 0 ? "Nichts gefunden" : "Keine Kontakte", null, null));
+                it.add(new Punkt.Item(x.name, (x.fav ? getString(R.string.favorite_prefix) : "") + (x.nummern.isEmpty() ? getString(R.string.no_number) : x.nummern.get(0)), x));
+            if (it.size() == menue) it.add(new Punkt.Item(getString(such.length() > 0 ? R.string.nothing_found : R.string.no_contacts), null, null));
             sel = selListe >= 0 ? selListe : menue; // Fokus auf dem ersten Kontakt, das Menue liegt darueber
-            liste.hint = "Punkt = öffnen  Ziffern = suchen";
+            liste.hint = getString(R.string.hint_list);
         } else if (m == KONTAKT) {
             kopf(offen.name);
-            it.add(new Punkt.Item(LOESCHEN, null, LOESCHEN));
-            it.add(new Punkt.Item(offen.fav ? FAV_AUS : FAV_AN, null, offen.fav ? FAV_AUS : FAV_AN));
-            it.add(new Punkt.Item(BEARBEITEN, null, BEARBEITEN));
+            it.add(new Punkt.Item(text(LOESCHEN), null, LOESCHEN));
+            it.add(new Punkt.Item(text(offen.fav ? FAV_AUS : FAV_AN), null, offen.fav ? FAV_AUS : FAV_AN));
+            it.add(new Punkt.Item(text(BEARBEITEN), null, BEARBEITEN));
             int menue = it.size();
             try (Cursor c = getContentResolver().query(Data.CONTENT_URI, new String[]{Data.MIMETYPE, Data.DATA1, Data.DATA2, Data.DATA3},
                     Data.CONTACT_ID + "=? AND " + Data.MIMETYPE + " IN (?,?)",
@@ -250,33 +270,33 @@ public class MainActivity extends Activity {
                     if (Phone.CONTENT_ITEM_TYPE.equals(c.getString(0))) {
                         String kz = kurzVon(wert);
                         it.add(new Punkt.Item(wert, Phone.getTypeLabel(getResources(), c.getInt(2), c.getString(3)) + (kz == null ? "" : " · " + kz), new String[]{"tel", wert}));
-                    } else it.add(new Punkt.Item(wert, "E-Mail", new String[]{"mail", wert}));
+                    } else it.add(new Punkt.Item(wert, getString(R.string.email), new String[]{"mail", wert}));
                 }
             } catch (Exception ignored) { }
             sel = selKontakt >= 0 ? selKontakt : Math.min(menue, it.size() - 1);
-            liste.hint = "Anruftaste = anrufen  # = Nachricht";
+            liste.hint = getString(R.string.hint_contact);
         } else if (m == NUMMER) {
             kopf(offen.name + ": " + nummer);
-            it.add(new Punkt.Item(ANRUFEN, null, ANRUFEN));
-            it.add(new Punkt.Item(SMS, null, SMS));
-            it.add(new Punkt.Item(KURZ, kurzVon(nummer), KURZ));
+            it.add(new Punkt.Item(text(ANRUFEN), null, ANRUFEN));
+            it.add(new Punkt.Item(text(SMS), null, SMS));
+            it.add(new Punkt.Item(text(KURZ), kurzVon(nummer), KURZ));
         } else if (m == TASTE) {
-            kopf("Kurzwahl für " + nummer);
+            kopf(getString(R.string.speed_dial_for, nummer));
             for (int d = 2; d <= 9; d++) {
                 String n = kurz.getString("" + d, null);
-                it.add(new Punkt.Item("Taste " + d, n == null ? "frei" : nameVon(n), d));
+                it.add(new Punkt.Item(getString(R.string.key_n, d), n == null ? getString(R.string.free) : nameVon(n), d));
                 if (nummer.equals(n)) sel = d - 2;
             }
-            liste.hint = "Punkt oder Ziffer = festlegen";
+            liste.hint = getString(R.string.hint_set);
         } else if (m == UEBERSICHT) {
-            kopf("Im Telefon: Taste 2–9 halten");
+            kopf(getString(R.string.speed_dial_header));
             for (int d = 2; d <= 9; d++) {
                 String n = kurz.getString("" + d, null);
-                it.add(new Punkt.Item("Taste " + d + (n == null ? "" : ": " + nameVon(n)), n == null ? "frei" : n, d));
+                it.add(new Punkt.Item(n == null ? getString(R.string.key_n, d) : getString(R.string.key_n_name, d, nameVon(n)), n == null ? getString(R.string.free) : n, d));
             }
-            liste.hint = "Punkt = entfernen";
+            liste.hint = getString(R.string.hint_remove);
         } else if (m == FRAGE) {
-            it.add(new Punkt.Item(NEIN, null, NEIN));
+            it.add(new Punkt.Item(text(NEIN), null, NEIN));
             it.add(new Punkt.Item(frage, null, JA));
         }
         liste.set(it, sel);
@@ -290,16 +310,16 @@ public class MainActivity extends Activity {
             String n = ((TelephonyManager) getSystemService(TELEPHONY_SERVICE)).getLine1Number();
             if (n != null && !n.isEmpty()) return n;
         } catch (Exception ignored) { }
-        return "auf der SIM nicht hinterlegt";
+        return getString(R.string.not_on_sim);
     }
 
     void neu(String n, String num) {
         bearbeiten = false;
         name.setText(n == null ? "" : n);
         nr.setText(num == null ? "" : num);
-        nr.setHint("Nummer");
+        nr.setHint(getString(R.string.number));
         zeige(FORM);
-        kopf("Neuer Kontakt");
+        kopf(text(NEU));
         (n == null || n.isEmpty() ? name : nr).requestFocus();
     }
 
@@ -338,9 +358,9 @@ public class MainActivity extends Activity {
         if (!ops.isEmpty()) {
             try {
                 getContentResolver().applyBatch(ContactsContract.AUTHORITY, ops);
-                sag("Gespeichert");
+                sag(getString(R.string.saved));
                 setResult(RESULT_OK);
-            } catch (Exception e) { sag("Speichern ging nicht"); }
+            } catch (Exception e) { sag(getString(R.string.save_failed)); }
         }
         fertig();
     }
@@ -353,9 +373,9 @@ public class MainActivity extends Activity {
         try {
             if (raw < 0) throw new IllegalStateException("kein Rohkontakt");
             getContentResolver().applyBatch(ContactsContract.AUTHORITY, ops);
-            sag("Zu " + x.name + " hinzugefügt");
+            sag(getString(R.string.added_to, x.name));
             setResult(RESULT_OK);
-        } catch (Exception e) { sag("Speichern ging nicht"); }
+        } catch (Exception e) { sag(getString(R.string.save_failed)); }
         finish();
     }
 
@@ -369,11 +389,11 @@ public class MainActivity extends Activity {
 
     void anrufen(String n) {
         try { startActivity(new Intent(Intent.ACTION_CALL, Uri.fromParts("tel", n, null))); }
-        catch (Exception e) { sag("Anrufen nicht erlaubt"); }
+        catch (Exception e) { sag(getString(R.string.calling_not_allowed)); }
     }
 
     void sms(String n) {
-        if (!Apps.starte(this, new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", n, null)), Apps.NACHRICHTEN)) sag("Keine Nachrichten-App");
+        if (!Apps.starte(this, new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", n, null)), Apps.NACHRICHTEN)) sag(getString(R.string.no_messages_app));
     }
 
     void favorit(Kontakt x) {
@@ -382,8 +402,8 @@ public class MainActivity extends Activity {
         try {
             getContentResolver().update(ContentUris.withAppendedId(Contacts.CONTENT_URI, x.id), v, null, null);
             x.fav = !x.fav;
-            sag(x.fav ? "Zu Favoriten hinzugefügt" : "Aus Favoriten entfernt");
-        } catch (Exception e) { sag("Ändern nicht erlaubt"); }
+            sag(getString(x.fav ? R.string.added_to_favorites : R.string.removed_from_favorites));
+        } catch (Exception e) { sag(getString(R.string.change_not_allowed)); }
         laden();
     }
 
@@ -393,7 +413,7 @@ public class MainActivity extends Activity {
         for (int t = 2; t <= 9; t++) // eine Nummer liegt nur auf einer Taste
             if (t != d && n != null && n.equals(kurz.getString("" + t, null))) { kurz.edit().remove("" + t).apply(); global(t, null); }
         boolean ok = global(d, n);
-        sag((n == null ? "Kurzwahl " + d + " entfernt" : "Kurzwahl " + d + " festgelegt") + (ok ? "" : " (nur hier)"));
+        sag(getString(n == null ? R.string.speed_dial_removed : R.string.speed_dial_set, d) + (ok ? "" : getString(R.string.only_here)));
     }
 
     boolean global(int d, String n) {
@@ -466,25 +486,25 @@ public class MainActivity extends Activity {
         if (tag instanceof String[]) {
             String[] f = (String[]) tag;
             if ("tel".equals(f[0])) { nummer = f[1]; zeige(NUMMER); }
-            else try { startActivity(new Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", f[1], null))); } catch (Exception e) { sag("Keine Mail-App"); }
+            else try { startActivity(new Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", f[1], null))); } catch (Exception e) { sag(getString(R.string.no_mail_app)); }
             return;
         }
         if (tag instanceof Integer) {
             final int d = (Integer) tag;
             if (modus == TASTE) { kurzwahl(d, nummer); zeige(NUMMER); }
-            else if (kurz.getString("" + d, null) != null) fragen("Kurzwahl " + d + " entfernen", () -> { kurzwahl(d, null); zeige(UEBERSICHT); });
+            else if (kurz.getString("" + d, null) != null) fragen(getString(R.string.remove_speed_dial_n, d), () -> { kurzwahl(d, null); zeige(UEBERSICHT); });
             return;
         }
         if (!(tag instanceof String)) return;
         switch ((String) tag) {
             case NEU: { String h = hinzu; hinzu = null; neu(null, h); break; }
-            case SUCHEN: sag("Ziffern tippen: 2 = abc, 3 = def …"); break;
+            case SUCHEN: sag(getString(R.string.type_digits_help)); break;
             case KURZWAHL: zeige(UEBERSICHT); break;
             case LOESCHEN: {
                 final Kontakt x = offen;
-                fragen(x.name + " löschen", () -> {
-                    try { getContentResolver().delete(ContentUris.withAppendedId(Contacts.CONTENT_URI, x.id), null, null); sag(x.name + " gelöscht"); }
-                    catch (Exception ex) { sag("Löschen nicht erlaubt"); }
+                fragen(getString(R.string.delete_name, x.name), () -> {
+                    try { getContentResolver().delete(ContentUris.withAppendedId(Contacts.CONTENT_URI, x.id), null, null); sag(getString(R.string.name_deleted, x.name)); }
+                    catch (Exception ex) { sag(getString(R.string.delete_not_allowed)); }
                     offen = null;
                     if (vonAussen) { finish(); return; }
                     laden();
@@ -499,8 +519,8 @@ public class MainActivity extends Activity {
                 bearbeiten = true;
                 name.setText(offen.name);
                 nr.setText("");
-                nr.setHint("Weitere Nummer");
-                kopf(BEARBEITEN);
+                nr.setHint(getString(R.string.another_number));
+                kopf(text(BEARBEITEN));
                 name.requestFocus();
                 break;
             case ANRUFEN: anrufen(nummer); break;
