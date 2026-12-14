@@ -21,7 +21,7 @@ else echo "Hinweis: TT9_APK nicht gesetzt – Paket ohne TT9 (dann Punkts eigene
 # apps.txt im Paket: nur die Apps, die drin sind (der Assistent und deinstallieren.sh lesen sie)
 awk '/^[[:space:]]*#/ || NF<5 || $5=="release"' apps.txt > "$D/apps.txt"
 cp release/installer.sh release/deinstallieren.sh release/gemeinsam.sh release/ANLEITUNG-SYSTEM.md ANLEITUNG.md "$D/"
-cp "release/MP02 einrichten.command" "release/Zugang eingeben.command" "$D/"
+cp "release/MP02 einrichten.command" "release/Zugang eingeben.command" "release/Am Mac tippen.command" "$D/"
 if [ -n "${LK2ND:-}" ]; then cp "$LK2ND" "$D/lk2nd.img"; fi
 # Selbstpruefung: jede App der Liste liegt im Paket
 for a in $(namen release); do [ -s "$D/apps/$a.apk" ] || { echo "FEHLT im Paket: $a"; exit 1; }; done
