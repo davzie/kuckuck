@@ -29,7 +29,7 @@ public class Schlaf extends BroadcastReceiver {
     static final String AN = "sz_an", WT_BETT = "sz_wt_bett", WT_AUF = "sz_wt_auf", WE_BETT = "sz_we_bett", WE_AUF = "sz_we_auf",
         WECKEN = "sz_wecken", VORHER = "sz_vorher", FUNK = "sz_funk", DIMMEN = "sz_dimmen", EINSCHLAFEN = "sz_einschlafen",
         EINSCHLAFEN_MIN = "sz_einschlafen_min", AKTIV = "sz_aktiv", DND_VORHER = "sz_dnd_vorher", GUTEN_MORGEN = "guten_morgen";
-    static final String[] EINSCHLAFEN_NAME = {"nichts", "Klangraum", "Hörbuch"};
+    // Namen der Einschlaf-Arten (nichts, Klangraum, Hoerbuch): R.array.fall_asleep_names
     static final int[] EINSCHLAFEN_MINUTEN = {15, 30, 45, 60};
     static final long VORLAUF = 30 * 60000L;
     static final String HELFER = "de.schlenstedt.mp02.helfer", HELFER_EMPF = "de.schlenstedt.mp02.helfer.Schlafenszeit";
@@ -109,10 +109,10 @@ public class Schlaf extends BroadcastReceiver {
 
     static void erinnern(Context c) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        nm.createNotificationChannel(new NotificationChannel("schlaf", "Schlafenszeit", NotificationManager.IMPORTANCE_DEFAULT));
+        nm.createNotificationChannel(new NotificationChannel("schlaf", c.getString(R.string.bedtime), NotificationManager.IMPORTANCE_DEFAULT));
         boolean we = istWochenendNacht(c);
         Notification n = new Notification.Builder(c, "schlaf").setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("Bald Schlafenszeit").setContentText("Um " + hm(bett(c, we)) + " · Zeit, zur Ruhe zu kommen")
+            .setContentTitle(c.getString(R.string.bedtime_soon)).setContentText(c.getString(R.string.bedtime_soon_text, hm(bett(c, we))))
             .setAutoCancel(true).setTimeoutAfter(VORLAUF).build();
         nm.notify(5, n);
         brumm(c, new long[]{0, 40, 300, 40});

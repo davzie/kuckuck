@@ -2,7 +2,8 @@
 
 Replacement apps and fixes for the **Punkt MP02** (1st generation, Android 8.1) keypad phone.
 The goal: keep Punkt's design (layout, sounds, the dove), replace the buggy stock apps with lean ones,
-and add a few new ones – with battery life as the first rule. The user interface is in German.
+and add a few new ones – with battery life as the first rule. All apps are in **English and German** and follow the
+phone's language (see [Languages](#languages)).
 
 > **Status: preview – testers wanted.** All apps build, but several core apps (home screen, phone, contacts,
 > messages, alarm clock, notes) have **never run on a real MP02**. Please only try this if you can recover your
@@ -19,8 +20,7 @@ and add a few new ones – with battery life as the first rule. The user interfa
 | `wecker/` | Wecker | Alarms (fade-in, pre-alarm, snooze), timer, stopwatch, bedtime, "Guten Morgen" |
 | `notizen/` | Notizen | Plain .txt notes in `/sdcard/Notizen` |
 | `kalender/` | Kalender | CalDAV (iCloud) calendar with reminders |
-| `abfahrten/` | Abfahrten | Departures and journeys in Germany via Transitous |
-| `karte/` | Karte | Dark map, place search, walking routes |
+| `karte/` | Karten | Maps and departures in one app: dark map, search for places and stops, walking routes, journeys by bus and train on the map (Transitous, real-time), departure boards |
 | `wetter/` | Wetter | Weather via Open-Meteo |
 | `hoeren/` | Hören | Audiobooks, podcasts, radio |
 | `fokus/` | Fokus | Breathing, meditation, pomodoro, ambient sound loops |
@@ -33,6 +33,7 @@ and add a few new ones – with battery life as the first rule. The user interfa
 | `helfer/` | Helfer | Brightness, quiet mode, colours, key help, ear detection during calls |
 
 `apps.txt` is the single list of apps that all scripts read. `common/` holds the shared UI and helpers.
+The former separate departures app (`abfahrten/`) is now part of Karten; the setup assistant removes the old app.
 
 ### Stages
 
@@ -88,6 +89,17 @@ access token file, optional Anthropic API key). `einrichten.sh` can push the URL
 The dove animation is drawn by `extern/boot/taube.py`. Its sound comes from Punkt's original animation, which is
 **not** in this repository: `sys/taube_bauen.sh` pulls `/system/media/bootanimation.zip` from your own phone,
 takes `part1/audio.wav`, renders the frames and writes `sys/build/bootanimation.zip`.
+
+## Languages
+
+Every app has its texts in `<app>/res/values/strings.xml` (English, the default) and
+`<app>/res/values-de/strings.xml` (German); the phone's language decides which one is shown. The installer and the
+macOS assistant follow the language of the Mac (German or English).
+
+**Adding a language** (e.g. French, `fr`): copy `res/values/strings.xml` to `res/values-fr/strings.xml` in every app
+listed in `apps.txt`, translate only the texts (keep the `name="…"` keys, placeholders like `%1$s` and the number of
+items in lists), then run `python3 tools/check_strings.py` until it prints `OK`. Details in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Disclaimer
 

@@ -1,1 +1,30 @@
-<resources><string name="app_name">Notizen</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Notizen</string>
+    <string name="common_no_access">Kein Zugang</string>
+    <string name="common_no_gps">Kein GPS-Empfang</string>
+    <string name="common_no_wifi_no_cell">Kein WLAN und kein Netz in Reichweite</string>
+    <string name="common_not_mapped">Ort hier nicht kartiert</string>
+    <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
+    <string name="common_no_connection">Keine Verbindung</string>
+    <string name="common_no_server">Kein Server eingerichtet (MP02/server.txt)</string>
+    <string name="common_home">Zuhause</string>
+    <string name="new_note">Neue Notiz</string>
+    <string name="save">Speichern</string>
+    <string name="empty_note">(leer)</string>
+    <string name="date_time_pattern">d.M.yyyy HH:mm</string>
+    <string name="delete_all">Alles löschen</string>
+    <string name="edit">Bearbeiten</string>
+    <string name="send_as_sms">Als SMS senden</string>
+    <string name="delete">Löschen</string>
+    <string name="no_messages_app">Keine Nachrichten-App</string>
+    <string name="yes">Ja</string>
+    <string name="no">Nein</string>
+    <string name="delete_note_q">Notiz löschen?</string>
+    <string name="deleted">Gelöscht</string>
+    <string name="delete_failed">Löschen nicht möglich</string>
+    <string name="storage_unreachable">Speicher nicht erreichbar</string>
+    <string name="saved">Gespeichert</string>
+    <string name="save_failed">Speichern nicht möglich</string>
+    <string name="delete_all_q">Alle Notizen löschen?</string>
+</resources>

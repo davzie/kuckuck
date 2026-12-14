@@ -17,7 +17,7 @@ import java.net.URLEncoder;
  *
  * Die Adresse steht NICHT im Code: Sie kommt aus der Datei /sdcard/MP02/server.txt (eine Zeile, z. B.
  * https://example.org/mp02/api.php). Fehlt die Datei oder ist sie leer, bleiben diese Funktionen aus und
- * call() meldet "Kein Server eingerichtet" – die App spricht dann mit keinem Server.
+ * call() meldet "Kein Server eingerichtet" (common_no_server) – die App spricht dann mit keinem Server.
  *
  * Der Zugangsschluessel kommt einmalig als Datei Download/mp02_token_<app>.txt aufs Telefon,
  * wird beim Start der App uebernommen und die Datei danach geloescht.
@@ -72,7 +72,7 @@ public final class Netz {
     /** GET (form == null) oder POST mit Formularfeldern {name, wert, name, wert, …}. */
     public static String call(Context c, String query, String... form) throws Exception {
         String api = server();
-        if (api.isEmpty()) throw new Exception("Kein Server eingerichtet");
+        if (api.isEmpty()) throw new Exception(Punkt.text(c, "common_no_server", "No server set up (MP02/server.txt)"));
         HttpURLConnection h = (HttpURLConnection) new URL(api + (query == null ? "" : "?" + query)).openConnection();
         h.setConnectTimeout(10000);
         h.setReadTimeout(form.length > 0 ? 60000 : 15000);
@@ -89,7 +89,7 @@ public final class Netz {
         }
         try {
             int code = h.getResponseCode();
-            if (code == 403) throw new Exception("Kein Zugang");
+            if (code == 403) throw new Exception(Punkt.text(c, "common_no_access", "No access"));
             if (code != 200) throw new Exception("HTTP " + code);
             try (InputStream in = h.getInputStream()) { return new String(read(in), "UTF-8"); }
         } finally { h.disconnect(); }

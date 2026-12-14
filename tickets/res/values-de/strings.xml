@@ -1,1 +1,21 @@
-<resources><string name="app_name">Tickets</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tickets</string>
+    <string name="common_no_access">Kein Zugang</string>
+    <string name="common_no_gps">Kein GPS-Empfang</string>
+    <string name="common_no_wifi_no_cell">Kein WLAN und kein Netz in Reichweite</string>
+    <string name="common_not_mapped">Ort hier nicht kartiert</string>
+    <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
+    <string name="common_no_connection">Keine Verbindung</string>
+    <string name="common_no_server">Kein Server eingerichtet (MP02/server.txt)</string>
+    <string name="common_home">Zuhause</string>
+    <string name="tickets_imported">%1$d Ticket(s) übernommen</string>
+    <string name="expired">abgelaufen</string>
+    <string name="no_tickets">Keine Tickets</string>
+    <string name="no_tickets_sub">.pkpass nach Download legen</string>
+    <string name="removed">Entfernt</string>
+    <string name="again_0_to_remove">Nochmal 0 zum Entfernen</string>
+    <string name="code_unreadable">Code nicht lesbar</string>
+    <string name="valid_until">bis %1$s</string>
+    <string name="date_pattern">d.M.yyyy</string>
+</resources>

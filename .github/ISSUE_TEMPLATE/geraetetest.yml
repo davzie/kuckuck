@@ -12,7 +12,7 @@ body:
     id: app
     attributes:
       label: App
-      options: [Start, Telefon, Kontakte, Nachrichten, Wecker, Notizen, Kalender, Abfahrten, Karte, Wetter, Hören, Fokus, Diktat, Anki, Tickets, Codes, Listen, Frage, Helfer, Verzahnung / interplay, Skripte / scripts, System (Stufe 2 / stage 2)]
+      options: [Start, Telefon, Kontakte, Nachrichten, Wecker, Notizen, Kalender, Karten, Wetter, Hören, Fokus, Diktat, Anki, Tickets, Codes, Listen, Frage, Helfer, Verzahnung / interplay, Skripte / scripts, System (Stufe 2 / stage 2)]
     validations:
       required: true
   - type: textarea

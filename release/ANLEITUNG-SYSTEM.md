@@ -24,3 +24,18 @@ Ablauf: Abbild sichern → Skript baut das geänderte Abbild → `sys/system_fla
 Werkzeuge (nicht im Repo): `e2fsprogs` (debugfs, e2fsck), `adb`/`fastboot`, ein lk2nd-Abbild für das MP02
 (`LK2ND=<pfad>`), für die Smali-Änderungen `apktool.jar` (`APKTOOL=<pfad>`). Alle Abbilder, gezogenen APKs und
 Zwischenstände bleiben lokal und dürfen nicht veröffentlicht werden (sie enthalten Punkt-Software).
+
+## Sprache · Language
+
+Die eigenen Apps von MP02 Rebirth folgen der Sprache des Telefons: Deutsch, wenn das Telefon auf Deutsch steht,
+sonst Englisch. Dafür ist kein Eingriff ins System nötig.
+
+Punkts eigene Apps (Einstellungen, Kamera, Musik usw.) sind dagegen nur teilweise übersetzt. Die deutschen Texte
+dafür kommen als Übersetzungs-Overlay ins Vendor-Abbild (`overlay/vendor_build.sh`, Texte in `overlay/de.json`).
+Dieses Overlay wirkt **nur auf Telefonen, die auf Deutsch stehen** – auf englischen Telefonen bleiben Punkts
+Apps englisch, das Overlay ist dort überflüssig. Der Assistent (installer.sh) spielt es nicht auf; es gehört zu
+den optionalen System-Reparaturen dieser Anleitung.
+
+*English:* the MP02 Rebirth apps follow the phone's language (German or English) without any system change.
+The German translation overlay for Punkt's own apps (`overlay/vendor_build.sh`, vendor image) only matters on
+phones set to German; on English phones it is not needed. The installer does not flash it.

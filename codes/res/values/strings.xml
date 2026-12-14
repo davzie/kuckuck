@@ -1,1 +1,20 @@
-<resources><string name="app_name">Codes</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Codes</string>
+    <string name="common_no_access">No access</string>
+    <string name="common_no_gps">No GPS reception</string>
+    <string name="common_no_wifi_no_cell">No Wi-Fi and no network in range</string>
+    <string name="common_not_mapped">This place is not mapped</string>
+    <string name="common_locating_unreachable">Location service unreachable</string>
+    <string name="common_no_connection">No connection</string>
+    <string name="common_no_server">No server set up (MP02/server.txt)</string>
+    <string name="common_home">Home</string>
+    <string name="file_unreadable">codes.txt not readable</string>
+    <string name="delete_by_hand">Please delete codes.txt by hand</string>
+    <string name="imported">%1$d imported</string>
+    <string name="error">Error</string>
+    <string name="no_codes">No codes</string>
+    <string name="no_codes_sub">Create Download/codes.txt</string>
+    <string name="removed">Removed</string>
+    <string name="again_0_to_remove">0 again to remove</string>
+</resources>

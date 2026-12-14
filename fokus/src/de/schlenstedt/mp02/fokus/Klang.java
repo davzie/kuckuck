@@ -160,10 +160,10 @@ public class Klang extends Service {
 
     private Notification notiz(String pfad) {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        nm.createNotificationChannel(new NotificationChannel("klang", "Klangräume", NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel("klang", getString(R.string.soundscapes), NotificationManager.IMPORTANCE_LOW));
         PendingIntent auf = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class).putExtra("klangraeume", true), PendingIntent.FLAG_UPDATE_CURRENT);
         return new Notification.Builder(this, "klang").setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle(pfad == null ? "Klangräume" : name(new File(pfad))).setContentText("Klangraum läuft")
+            .setContentTitle(pfad == null ? getString(R.string.soundscapes) : name(new File(pfad))).setContentText(getString(R.string.soundscape_playing))
             .setContentIntent(auf).setOngoing(true).build();
     }
 

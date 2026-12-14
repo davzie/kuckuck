@@ -1,4 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Calendar</string>
+    <string name="common_no_access">No access</string>
+    <string name="common_no_gps">No GPS reception</string>
+    <string name="common_no_wifi_no_cell">No Wi-Fi and no network in range</string>
+    <string name="common_not_mapped">This place is not mapped</string>
+    <string name="common_locating_unreachable">Location service unreachable</string>
+    <string name="common_no_connection">No connection</string>
+    <string name="common_no_server">No server set up (MP02/server.txt)</string>
+    <string name="common_home">Home</string>
+    <string name="clock_not_set">Time not set yet</string>
+    <string name="login_failed">Sign-in failed</string>
+    <string name="calendar_not_found">Calendar not found</string>
+    <string name="wrong_password">Wrong password or Apple ID</string>
+    <string name="no_sync">No sync: %1$s</string>
+    <string name="channel_events">Events</string>
+    <string name="event">Event</string>
+    <string name="syncing">Syncing …</string>
+    <string-array name="weekdays_short">
+        <item>MO</item>
+        <item>TU</item>
+        <item>WE</item>
+        <item>TH</item>
+        <item>FR</item>
+        <item>SA</item>
+        <item>SU</item>
+    </string-array>
+    <string name="day_pattern">EEE, MMMM d</string>
+    <string name="departures_not_installed">Maps not installed</string>
+    <string name="maps_not_installed">Maps not installed</string>
+    <string name="all_day">All day</string>
+    <string name="until">until %1$s</string>
+    <string name="no_events">No events</string>
+    <string name="untitled">(untitled)</string>
+    <string name="hint_event_place"># connection there · 5 map</string>
+    <string name="connect_icloud">Connect iCloud calendar</string>
+    <string name="apple_id">Apple ID (email)</string>
+    <string name="app_password">App-specific password</string>
+    <string name="dot_key_save">Dot key: save</string>
 </resources>

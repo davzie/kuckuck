@@ -3,7 +3,7 @@
 # Vorher im Helfer „Farben“ auf „Punkt-Grün“ stellen: Nur so kommt Punkts gesichertes Hintergrundbild zurück.
 cd "$(dirname "$0")"
 . ./gemeinsam.sh   # App-Liste (apps.txt) und Punkts ersetzte Apps
-read -r -p "Farben im Helfer auf Punkt-Grün gestellt? Enter = weiter " _
+read -r -p "$(tx "Farben im Helfer auf Punkt-Grün gestellt? Enter = weiter " "Colors in Helper set to Punkt green? Enter = continue ")" _
 # Erst Punkts Apps wieder einschalten und zum Standard machen, dann unsere entfernen – nie ohne Startbildschirm/Telefon dastehen
 punkt_einschalten
 adb shell cmd package set-home-activity com.android.launcher3/.Launcher >/dev/null 2>&1
@@ -21,5 +21,5 @@ adb shell settings put global low_power 0                    # falls der Ruhemod
 adb shell settings put secure night_display_activated 0
 adb shell settings put global zen_mode 0                     # falls die Schlafenszeit des Weckers gerade „Nicht stören“ hielt
 for a in $(namen); do adb uninstall "$(paket "$a")" </dev/null; sleep 5; done
-echo "Fertig. AnkiDroid bleibt installiert (eigene App, ggf. von Hand entfernen)."
-echo "Dateien bleiben auf dem Telefon: /sdcard/Notizen, /sdcard/MP02, /sdcard/Klangraeume, Sprachnotizen."
+tx "Fertig. AnkiDroid bleibt installiert (eigene App, ggf. von Hand entfernen)." "Done. AnkiDroid stays installed (separate app, remove by hand if you like)."
+tx "Dateien bleiben auf dem Telefon: /sdcard/Notizen, /sdcard/MP02, /sdcard/Klangraeume, Sprachnotizen." "Files stay on the phone: /sdcard/Notizen, /sdcard/MP02, /sdcard/Klangraeume, Sprachnotizen."

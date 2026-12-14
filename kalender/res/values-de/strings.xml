@@ -1,4 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kalender</string>
+    <string name="common_no_access">Kein Zugang</string>
+    <string name="common_no_gps">Kein GPS-Empfang</string>
+    <string name="common_no_wifi_no_cell">Kein WLAN und kein Netz in Reichweite</string>
+    <string name="common_not_mapped">Ort hier nicht kartiert</string>
+    <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
+    <string name="common_no_connection">Keine Verbindung</string>
+    <string name="common_no_server">Kein Server eingerichtet (MP02/server.txt)</string>
+    <string name="common_home">Zuhause</string>
+    <string name="clock_not_set">Uhrzeit noch nicht gestellt</string>
+    <string name="login_failed">Anmeldung fehlgeschlagen</string>
+    <string name="calendar_not_found">Kalender nicht gefunden</string>
+    <string name="wrong_password">Passwort oder Apple-ID falsch</string>
+    <string name="no_sync">Kein Abgleich: %1$s</string>
+    <string name="channel_events">Termine</string>
+    <string name="event">Termin</string>
+    <string name="syncing">Abgleich …</string>
+    <string-array name="weekdays_short">
+        <item>Mo</item>
+        <item>Di</item>
+        <item>Mi</item>
+        <item>Do</item>
+        <item>Fr</item>
+        <item>Sa</item>
+        <item>So</item>
+    </string-array>
+    <string name="day_pattern">EEE, d. MMMM</string>
+    <string name="departures_not_installed">Karten nicht installiert</string>
+    <string name="maps_not_installed">Karte nicht installiert</string>
+    <string name="all_day">Ganztägig</string>
+    <string name="until">bis %1$s</string>
+    <string name="no_events">Keine Termine</string>
+    <string name="untitled">(ohne Titel)</string>
+    <string name="hint_event_place"># Verbindung dorthin · 5 Karte</string>
+    <string name="connect_icloud">iCloud-Kalender verbinden</string>
+    <string name="apple_id">Apple-ID (E-Mail)</string>
+    <string name="app_password">App-spezifisches Passwort</string>
+    <string name="dot_key_save">Punkt-Taste: speichern</string>
 </resources>

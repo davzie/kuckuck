@@ -68,7 +68,8 @@ public class Start extends Activity {
         KONTAKTE = "de.schlenstedt.mp02.kontakte", WECKER = "de.schlenstedt.mp02.wecker",
         NOTIZEN = "de.schlenstedt.mp02.notizen", HELFER = "de.schlenstedt.mp02.helfer", SETTINGS = "com.android.settings";
 
-    /** Menue: Name und Paket(e); das erste installierte und eingeschaltete gewinnt (eigene App vor Punkts). */
+    /** Menue: Name und Paket(e); das erste installierte und eingeschaltete gewinnt (eigene App vor Punkts).
+     *  Angezeigt wird der Name aus R.array.app_names (gleiche Reihenfolge); der deutsche Name hier ist nur Rueckfall. */
     static final String[][] APPS = {
         {"Telefon", TELEFON, "com.android.dialer"},
         {"Nachrichten", NACHRICHTEN, "com.android.mms"},
@@ -76,8 +77,7 @@ public class Start extends Activity {
         {"Wecker", WECKER, "com.android.deskclock"},
         {"Notizen", NOTIZEN, "com.android.simnote"},
         {"Kalender", "de.schlenstedt.mp02.kalender", "ch.punkt.mp02.calendar"},
-        {"Abfahrten", "de.schlenstedt.mp02.abfahrten"},
-        {"Karte", "de.schlenstedt.mp02.karte"},
+        {"Karten", "de.schlenstedt.mp02.karte"},
         {"Wetter", "de.schlenstedt.mp02.wetter"},
         {"Hören", "de.schlenstedt.mp02.hoeren"},
         {"Listen", "de.schlenstedt.mp02.listen"},
@@ -260,10 +260,12 @@ public class Start extends Activity {
         List<Punkt.Item> it = new ArrayList<>();
         Set<String> bekannt = new HashSet<>();
         bekannt.add(getPackageName());
-        for (String[] a : APPS) {
+        String[] namen = getResources().getStringArray(R.array.app_names);
+        for (int j = 0; j < APPS.length; j++) {
+            String[] a = APPS[j];
             for (int i = 1; i < a.length; i++) bekannt.add(a[i]); // ersetzte Punkt-Apps nicht doppelt zeigen
             String p = paket(a);
-            if (p != null) it.add(new Punkt.Item(a[0], null, pm.getLaunchIntentForPackage(p)));
+            if (p != null) it.add(new Punkt.Item(j < namen.length ? namen[j] : a[0], null, pm.getLaunchIntentForPackage(p)));
         }
         List<Punkt.Item> rest = new ArrayList<>();
         try {
@@ -275,7 +277,7 @@ public class Start extends Activity {
                     new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClassName(ai.packageName, ai.name)));
             }
         } catch (Exception ignored) { }
-        final Collator abc = Collator.getInstance(Locale.GERMANY);
+        final Collator abc = Collator.getInstance(Locale.getDefault());
         Collections.sort(rest, (x, y) -> abc.compare(x.text, y.text));
         it.addAll(rest);
         liste.set(it, menueSel);
@@ -285,31 +287,31 @@ public class Start extends Activity {
 
     /** Reihenfolge wie im Original: [USB] [Tethering] Netzwerk, Batterie, Lautlos, Flugzeugmodus, Bluetooth; neu: Wi-Fi, Helfer. */
     void status(boolean anfang) {
-        final String AN = "Anschalten", AUS = "Ausschalten";
+        final String AN = getString(R.string.turn_on), AUS = getString(R.string.turn_off);
         List<Punkt.Item> it = new ArrayList<>();
-        if (usb) it.add(new Punkt.Item("USB-Verbindung", usbSync() ? "Sync-Modus" : "Nur laden", "usb"));
+        if (usb) it.add(new Punkt.Item(getString(R.string.usb_connection), getString(usbSync() ? R.string.sync_mode : R.string.charge_only), "usb"));
         if (tetheringErlaubt()) {
             boolean t = hotspot();
-            it.add(new Punkt.Item(t ? "Tethering ist an" : "Tethering ist aus", t ? AUS : AN, "tether"));
+            it.add(new Punkt.Item(getString(t ? R.string.tethering_on : R.string.tethering_off), t ? AUS : AN, "tether"));
         }
-        it.add(new Punkt.Item("Netzwerk (" + (flugmodus() ? 0 : Math.max(0, signal) * 25) + " %)", netzTipp(), "netz"));
+        it.add(new Punkt.Item(getString(R.string.network_percent, flugmodus() ? 0 : Math.max(0, signal) * 25), netzTipp(), "netz"));
         int a = akku >= 0 ? akku : ((BatteryManager) getSystemService(BATTERY_SERVICE)).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
-        it.add(new Punkt.Item("Batterie ist " + a + "%", voll ? "Voll" : laedt ? "Wird aufgeladen" : "Wird nicht geladen", "akku"));
+        it.add(new Punkt.Item(getString(R.string.battery_is, a), getString(voll ? R.string.full : laedt ? R.string.charging : R.string.not_charging), "akku"));
         boolean still = ((AudioManager) getSystemService(AUDIO_SERVICE)).getRingerMode() != AudioManager.RINGER_MODE_NORMAL;
-        it.add(new Punkt.Item(still ? "Lautlosmodus ist an" : "Lautlosmodus ist aus", still ? AUS : AN, "lautlos"));
+        it.add(new Punkt.Item(getString(still ? R.string.silent_on : R.string.silent_off), still ? AUS : AN, "lautlos"));
         boolean flug = flugmodus();
-        it.add(new Punkt.Item(flug ? "Flugzeugmodus ist an" : "Flugzeugmodus ist aus", flug ? AUS : AN, "flug"));
+        it.add(new Punkt.Item(getString(flug ? R.string.airplane_on : R.string.airplane_off), flug ? AUS : AN, "flug"));
         BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
         if (bt != null) {
             boolean b = bt.isEnabled();
-            it.add(new Punkt.Item(b ? "Bluetooth ist an" : "Bluetooth ist aus", b ? AUS : AN, "bt"));
+            it.add(new Punkt.Item(getString(b ? R.string.bluetooth_on : R.string.bluetooth_off), b ? AUS : AN, "bt"));
         }
         WifiManager wm = wifi();
         if (wm != null) {
             boolean w = wm.isWifiEnabled();
-            it.add(new Punkt.Item(w ? "Wi-Fi ist an" : "Wi-Fi ist aus", w ? AUS : AN, "wlan"));
+            it.add(new Punkt.Item(getString(w ? R.string.wifi_on : R.string.wifi_off), w ? AUS : AN, "wlan"));
         }
-        if (start(HELFER) != null) it.add(new Punkt.Item("Helfer", "Licht, Ruhemodus, Farben", "helfer"));
+        if (start(HELFER) != null) it.add(new Punkt.Item(getString(R.string.helper), getString(R.string.helper_sub), "helfer"));
         Punkt.Item jetzt = liste.current();
         Object vorher = anfang || jetzt == null ? "akku" : jetzt.tag; // Original: Fokus startet auf der Batterie
         int sel = 0;
@@ -327,20 +329,20 @@ public class Start extends Activity {
                     BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
                     if (bt == null) break;
                     boolean an = bt.isEnabled();
-                    if (an ? bt.disable() : bt.enable()) m = an ? "Bluetooth ist aus" : "Bluetooth ist an";
+                    if (an ? bt.disable() : bt.enable()) m = getString(an ? R.string.bluetooth_off : R.string.bluetooth_on);
                     else einstellung(k);
                     break;
                 }
                 case "wlan": {
                     WifiManager wm = wifi();
                     boolean an = wm.isWifiEnabled();
-                    if (wm.setWifiEnabled(!an)) m = an ? "Wi-Fi ist aus" : "Wi-Fi ist an";
+                    if (wm.setWifiEnabled(!an)) m = getString(an ? R.string.wifi_off : R.string.wifi_on);
                     else einstellung(k);
                     break;
                 }
                 case "tether": {
                     boolean an = hotspot();
-                    if (hotspotSetzen(!an)) m = an ? "Tethering ist aus" : "Tethering ist an";
+                    if (hotspotSetzen(!an)) m = getString(an ? R.string.tethering_off : R.string.tethering_on);
                     else einstellung(k); // braucht Systemrechte: dann Punkts Tethering-Einstellungen
                     break;
                 }
@@ -374,12 +376,12 @@ public class Start extends Activity {
         AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
         if (am.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) {
             am.setRingerMode(AudioManager.RINGER_MODE_NORMAL);
-            return "Lautlosmodus ist aus";
+            return getString(R.string.silent_off);
         }
         boolean vib = Settings.System.getInt(getContentResolver(), "vibrate_when_ringing", 0) == 1;
         try { am.setRingerMode(vib ? AudioManager.RINGER_MODE_VIBRATE : AudioManager.RINGER_MODE_SILENT); }
         catch (SecurityException e) { am.setRingerMode(AudioManager.RINGER_MODE_VIBRATE); } // ohne Bitte-nicht-stoeren-Zugriff
-        return "Lautlosmodus ist an";
+        return getString(R.string.silent_on);
     }
 
     boolean flugmodus() { return Settings.Global.getInt(getContentResolver(), Settings.Global.AIRPLANE_MODE_ON, 0) == 1; }
@@ -422,7 +424,7 @@ public class Start extends Activity {
     String netzTipp() {
         String op = null;
         try { op = tm.getNetworkOperatorName(); } catch (Exception ignored) { }
-        if (flugmodus() || op == null || op.isEmpty()) return "Nicht verfügbar";
+        if (flugmodus() || op == null || op.isEmpty()) return getString(R.string.not_available);
         String t = netzTyp();
         return t == null || t.equals(op) ? op : op + " " + t;
     }
@@ -453,23 +455,23 @@ public class Start extends Activity {
         try { w = ((AlarmManager) getSystemService(ALARM_SERVICE)).getNextAlarmClock(); } catch (Exception ignored) { }
         if (w != null) {
             Date d = new Date(w.getTriggerTime());
-            String z = DateFormat.is24HourFormat(this) ? new SimpleDateFormat("HH:mm", Locale.GERMANY).format(d)
-                : new SimpleDateFormat("h:mm a", Locale.GERMANY).format(d);
-            it.add(new Punkt.Item("Alarm um " + z, tagVon(w.getTriggerTime()), "wecker"));
+            String z = DateFormat.is24HourFormat(this) ? new SimpleDateFormat("HH:mm", Locale.getDefault()).format(d)
+                : new SimpleDateFormat("h:mm a", Locale.getDefault()).format(d);
+            it.add(new Punkt.Item(getString(R.string.alarm_at, z), tagVon(w.getTriggerTime()), "wecker"));
         }
         return it;
     }
 
-    String anrufeText() { return String.format(Locale.GERMANY, verpassteAnrufe == 1 ? "%d verpasster Anruf" : "%d verpasste Anrufe", verpassteAnrufe); }
-    String smsText() { return String.format(Locale.GERMANY, ungeleseneSms == 1 ? "%d neue Nachricht" : "%d neue Nachrichten", ungeleseneSms); }
+    String anrufeText() { return getResources().getQuantityString(R.plurals.missed_calls, verpassteAnrufe, verpassteAnrufe); }
+    String smsText() { return getResources().getQuantityString(R.plurals.new_messages, ungeleseneSms, ungeleseneSms); }
 
-    static String tagVon(long t) {
+    String tagVon(long t) {
         Calendar a = Calendar.getInstance(), b = Calendar.getInstance();
         b.setTimeInMillis(t);
         int d = b.get(Calendar.DAY_OF_YEAR) - a.get(Calendar.DAY_OF_YEAR) + 365 * (b.get(Calendar.YEAR) - a.get(Calendar.YEAR));
-        if (d == 0) return "heute";
-        if (d == 1) return "morgen";
-        return new SimpleDateFormat("EEEE, d. MMMM", Locale.GERMANY).format(new Date(t));
+        if (d == 0) return getString(R.string.today);
+        if (d == 1) return getString(R.string.tomorrow);
+        return new SimpleDateFormat(getString(R.string.long_date_pattern), Locale.getDefault()).format(new Date(t));
     }
 
     void meldungen() {
@@ -532,7 +534,7 @@ public class Start extends Activity {
             try { startActivity(new Intent(i).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; }
             catch (Exception ignored) { }
         }
-        hinweis("App ist nicht installiert.");
+        hinweis(getString(R.string.app_not_installed));
         return false;
     }
 
@@ -725,13 +727,13 @@ public class Start extends Activity {
     // ---------- Ruhebildschirm (idle_screen.xml) ----------
 
     String wochentag(Date d) {
-        String w = new SimpleDateFormat("EEE", Locale.GERMANY).format(d);
+        String w = new SimpleDateFormat("EEE", Locale.getDefault()).format(d);
         return w.endsWith(".") ? w.substring(0, w.length() - 1) : w;
     }
 
-    String datum(Date d) { return new SimpleDateFormat("dd MMM", Locale.GERMANY).format(d); }
+    String datum(Date d) { return new SimpleDateFormat(getString(R.string.idle_date_pattern), Locale.getDefault()).format(d); }
 
-    String zeit(Date d) { return new SimpleDateFormat(DateFormat.is24HourFormat(this) ? "H:mm" : "h:mm", Locale.GERMANY).format(d); }
+    String zeit(Date d) { return new SimpleDateFormat(DateFormat.is24HourFormat(this) ? "H:mm" : "h:mm", Locale.getDefault()).format(d); }
 
     final class Uhr extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -770,31 +772,31 @@ public class Start extends Activity {
             List<String> z = new ArrayList<>();
             if (meldung != null && SystemClock.uptimeMillis() - meldungSeit < 3000) z.add(meldung);
             if (verpassteAnrufe > 0 && ungeleseneSms > 0) // neu: bei nur einer Art steht sie direkt da
-                z.add(String.format(Locale.GERMANY, "%d Benachrichtigungen", verpassteAnrufe + ungeleseneSms));
+                z.add(getString(R.string.n_notifications, verpassteAnrufe + ungeleseneSms));
             else if (verpassteAnrufe > 0) z.add(anrufeText());
             else if (ungeleseneSms > 0) z.add(smsText());
             String n = netzHinweis();
             if (n != null) z.add(n);
-            if (voll || (laedt && akku == 100)) z.add("Vollständig geladen");
-            else if (laedt && akku >= 0) z.add("Lädt (" + akku + "%)");
-            else if (akku >= 0 && akku <= 5) z.add("Sehr niedriger Akku (" + akku + "%)");
-            else if (akku >= 0 && akku <= 10) z.add("Niedriger Akku (" + akku + "%)");
+            if (voll || (laedt && akku == 100)) z.add(getString(R.string.fully_charged));
+            else if (laedt && akku >= 0) z.add(getString(R.string.charging_percent, akku));
+            else if (akku >= 0 && akku <= 5) z.add(getString(R.string.very_low_battery, akku));
+            else if (akku >= 0 && akku <= 10) z.add(getString(R.string.low_battery, akku));
             if (z.size() < 3 && ((AudioManager) getSystemService(AUDIO_SERVICE)).getRingerMode() != AudioManager.RINGER_MODE_NORMAL)
-                z.add("Lautlosmodus ist an"); // neu: es gibt keine Statusleiste
+                z.add(getString(R.string.silent_on)); // neu: es gibt keine Statusleiste
             return z;
         }
     }
 
     String netzHinweis() {
-        if (flugmodus()) return "Flugzeugmodus";
+        if (flugmodus()) return getString(R.string.airplane_mode);
         int sim;
         try { sim = tm.getSimState(); } catch (Exception e) { return null; }
-        if (sim == TelephonyManager.SIM_STATE_ABSENT) return "Keine SIM";
+        if (sim == TelephonyManager.SIM_STATE_ABSENT) return getString(R.string.no_sim);
         if (sim != TelephonyManager.SIM_STATE_READY) return null;
         int d = dienst;
         if (d < 0) try { ServiceState s = tm.getServiceState(); if (s != null) d = s.getState(); } catch (Exception ignored) { }
         if (d < 0 || d == ServiceState.STATE_IN_SERVICE) return null;
-        return d == ServiceState.STATE_OUT_OF_SERVICE ? "Kein Dienst" : "Kein Signal";
+        return getString(d == ServiceState.STATE_OUT_OF_SERVICE ? R.string.no_service : R.string.no_signal);
     }
 
     /** Kleine Uhr ueber der Benachrichtigungsliste (im Original die Kopfzeile, in die die grosse Uhr schrumpft). */

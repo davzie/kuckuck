@@ -1,1 +1,55 @@
-<resources><string name="app_name">Messages</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Messages</string>
+    <string name="common_no_access">No access</string>
+    <string name="common_no_gps">No GPS reception</string>
+    <string name="common_no_wifi_no_cell">No Wi-Fi and no network in range</string>
+    <string name="common_not_mapped">This place is not mapped</string>
+    <string name="common_locating_unreachable">Location service unreachable</string>
+    <string name="common_no_connection">No connection</string>
+    <string name="common_no_server">No server set up (MP02/server.txt)</string>
+    <string name="common_home">Home</string>
+    <string name="new_message">New message</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="date_time_pattern">M/d HH:mm</string>
+    <string name="templates">Templates</string>
+    <string name="no_conversations">No conversations</string>
+    <string name="send_to">Send to %1$s</string>
+    <string name="please_enter_message">Please enter a message</string>
+    <string name="sending">Sending message...</string>
+    <string name="save_as_draft">Save as draft</string>
+    <string name="add_to_contacts">Add to contacts</string>
+    <string name="edit_recipient">Edit recipient</string>
+    <string name="template">Template</string>
+    <string name="delete_conversation">Delete conversation</string>
+    <string name="saved_as_draft">Message saved as draft</string>
+    <string name="no_contacts_app">No contacts app</string>
+    <string name="delete_conversation_q">Delete conversation?</string>
+    <string name="reply">Reply</string>
+    <string name="forward">Forward</string>
+    <string name="call">Call</string>
+    <string name="retry">Try again</string>
+    <string name="save_as_note">Save as note</string>
+    <string name="delete">Delete</string>
+    <string name="delete_message_q">Delete message?</string>
+    <string name="saved_as_note">Saved as note</string>
+    <string name="save_failed">Saving not possible</string>
+    <string name="no_phone_app">No phone app</string>
+    <string name="enter_number">Enter number</string>
+    <string name="to">To</string>
+    <string name="number_not_possible">Number not possible</string>
+    <string-array name="default_templates">
+        <item>I\'ll call you back.</item>
+        <item>On my way.</item>
+        <item>Running a bit late.</item>
+        <item>Thanks!</item>
+    </string-array>
+    <string name="new_template">New template</string>
+    <string name="hint_0_delete_template">0 = delete template</string>
+    <string name="delete_template_q">Delete template?</string>
+    <string name="mms_received">MMS received</string>
+    <string name="mms_not_shown">Picture or group message – cannot be shown here.</string>
+    <string name="unknown">Unknown</string>
+    <string name="channel_messages">Messages</string>
+</resources>

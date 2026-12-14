@@ -69,6 +69,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Lib.einzelneTitel = getString(R.string.single_tracks);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         Punkt.fenster(this);
         k = Punkt.scale(this);
@@ -106,7 +107,7 @@ public class MainActivity extends Activity {
             for (Lib.Feed f : feeds) for (Lib.Ep e : f.eps) if (s.track == null && e.key().equals(key)) s.open(Lib.track(e));
             if (s.track == null && !books.isEmpty()) s.open(books.get(0));
         } else if (!s.playing()) s.play();
-        if (s.track == null) { say("Nichts zum Weiterhören"); return; }
+        if (s.track == null) { say(getString(R.string.nothing_to_resume)); return; }
         s.sleepIn(min);
         go(PLAYER);
     }
@@ -159,38 +160,38 @@ public class MainActivity extends Activity {
         switch (screen) {
             case HOME: {
                 String last = s != null && s.track != null ? s.track.title : pos.getString("_lastTitle", null);
-                if (last != null) r.add(new Punkt.Item("Weiterhören", last, "weiter"));
-                r.add(new Punkt.Item("Musik", null, "musik"));
-                r.add(new Punkt.Item("Hörbücher", books.isEmpty() ? null : books.size() + " Titel", "books"));
-                r.add(new Punkt.Item("Podcasts", feeds.isEmpty() ? null : feeds.size() + " Sendungen", "feeds"));
-                r.add(new Punkt.Item("Radio", null, "radio"));
+                if (last != null) r.add(new Punkt.Item(getString(R.string.resume), last, "weiter"));
+                r.add(new Punkt.Item(getString(R.string.music), null, "musik"));
+                r.add(new Punkt.Item(getString(R.string.audiobooks), books.isEmpty() ? null : getString(R.string.n_titles, books.size()), "books"));
+                r.add(new Punkt.Item(getString(R.string.podcasts), feeds.isEmpty() ? null : getString(R.string.n_shows, feeds.size()), "feeds"));
+                r.add(new Punkt.Item(getString(R.string.radio), null, "radio"));
                 break;
             }
             case MUSIK: {
                 for (Lib.Track t : albums) {
                     String st = state(t.key, t.uris.length);
-                    r.add(new Punkt.Item(t.title, (t.sub.isEmpty() ? "" : t.sub + " · ") + t.uris.length + " Titel" + (st == null ? "" : " · " + st), t));
+                    r.add(new Punkt.Item(t.title, (t.sub.isEmpty() ? "" : t.sub + " · ") + getString(R.string.n_titles, t.uris.length) + (st == null ? "" : " · " + st), t));
                 }
-                if (r.isEmpty()) r.add(new Punkt.Item(geladen ? "Keine Musik" : "Lädt …", geladen ? "Ordner „Musik“ füllen" : null, null));
+                if (r.isEmpty()) r.add(new Punkt.Item(getString(geladen ? R.string.no_music : R.string.loading), geladen ? getString(R.string.fill_music) : null, null));
                 break;
             }
             case RADIO:
-                for (Lib.Track t : radio) r.add(new Punkt.Item(t.title, "Radio · live", t));
+                for (Lib.Track t : radio) r.add(new Punkt.Item(t.title, getString(R.string.radio_live), t));
                 break;
             case BOOKS:
                 for (Lib.Track t : books) r.add(new Punkt.Item(t.title, state(t.key, t.uris.length), t));
-                if (r.isEmpty()) r.add(new Punkt.Item(geladen ? "Keine Hörbücher" : "Lädt …", geladen ? "Ordner „Hörbücher“ füllen" : null, null));
+                if (r.isEmpty()) r.add(new Punkt.Item(getString(geladen ? R.string.no_audiobooks : R.string.loading), geladen ? getString(R.string.fill_audiobooks) : null, null));
                 break;
             case FEEDS:
-                for (Lib.Feed f : feeds) r.add(new Punkt.Item(f.title, f.eps.isEmpty() ? null : f.eps.size() + " Folgen", f));
-                if (r.isEmpty()) r.add(new Punkt.Item("Keine Podcasts", "* lädt Podcasts/feeds.txt", null));
+                for (Lib.Feed f : feeds) r.add(new Punkt.Item(f.title, f.eps.isEmpty() ? null : getString(R.string.n_episodes, f.eps.size()), f));
+                if (r.isEmpty()) r.add(new Punkt.Item(getString(R.string.no_podcasts), getString(R.string.star_loads_feeds), null));
                 break;
             case EPS: {
-                SimpleDateFormat df = new SimpleDateFormat("d. MMM", Locale.GERMANY);
+                SimpleDateFormat df = new SimpleDateFormat(getString(R.string.short_date_pattern), Locale.getDefault());
                 for (Lib.Ep e : feed.eps) {
                     StringBuilder sub = new StringBuilder(e.date > 0 ? df.format(new Date(e.date)) : "");
                     if (e.dur > 0) sub.append(" · ").append(e.dur / 60).append(" min");
-                    if (Lib.local(e).exists()) sub.append(" · geladen");
+                    if (Lib.local(e).exists()) sub.append(" · ").append(getString(R.string.downloaded));
                     String st = state(e.key(), 1);
                     if (st != null) sub.append(" · ").append(st);
                     r.add(new Punkt.Item(e.title, sub.toString(), e));
@@ -202,13 +203,13 @@ public class MainActivity extends Activity {
     }
 
     String state(String key, int files) {
-        if (pos.getBoolean("done_" + key, false) && !pos.contains(key)) return "gehört";
+        if (pos.getBoolean("done_" + key, false) && !pos.contains(key)) return getString(R.string.listened);
         String p = pos.getString(key, null);
         if (p == null) return null;
         String[] a = p.split(":");
         try {
             long ms = Long.parseLong(a[1]);
-            return files > 1 ? "Teil " + (Integer.parseInt(a[0]) + 1) + "/" + files + " · " + Lib.time(ms) : "bei " + Lib.time(ms);
+            return files > 1 ? getString(R.string.part_of, Integer.parseInt(a[0]) + 1, files) + " · " + Lib.time(ms) : getString(R.string.at_time, Lib.time(ms));
         } catch (Exception e) { return null; }
     }
 
@@ -221,7 +222,7 @@ public class MainActivity extends Activity {
         player.setVisibility(pl ? View.VISIBLE : View.GONE);
         if (!pl) {
             liste.set(rows(), sel[s]);
-            liste.hint = s == FEEDS || s == EPS ? (busy ? "Lädt …" : "* neu laden" + (s == EPS ? " · # Folge laden" : "")) : ""; // Tastenhinweis
+            liste.hint = s == FEEDS || s == EPS ? (busy ? getString(R.string.loading) : getString(s == EPS ? R.string.hint_reload_episode : R.string.hint_reload)) : ""; // Tastenhinweis
         }
         player.invalidate();
     }
@@ -240,7 +241,7 @@ public class MainActivity extends Activity {
         h.removeCallbacks(nochmal);
         if (s == null) { // Dienst startet noch (oder wurde von Android beendet): binden, begrenzt warten
             verbinden();
-            if (++versuche > 10) { versuche = 0; say("Wiedergabe nicht bereit"); return; }
+            if (++versuche > 10) { versuche = 0; say(getString(R.string.playback_not_ready)); return; }
             h.postDelayed(nochmal, 300);
             return;
         }
@@ -250,7 +251,7 @@ public class MainActivity extends Activity {
         if (screen == HOME) {
             if ("weiter".equals(it.tag)) {
                 if (s.track == null) {
-                    if (!geladen) { say("Bibliothek lädt noch – gleich nochmal"); return; }
+                    if (!geladen) { say(getString(R.string.library_loading)); return; }
                     String key = pos.getString("_last", "");
                     for (Lib.Track t : books) if (t.key.equals(key)) s.open(t);
                     for (Lib.Track t : radio) if (t.key.equals(key)) s.open(t);
@@ -268,7 +269,7 @@ public class MainActivity extends Activity {
     }
 
     void refresh() {
-        work("Lade Podcasts …", () -> {
+        work(getString(R.string.loading_podcasts), () -> {
             String r = Lib.refresh(this);
             List<Lib.Feed> f = Lib.load(this);
             runOnUiThread(() -> {
@@ -308,9 +309,9 @@ public class MainActivity extends Activity {
                 if (screen == EPS && liste.current() != null && liste.current().tag instanceof Lib.Ep) {
                     final Lib.Ep e = (Lib.Ep) liste.current().tag;
                     pos.edit().putBoolean("manuell_" + e.key(), true).apply(); // von Hand geladen: der naechtliche Abgleich behaelt sie
-                    work("Lade Folge …", () -> {
+                    work(getString(R.string.loading_episode), () -> {
                         String r;
-                        try { Lib.download(e); r = "Folge geladen"; } catch (Exception x) { r = "Laden fehlgeschlagen"; }
+                        try { Lib.download(e); r = getString(R.string.episode_loaded); } catch (Exception x) { r = getString(R.string.loading_failed); }
                         final String m = r;
                         runOnUiThread(() -> { go(EPS); say(m); });
                     });
@@ -339,10 +340,11 @@ public class MainActivity extends Activity {
         @Override protected void onDraw(Canvas c) {
             c.drawColor(Punkt.BG);
             PlayerService s = PlayerService.S;
-            if (s == null || s.track == null) { text(c, "Nichts ausgewählt", Punkt.ROW_X, 120 * k, Punkt.ROW_T, Punkt.DIM); return; }
+            if (s == null || s.track == null) { text(c, getString(R.string.nothing_selected), Punkt.ROW_X, 120 * k, Punkt.ROW_T, Punkt.DIM); return; }
             Lib.Track t = s.track;
             float w = getWidth();
-            String sub = t.uris.length > 1 ? (t.key.startsWith("m:") ? "" : "Teil ") + (s.idx + 1) + "/" + t.uris.length + " · " + t.names[s.idx] : (t.sub == null ? "" : t.sub);
+            String nr = (s.idx + 1) + "/" + t.uris.length;
+            String sub = t.uris.length > 1 ? (t.key.startsWith("m:") ? nr : getString(R.string.part_n, nr)) + " · " + t.names[s.idx] : (t.sub == null ? "" : t.sub);
             text(c, sub, Punkt.ROW_X, 30 * k, 20, Punkt.DIM);
             // Titel auf bis zu zwei Zeilen
             p.setTextSize(Punkt.ROW_T * k);
@@ -356,7 +358,7 @@ public class MainActivity extends Activity {
             } else text(c, title, Punkt.ROW_X, 58 * k, Punkt.ROW_T, Punkt.FG);
 
             long cur = s.position(), dur = s.duration();
-            String state = !s.error.isEmpty() ? s.error : s.busy() ? "Lädt …" : null;
+            String state = !s.error.isEmpty() ? s.error : s.busy() ? getString(R.string.loading) : null;
             if (state == null && Lib.live(t)) text(c, "Live", Punkt.FOCUS_X, 146 * k, Punkt.FOCUS_T, Punkt.FG);
             else if (state == null) text(c, Lib.time(cur), Punkt.FOCUS_X, 146 * k, Punkt.FOCUS_T, Punkt.FG);
             else text(c, state, Punkt.FOCUS_X, 146 * k, Punkt.ROW_T, Punkt.FG);
@@ -369,9 +371,9 @@ public class MainActivity extends Activity {
             p.setColor(Punkt.FAINT); c.drawRect(bx, by, bx + bw, by + 1, p);
             if (dur > 0) { p.setColor(Punkt.FG); c.drawRect(bx, by - 1, bx + bw * cur / dur, by + 2, p); }
 
-            StringBuilder info = new StringBuilder(s.playing() ? "Läuft" : "Pause");
-            if (s.speed != 1f) info.append(String.format(Locale.GERMANY, " · %.1f×", s.speed));
-            if (s.sleepAt > 0) info.append(" · Schlaf ").append(Math.max(1, (s.sleepAt - System.currentTimeMillis() + 59999) / 60000)).append(" min");
+            StringBuilder info = new StringBuilder(getString(s.playing() ? R.string.playing : R.string.paused_cap));
+            if (s.speed != 1f) info.append(String.format(Locale.getDefault(), " · %.1f×", s.speed));
+            if (s.sleepAt > 0) info.append(" · ").append(getString(R.string.sleep_min, Math.max(1, (s.sleepAt - System.currentTimeMillis() + 59999) / 60000)));
             text(c, info.toString(), Punkt.ROW_X, 200 * k, Punkt.ROW_T, Punkt.DIM);
         }
     }

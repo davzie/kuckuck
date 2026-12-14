@@ -5,6 +5,9 @@ Was ist das?
 Neue Apps und Einstellungen für das Punkt MP02. Inoffiziell, nicht von Punkt.
 Der Assistent spielt alles Schritt für Schritt auf das Telefon und fragt vor
 jeder wichtigen Änderung nach. Dauer: etwa 45 Minuten.
+Die Apps folgen der Sprache des Telefons (Deutsch oder Englisch); der Assistent
+spricht Deutsch, wenn der Mac auf Deutsch steht, sonst Englisch.
+English: see README.txt
 
 So geht es (Mac)
 1. Diesen Ordner vollständig entpacken und beisammen lassen.
@@ -30,6 +33,7 @@ Alles rückgängig machen
 Linux (oder falls das Programm gar nicht startet)
 „MP02 einrichten.command“ bzw. installer.sh im Terminal starten.
 Rückgängig: deinstallieren.sh
+Sprache der Meldungen erzwingen: MP02_SPRACHE=de oder MP02_SPRACHE=en
 
 Mehr
 ANLEITUNG.md        – Bedienung des Telefons

@@ -72,7 +72,13 @@ final class Pass {
             try { expires = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.ROOT).parse(exp.substring(0, 19)).getTime(); } catch (Exception ignored) { }
         }
         sub = sb.toString();
-        if (expires > 0) sub = (sub.isEmpty() ? "" : sub + " · ") + "bis " + new SimpleDateFormat("d.M.yyyy", Locale.GERMANY).format(new Date(expires));
+    }
+
+    /** Zweite Zeile: Felder des Tickets, dazu „bis 1.2.2027“ (Text und Datumsform aus den Ressourcen). */
+    String sub(android.content.Context c) {
+        if (expires <= 0) return sub;
+        String bis = c.getString(R.string.valid_until, new SimpleDateFormat(c.getString(R.string.date_pattern), Locale.getDefault()).format(new Date(expires)));
+        return sub.isEmpty() ? bis : sub + " · " + bis;
     }
 
     boolean expired() { return expires > 0 && expires < System.currentTimeMillis(); }

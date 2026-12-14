@@ -28,16 +28,8 @@ import org.json.JSONObject;
  * Abgerufen wird nur beim Oeffnen und hoechstens alle 30 Minuten; im Hintergrund laeuft nichts.
  */
 public class MainActivity extends Activity {
-    static final String[] WMO = new String[100];
-    static {
-        WMO[0] = "klar"; WMO[1] = "überwiegend klar"; WMO[2] = "teils bewölkt"; WMO[3] = "bedeckt";
-        WMO[45] = "Nebel"; WMO[48] = "Reifnebel";
-        WMO[51] = "leichter Niesel"; WMO[53] = "Niesel"; WMO[55] = "starker Niesel"; WMO[56] = "gefrierender Niesel"; WMO[57] = "gefrierender Niesel";
-        WMO[61] = "leichter Regen"; WMO[63] = "Regen"; WMO[65] = "starker Regen"; WMO[66] = "gefrierender Regen"; WMO[67] = "gefrierender Regen";
-        WMO[71] = "leichter Schnee"; WMO[73] = "Schnee"; WMO[75] = "starker Schnee"; WMO[77] = "Schneegriesel";
-        WMO[80] = "Schauer"; WMO[81] = "Schauer"; WMO[82] = "heftige Schauer"; WMO[85] = "Schneeschauer"; WMO[86] = "Schneeschauer";
-        WMO[95] = "Gewitter"; WMO[96] = "Gewitter mit Hagel"; WMO[99] = "Gewitter mit Hagel";
-    }
+    /** Wettercodes (WMO 0–99) als Text: res/values/strings.xml und values-de, Liste wmo; in onCreate geladen. */
+    static String[] WMO = new String[100];
 
     SharedPreferences prefs;
     Punkt.Liste liste;
@@ -55,6 +47,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        WMO = getResources().getStringArray(R.array.wmo);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         Punkt.fenster(this);
         prefs = getSharedPreferences("wetter", MODE_PRIVATE);
@@ -129,7 +122,7 @@ public class MainActivity extends Activity {
         if (best != null) { located(best); return; }
         // Einmalige Ortung: WLAN und Funkzellen, dazu GPS, falls vorhanden und eingeschaltet
         if (ortungAus != null) return; // laeuft schon
-        meldung("Suche Standort …");
+        meldung(getString(R.string.locating));
         ortungAus = de.schlenstedt.mp02.ui.Ortung.finden(this, (l, err) -> {
             ortungAus = null;
             if (isDestroyed()) return;
@@ -174,7 +167,7 @@ public class MainActivity extends Activity {
         if (busy) { nochmal = true; return; }
         busy = true;
         nochmal = false;
-        meldung("Lädt …");
+        meldung(getString(R.string.loading));
         final String[] p = orte.get(ort);
         final String o = p[0];
         new Thread(() -> {
@@ -186,8 +179,8 @@ public class MainActivity extends Activity {
                     + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"
                     + "&forecast_days=7&forecast_hours=25&timezone=Europe%2FBerlin");
                 prefs.edit().putString("daten" + o, js).putLong("zeit" + o, System.currentTimeMillis()).apply();
-                teilen(o, js);
-            } catch (Exception e) { msg = "Keine Verbindung – alte Daten"; }
+                teilen(name(p), js);
+            } catch (Exception e) { msg = getString(R.string.no_connection_old_data); }
             final String m = msg;
             runOnUiThread(() -> {
                 busy = false;
@@ -225,7 +218,10 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) { } // ohne Speicher-Berechtigung: einfach nicht teilen
     }
 
-    static String wx(int code) { return code >= 0 && code < WMO.length && WMO[code] != null ? WMO[code] : "–"; }
+    static String wx(int code) { return code >= 0 && code < WMO.length && WMO[code] != null && !WMO[code].isEmpty() ? WMO[code] : "–"; }
+
+    /** Anzeigename eines Ortes: der feste Schluessel HIER wird uebersetzt. */
+    String name(String[] o) { return HIER.equals(o[0]) ? getString(R.string.here) : o[0]; }
     static String deg(double t) { return Math.round(t) + "°"; }
 
     /** Meldung (immer sichtbar) fuer Uebersicht und Liste; Tastenhinweise stehen in liste.hint. */
@@ -235,8 +231,8 @@ public class MainActivity extends Activity {
     String stand() {
         long t = prefs.getLong("zeit" + key(), 0);
         if (t == 0) return "";
-        String s = "Stand " + new SimpleDateFormat("HH:mm", Locale.GERMANY).format(new Date(t));
-        return System.currentTimeMillis() - t > 180 * 60000L ? "veraltet, " + s : s;
+        String s = getString(R.string.as_of, new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(t)));
+        return System.currentTimeMillis() - t > 180 * 60000L ? getString(R.string.outdated, s) : s;
     }
 
     void show() {
@@ -263,16 +259,16 @@ public class MainActivity extends Activity {
             tMax = d.getJSONArray("temperature_2m_max").getDouble(0);
             auf = d.getJSONArray("sunrise").getString(0).substring(11);
             unter = d.getJSONArray("sunset").getString(0).substring(11);
-            SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT), out = new SimpleDateFormat("EEEE", Locale.GERMANY);
+            SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT), out = new SimpleDateFormat("EEEE", Locale.getDefault());
             for (int i = 0; i < dt.length(); i++) {
-                String name = i == 0 ? "Heute" : i == 1 ? "Morgen" : out.format(in.parse(dt.getString(i)));
-                String sub = wx(d.getJSONArray("weather_code").getInt(i)) + " · Regen " + d.getJSONArray("precipitation_probability_max").optInt(i) + " %";
-                if (i == 0) sub = "Wind " + Math.round(wind) + " km/h · ↑" + d.getJSONArray("sunrise").getString(0).substring(11) + " ↓" + d.getJSONArray("sunset").getString(0).substring(11);
+                String name = i == 0 ? getString(R.string.today) : i == 1 ? getString(R.string.tomorrow) : out.format(in.parse(dt.getString(i)));
+                String sub = wx(d.getJSONArray("weather_code").getInt(i)) + " · " + getString(R.string.rain_percent, d.getJSONArray("precipitation_probability_max").optInt(i));
+                if (i == 0) sub = getString(R.string.wind_kmh, Math.round(wind)) + " · ↑" + d.getJSONArray("sunrise").getString(0).substring(11) + " ↓" + d.getJSONArray("sunset").getString(0).substring(11);
                 it.add(new Punkt.Item(name + " " + deg(d.getJSONArray("temperature_2m_min").getDouble(i)) + "/" + deg(d.getJSONArray("temperature_2m_max").getDouble(i)), sub, null));
             }
-            liste.hint = "runter: 7 Tage · * neu laden" + (orte.size() > 1 ? " · 1/3 Ort" : "") + " · 0 hier"; // Tastenhinweis
+            liste.hint = getString(orte.size() > 1 ? R.string.hint_days_places : R.string.hint_days); // Tastenhinweis
         } catch (Exception e) {
-            it.add(new Punkt.Item(orte.get(ort)[0], "noch keine Daten · * laden", null));
+            it.add(new Punkt.Item(name(orte.get(ort)), getString(R.string.no_data_yet_load), null));
         }
         liste.set(it, liste.selected());
         liste.invalidate();
@@ -297,11 +293,11 @@ public class MainActivity extends Activity {
             // Kopf: Ort und Tag
             p.setTextSize(16 * k); p.setColor(Punkt.DIM);
             String st = stand(); // Alter der Daten steht immer im Kopf
-            String kopf = orte.get(ort)[0] + " · " + new SimpleDateFormat("EEE d. MMM", Locale.GERMANY).format(new Date()) + (st.isEmpty() ? "" : " · " + st);
+            String kopf = name(orte.get(ort)) + " · " + new SimpleDateFormat(getString(R.string.head_date_pattern), Locale.getDefault()).format(new Date()) + (st.isEmpty() ? "" : " · " + st);
             c.drawText(Punkt.fit(p, kopf, w - 10), Punkt.FOCUS_X + 2, 20 * k, p);
             if (Double.isNaN(jetzt)) {
                 p.setTextSize(Punkt.ROW_T * k);
-                c.drawText(busy ? "Lädt …" : "Noch keine Daten · * laden", Punkt.FOCUS_X + 2, h / 2, p);
+                c.drawText(getString(busy ? R.string.loading : R.string.no_data_yet_load_cap), Punkt.FOCUS_X + 2, h / 2, p);
                 fuss(c, w, h);
                 return;
             }
@@ -315,7 +311,7 @@ public class MainActivity extends Activity {
             p.setColor(Punkt.DIM);
             c.drawText(Punkt.fit(p, deg(tMin) + " / " + deg(tMax), w - rx - 4), rx, 68 * k, p);
             // Gefuehlt nur, wenn es merklich abweicht – sonst ist es nur Rauschen
-            if (Math.abs(gefuehlt - jetzt) >= 3) c.drawText(Punkt.fit(p, "gefühlt " + deg(gefuehlt), w - rx - 4), rx, 88 * k, p);
+            if (Math.abs(gefuehlt - jetzt) >= 3) c.drawText(Punkt.fit(p, getString(R.string.feels_like, deg(gefuehlt)), w - rx - 4), rx, 88 * k, p);
             kurve(c, w, 104 * k, h - 26 * k);
             fuss(c, w, h);
         }
@@ -361,7 +357,7 @@ public class MainActivity extends Activity {
             // Stunden: alle 6 h, "jetzt" am Anfang
             p.setColor(Punkt.DIM); p.setTextSize(12 * k);
             for (int i = 0; i < n; i += 6) {
-                String s = i == 0 ? "jetzt" : stH[i];
+                String s = i == 0 ? getString(R.string.now) : stH[i];
                 c.drawText(s, Math.max(Punkt.FOCUS_X, x0 + i * dx - p.measureText(s) / 2), bottom, p);
             }
             p.setStrokeWidth(0);
@@ -379,7 +375,7 @@ public class MainActivity extends Activity {
 
     /** Ort per Name suchen (Open-Meteo-Ortssuche), laeuft im Hintergrund. */
     static String[] findOrt(String name) throws Exception {
-        JSONObject r = new JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=de&name=" + URLEncoder.encode(name, "UTF-8")));
+        JSONObject r = new JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=" + Locale.getDefault().getLanguage() + "&name=" + URLEncoder.encode(name, "UTF-8")));
         JSONArray a = r.optJSONArray("results");
         if (a == null || a.length() == 0) return null;
         JSONObject g = a.getJSONObject(0);

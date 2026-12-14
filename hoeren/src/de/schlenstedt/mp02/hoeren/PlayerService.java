@@ -79,6 +79,7 @@ public class PlayerService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
+        Lib.einzelneTitel = getString(R.string.single_tracks);
         S = this;
         pos = getSharedPreferences("pos", MODE_PRIVATE);
         speed = pos.getFloat("_speed", 1f);
@@ -160,14 +161,14 @@ public class PlayerService extends Service {
             update();
         });
         mp.setOnCompletionListener(m -> next());
-        mp.setOnErrorListener((m, what, extra) -> { error = "Wiedergabefehler (" + what + ")"; prepared = false; wantPlay = false; ende(); return true; });
+        mp.setOnErrorListener((m, what, extra) -> { error = getString(R.string.playback_error, what); prepared = false; wantPlay = false; ende(); return true; });
         try {
             String u = track.uris[idx];
             mp.setDataSource(u);
             if (u.startsWith("http") && autoplay) wifi.acquire(); // nur wenn gleich gespielt wird
             mp.prepareAsync();
         } catch (Exception e) {
-            error = "Datei nicht lesbar";
+            error = getString(R.string.file_unreadable);
         }
         update();
     }
@@ -175,7 +176,7 @@ public class PlayerService extends Service {
     static final long VOM_ENDE = -1; // Startstelle: kurz vor Dateiende
 
     private void next() {
-        if (Lib.live(track)) { error = "Sender unterbrochen"; wantPlay = false; ende(); return; }
+        if (Lib.live(track)) { error = getString(R.string.station_interrupted); wantPlay = false; ende(); return; }
         if (idx + 1 < track.uris.length) { load(idx + 1, 0, true); return; }
         pos.edit().remove(track.key).putBoolean("done_" + track.key, true).apply();
         wantPlay = false;
@@ -330,7 +331,7 @@ public class PlayerService extends Service {
     private Notification note() {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm.getNotificationChannel("hoeren") == null) {
-            NotificationChannel ch = new NotificationChannel("hoeren", "Wiedergabe", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel ch = new NotificationChannel("hoeren", getString(R.string.channel_playback), NotificationManager.IMPORTANCE_LOW);
             ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
         }
@@ -338,7 +339,7 @@ public class PlayerService extends Service {
         return new Notification.Builder(this, "hoeren")
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle(track == null ? "" : track.title)
-            .setContentText(playing() ? String.format(Locale.GERMANY, "läuft · %.1f×", speed) : "pausiert")
+            .setContentText(playing() ? getString(R.string.playing_speed, String.format(Locale.getDefault(), "%.1f", speed)) : getString(R.string.paused))
             .setContentIntent(pi)
             .setOngoing(playing())
             .build();

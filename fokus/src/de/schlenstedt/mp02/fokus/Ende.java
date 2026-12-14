@@ -62,7 +62,7 @@ public class Ende extends BroadcastReceiver {
         int kind = s.getInt("kind", 0), phase = s.getInt("phase", 0);
         if (kind == 2) { // Atmen: Sicherungsende – nur Vibration aus, kein Ton, danach gilt es als beendet
             Atem.stop(c);
-            s.edit().putInt("kind", 0).putBoolean("on", false).putLong("left", 0).putString("label", "Fertig").apply();
+            s.edit().putInt("kind", 0).putBoolean("on", false).putLong("left", 0).putString("label", c.getString(R.string.finished)).apply();
             c.sendBroadcast(new Intent("de.schlenstedt.mp02.fokus.TICK").setPackage(c.getPackageName()));
             return;
         }
@@ -72,9 +72,9 @@ public class Ende extends BroadcastReceiver {
             int next = phase + 1;
             boolean work = next % 2 == 0;
             long ms = work ? 25 * 60000L : (next % 8 == 7 ? 15 * 60000L : 5 * 60000L);
-            start(c, 1, next, ms, work ? "Arbeit " + (next / 2 + 1) : "Pause");
+            start(c, 1, next, ms, work ? c.getString(R.string.work_n, next / 2 + 1) : c.getString(R.string.pause));
         } else {
-            s.edit().putBoolean("on", false).putLong("left", 0).putString("label", "Fertig").apply();
+            s.edit().putBoolean("on", false).putLong("left", 0).putString("label", c.getString(R.string.finished)).apply();
         }
         c.sendBroadcast(new Intent("de.schlenstedt.mp02.fokus.TICK").setPackage(c.getPackageName()));
     }

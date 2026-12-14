@@ -25,6 +25,7 @@ import java.util.Map;
  * Bildschirm am Ohr: macht der Helfer ueber den Bewegungssensor (das MP02 hat keinen Annaeherungssensor).
  */
 public class Anruf extends Activity {
+    // Feste Schluessel der Auswahl; angezeigt wird die Uebersetzung (tafel.namen, in onCreate gefuellt)
     static final String ANNEHMEN = "Annehmen", ABLEHNEN = "Ablehnen", STILL = "Klingeln aus", AUFLEGEN = "Auflegen",
         LAUT_AN = "Lautsprecher anschalten", LAUT_AUS = "Lautsprecher ausschalten", STUMM = "Stumm",
         STUMM_AUS = "Stummschaltung aufheben", HALTEN = "Halten", WEITER = "Fortsetzen", WECHSELN = "Wechseln",
@@ -52,6 +53,10 @@ public class Anruf extends Activity {
         audio = (AudioManager) getSystemService(AUDIO_SERVICE);
         tafel = new Tafel(this);
         tafel.grossOben = false;
+        String[] k = {ANNEHMEN, ABLEHNEN, STILL, AUFLEGEN, LAUT_AN, LAUT_AUS, STUMM, STUMM_AUS, HALTEN, WEITER, WECHSELN, LAUTER, LEISER, HINZU};
+        int[] t = {R.string.answer, R.string.decline, R.string.silence_ringer, R.string.hang_up, R.string.speaker_on_action, R.string.speaker_off_action,
+            R.string.mute, R.string.unmute, R.string.hold, R.string.resume, R.string.swap, R.string.louder, R.string.quieter, R.string.add_call};
+        for (int i = 0; i < k.length; i++) tafel.namen.put(k[i], getString(t[i]));
         setContentView(tafel);
         Dienst.horcher = () -> runOnUiThread(neu);
     }
@@ -95,7 +100,7 @@ public class Anruf extends Activity {
 
     String wer(Call c) {
         String n = nummer(c);
-        if (n.isEmpty()) return "Unbekannt";
+        if (n.isEmpty()) return getString(R.string.unknown);
         if (!namen.containsKey(n)) {
             String x = MainActivity.name(this, n);
             if (x == null) x = c.getDetails().getCallerDisplayName();
@@ -104,13 +109,13 @@ public class Anruf extends Activity {
         return namen.get(n);
     }
 
-    static String zustand(int s) {
+    String zustand(int s) {
         switch (s) {
-            case Call.STATE_RINGING: return "Eingehender Anruf";
-            case Call.STATE_DIALING: case Call.STATE_CONNECTING: case Call.STATE_NEW: case Call.STATE_SELECT_PHONE_ACCOUNT: return "Anruf...";
-            case Call.STATE_ACTIVE: return "Im Gespräch";
-            case Call.STATE_HOLDING: return "Gehalten";
-            default: return "Beendet";
+            case Call.STATE_RINGING: return getString(R.string.incoming_call);
+            case Call.STATE_DIALING: case Call.STATE_CONNECTING: case Call.STATE_NEW: case Call.STATE_SELECT_PHONE_ACCOUNT: return getString(R.string.calling);
+            case Call.STATE_ACTIVE: return getString(R.string.in_call);
+            case Call.STATE_HOLDING: return getString(R.string.on_hold);
+            default: return getString(R.string.ended);
         }
     }
 
@@ -121,7 +126,7 @@ public class Anruf extends Activity {
         Call h = haupt();
         List<String> p = new ArrayList<>();
         if (h == null) {
-            tafel.zustand = "Beendet";
+            tafel.zustand = getString(R.string.ended);
             wahl = false; lautSoll = false;
             tafel.rechts = null;
             tafel.meldung = "";
@@ -169,21 +174,21 @@ public class Anruf extends Activity {
 
     void lautstaerke(int richtung) {
         audio.adjustStreamVolume(AudioManager.STREAM_VOICE_CALL, richtung, 0);
-        melde("Lautstärke " + audio.getStreamVolume(AudioManager.STREAM_VOICE_CALL) + " von " + audio.getStreamMaxVolume(AudioManager.STREAM_VOICE_CALL));
+        melde(getString(R.string.volume_of, audio.getStreamVolume(AudioManager.STREAM_VOICE_CALL), audio.getStreamMaxVolume(AudioManager.STREAM_VOICE_CALL)));
     }
 
     void lautsprecher() {
         if (Dienst.ich == null) return;
         boolean an = !Dienst.lautsprecher();
         Dienst.ich.setAudioRoute(an ? CallAudioState.ROUTE_SPEAKER : CallAudioState.ROUTE_WIRED_OR_EARPIECE);
-        melde(an ? "Lautsprecher an" : "Lautsprecher aus");
+        melde(getString(an ? R.string.speaker_on : R.string.speaker_off));
     }
 
     void stumm() {
         if (Dienst.ich == null) return;
         boolean an = !Dienst.stumm();
         Dienst.ich.setMuted(an);
-        melde(an ? "Stumm" : "Mikrofon an");
+        melde(getString(an ? R.string.mute : R.string.mic_on));
     }
 
     void ausfuehren(Call h, String was) {
@@ -192,7 +197,7 @@ public class Anruf extends Activity {
             case ANNEHMEN: h.answer(VideoProfile.STATE_AUDIO_ONLY); break;
             case ABLEHNEN: h.reject(false, null); break;
             case STILL:
-                try { ((TelecomManager) getSystemService(TELECOM_SERVICE)).silenceRinger(); melde("Klingeln aus"); } catch (Exception ignored) { }
+                try { ((TelecomManager) getSystemService(TELECOM_SERVICE)).silenceRinger(); melde(getString(R.string.silence_ringer)); } catch (Exception ignored) { }
                 break;
             case LAUT_AN: case LAUT_AUS: lautsprecher(); break;
             case STUMM: case STUMM_AUS: stumm(); break;
@@ -228,7 +233,7 @@ public class Anruf extends Activity {
             }
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
                 if (klingelt || wahl) { wahl = false; ausfuehren(h, tafel.gewaehlt()); }
-                else { wahl = true; melde("Auswahl: hoch/runter, Punkt"); }
+                else { wahl = true; melde(getString(R.string.choose_updown_dot)); }
                 return true;
             case KeyEvent.KEYCODE_CALL: case KeyEvent.KEYCODE_STAR: lang = false; e.startTracking(); return true;
             case KeyEvent.KEYCODE_BACK: case KeyEvent.KEYCODE_ENDCALL:
@@ -250,7 +255,7 @@ public class Anruf extends Activity {
         if (c == KeyEvent.KEYCODE_CALL) {
             lang = true;
             Call h = haupt();
-            if (h != null && h.getState() == Call.STATE_RINGING) { lautSoll = true; h.answer(VideoProfile.STATE_AUDIO_ONLY); melde("Lautsprecher an"); } // lang beim Klingeln = laut annehmen
+            if (h != null && h.getState() == Call.STATE_RINGING) { lautSoll = true; h.answer(VideoProfile.STATE_AUDIO_ONLY); melde(getString(R.string.speaker_on)); } // lang beim Klingeln = laut annehmen
             else if (h != null) lautsprecher();
             return true;
         }

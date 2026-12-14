@@ -17,7 +17,7 @@ for a in $APPS; do
   mkdir -p "$T/$a"
   javac -source 8 -target 8 -Xlint:all,-options,-deprecation -encoding UTF-8 \
     -bootclasspath "$LAMBDA:$JAR" -cp "$M/tickets/libs/zxing-core.jar" -d "$T/$a" \
-    $(find "$M/$a/src" "$M/common" -name '*.java') 2>&1 | grep -E 'warning|error' >> "$OUT"
+    $(find "$M/$a/src" "$M/$a/build/gen" "$M/common" -name '*.java') 2>&1 | grep -E 'warning|error' >> "$OUT"
   if [ -n "$SB" ]; then "$SB" -textui -effort:max -medium -auxclasspath "$AUX" "$M/$a/build/classes" 2>/dev/null >> "$OUT"; fi
 done
 rm -rf "$T"

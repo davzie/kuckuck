@@ -83,10 +83,10 @@ public class MainActivity extends Activity {
             ok = true;
         } catch (Exception ignored) { }
         // Nur bei vollstaendig gelesener Datei uebernehmen und loeschen – sonst gingen Geheimnisse verloren
-        if (!ok || !e.putInt("n", n).commit()) { liste.status("codes.txt nicht lesbar"); return; }
+        if (!ok || !e.putInt("n", n).commit()) { liste.status(getString(R.string.file_unreadable)); return; }
         // Die Datei enthaelt die Geheimnisse im Klartext: sofort loeschen
-        if (!f.delete()) liste.status("codes.txt bitte von Hand löschen");
-        else if (added > 0) liste.status(added + " übernommen");
+        if (!f.delete()) liste.status(getString(R.string.delete_by_hand));
+        else if (added > 0) liste.status(getString(R.string.imported, added));
     }
 
     void remove(int i) {
@@ -106,10 +106,10 @@ public class MainActivity extends Activity {
         for (int i = 0; i < list.size(); i++) {
             Totp t = list.get(i);
             // Gewaehlte Zeile: Code gross, darunter Dienst und Restzeit; uebrige: nur der Dienst
-            if (i == sel) it.add(new Punkt.Item(t.code(now), t.label() + " · " + t.left(now) + " s", t));
+            if (i == sel) { String code = t.code(now); it.add(new Punkt.Item(code == null ? getString(R.string.error) : code, t.label() + " · " + t.left(now) + " s", t)); }
             else it.add(new Punkt.Item(t.label()));
         }
-        if (it.isEmpty()) it.add(new Punkt.Item("Keine Codes", "Download/codes.txt anlegen", null));
+        if (it.isEmpty()) it.add(new Punkt.Item(getString(R.string.no_codes), getString(R.string.no_codes_sub), null));
         liste.set(it, sel);
     }
 
@@ -120,8 +120,8 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); fill(); return true;
             case KeyEvent.KEYCODE_0:
                 if (list.isEmpty()) return true;
-                if (confirm) { remove(liste.selected()); confirm = false; liste.status("Entfernt"); }
-                else { confirm = true; liste.status("Nochmal 0 zum Entfernen"); }
+                if (confirm) { remove(liste.selected()); confirm = false; liste.status(getString(R.string.removed)); }
+                else { confirm = true; liste.status(getString(R.string.again_0_to_remove)); }
                 fill();
                 return true;
             default: return super.onKeyDown(c, e);

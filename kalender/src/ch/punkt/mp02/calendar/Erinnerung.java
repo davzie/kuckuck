@@ -84,15 +84,15 @@ public class Erinnerung extends BroadcastReceiver {
         if (t != null && s != null) {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm.getNotificationChannel(CH) == null)
-                nm.createNotificationChannel(new NotificationChannel(CH, "Termine", NotificationManager.IMPORTANCE_HIGH));
-            SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.GERMANY);
+                nm.createNotificationChannel(new NotificationChannel(CH, c.getString(R.string.channel_events), NotificationManager.IMPORTANCE_HIGH));
+            SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.getDefault());
             for (int j = 0; j < t.length && j < s.length; j++) {
                 String loc = l != null && j < l.length ? l[j] : null;
                 String uid = u != null && j < u.length && u[j] != null ? u[j] : "";
                 nm.notify((int) (s[j] / 60000) ^ uid.hashCode(), new Notification.Builder(c, CH)
                     .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                     .setContentTitle(hm.format(new Date(s[j])) + " " + t[j])
-                    .setContentText(loc == null || loc.isEmpty() ? "Termin" : loc)
+                    .setContentText(loc == null || loc.isEmpty() ? c.getString(R.string.event) : loc)
                     .setAutoCancel(true)
                     .setContentIntent(PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), 0))
                     .build());

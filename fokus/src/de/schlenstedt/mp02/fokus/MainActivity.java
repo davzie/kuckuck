@@ -77,12 +77,12 @@ public class MainActivity extends Activity {
             i.removeExtra("klangraum"); // nicht noch einmal beim Drehen/Neuaufbau
             int min = i.getIntExtra("minuten", klangMin);
             List<java.io.File> l = Klang.liste();
-            if (l.isEmpty()) { zuKlang(); liste.status("Keine Klänge in /sdcard/Klangraeume"); return; }
+            if (l.isEmpty()) { zuKlang(); liste.status(getString(R.string.no_sounds_in_folder)); return; }
             String letzter = einst.getString("klangLetzter", ""), pfad = l.get(0).getPath();
             for (java.io.File f : l) if (f.getPath().equals(letzter)) pfad = letzter;
             Klang.start(this, pfad, min);
             zuKlang();
-            liste.status(Klang.name(new java.io.File(pfad)) + (min > 0 ? " · aus nach " + min + " Min." : ""));
+            liste.status(Klang.name(new java.io.File(pfad)) + (min > 0 ? " · " + getString(R.string.off_after_min, min) : ""));
         } else if (i.getBooleanExtra("klangraeume", false)) zuKlang();
     }
 
@@ -98,7 +98,7 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) { if (list && klang) fill(liste.selected()); }
 
-    String timerText() { return klangMin == 0 ? "ohne Timer" : "aus nach " + klangMin + " Min."; }
+    String timerText() { return klangMin == 0 ? getString(R.string.no_timer) : getString(R.string.off_after_min, klangMin); }
 
     boolean running() { SharedPreferences s = Ende.st(this); return s.getBoolean("on", false) || s.getLong("left", 0) > 0; }
 
@@ -108,21 +108,21 @@ public class MainActivity extends Activity {
             String l = Klang.laeuft;
             if (l != null) {
                 long rest = Klang.ende > 0 ? Math.max(1, (Klang.ende - System.currentTimeMillis() + 59999) / 60000) : 0;
-                it.add(new Punkt.Item("Stopp", Klang.name(new java.io.File(l)) + (rest > 0 ? " · noch " + rest + " Min." : " · ohne Timer"), "stopp"));
+                it.add(new Punkt.Item(getString(R.string.stop), Klang.name(new java.io.File(l)) + " · " + (rest > 0 ? getString(R.string.min_left, rest) : getString(R.string.no_timer)), "stopp"));
             }
             for (java.io.File f : Klang.liste())
-                it.add(new Punkt.Item(Klang.name(f), (f.getPath().equals(l) ? "läuft · " : "") + timerText() + " · 4/6", f.getPath()));
-            if (it.isEmpty()) it.add(new Punkt.Item("Keine Klänge", "ogg/mp3/m4a nach /sdcard/Klangraeume legen", null));
+                it.add(new Punkt.Item(Klang.name(f), (f.getPath().equals(l) ? getString(R.string.playing_prefix) : "") + timerText() + " · 4/6", f.getPath()));
+            if (it.isEmpty()) it.add(new Punkt.Item(getString(R.string.no_sounds), getString(R.string.no_sounds_sub), null));
             liste.set(it, select);
-            liste.hint = "Punkt spielen · 4/6 Timer · 0 Stopp";
+            liste.hint = getString(R.string.hint_sounds);
             return;
         }
-        it.add(new Punkt.Item("Atmen", rate + " Atemzüge pro Minute · 4/6", null));
-        it.add(new Punkt.Item("Meditation 10"));
-        it.add(new Punkt.Item("Meditation 20"));
-        it.add(new Punkt.Item("Pomodoro", "25 min Arbeit, 5 min Pause", null));
-        it.add(new Punkt.Item("Eigene Zeit", custom + " min · 4/6", null));
-        it.add(new Punkt.Item("Klangräume", Klang.laeuft != null ? "läuft: " + Klang.name(new java.io.File(Klang.laeuft)) : "Regen, Wald, Meer … zum Einschlafen", null));
+        it.add(new Punkt.Item(getString(R.string.breathe), getString(R.string.breaths_per_min, rate), null));
+        it.add(new Punkt.Item(getString(R.string.meditation_n, 10)));
+        it.add(new Punkt.Item(getString(R.string.meditation_n, 20)));
+        it.add(new Punkt.Item(getString(R.string.pomodoro), getString(R.string.pomodoro_sub), null));
+        it.add(new Punkt.Item(getString(R.string.own_time), getString(R.string.own_time_sub, custom), null));
+        it.add(new Punkt.Item(getString(R.string.soundscapes), Klang.laeuft != null ? getString(R.string.playing_name, Klang.name(new java.io.File(Klang.laeuft))) : getString(R.string.soundscapes_sub), null));
         liste.set(it, select);
         liste.hint = "";
     }
@@ -132,7 +132,7 @@ public class MainActivity extends Activity {
         liste.setVisibility(list ? View.VISIBLE : View.GONE);
         view.setVisibility(list ? View.GONE : View.VISIBLE);
         beenden = false;
-        if (list) { fill(liste.selected()); if (running()) liste.status("Läuft noch · Zurück zeigt es"); }
+        if (list) { fill(liste.selected()); if (running()) liste.status(getString(R.string.still_running)); }
         view.invalidate();
     }
 
@@ -153,10 +153,10 @@ public class MainActivity extends Activity {
         stopAll();
         switch (liste.selected()) {
             case ATMEN: Atem.start(this, rate); break;
-            case MED10: Ende.start(this, 0, 0, 10 * 60000L, "Meditation"); Ende.signal(this, 0); break;
-            case MED20: Ende.start(this, 0, 0, 20 * 60000L, "Meditation"); Ende.signal(this, 0); break;
-            case POMO: Ende.start(this, 1, 0, 25 * 60000L, "Arbeit 1"); break;
-            default: Ende.start(this, 0, 0, custom * 60000L, custom + " Minuten"); Ende.signal(this, 0); break;
+            case MED10: Ende.start(this, 0, 0, 10 * 60000L, getString(R.string.meditation)); Ende.signal(this, 0); break;
+            case MED20: Ende.start(this, 0, 0, 20 * 60000L, getString(R.string.meditation)); Ende.signal(this, 0); break;
+            case POMO: Ende.start(this, 1, 0, 25 * 60000L, getString(R.string.work_n, 1)); break;
+            default: Ende.start(this, 0, 0, custom * 60000L, getString(R.string.n_minutes, custom)); Ende.signal(this, 0); break;
         }
         show(false);
     }
@@ -186,10 +186,10 @@ public class MainActivity extends Activity {
                 }
                 case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_5:
                     if (it == null || it.tag == null) return true;
-                    if ("stopp".equals(it.tag) || it.tag.equals(Klang.laeuft)) { Klang.stop(this); liste.status("Wird ausgeblendet"); }
+                    if ("stopp".equals(it.tag) || it.tag.equals(Klang.laeuft)) { Klang.stop(this); liste.status(getString(R.string.fading_out)); }
                     else { Klang.start(this, (String) it.tag, klangMin); liste.status(it.text + " · " + timerText()); liste.postDelayed(() -> fill(liste.selected()), 600); }
                     return true;
-                case KeyEvent.KEYCODE_0: Klang.stop(this); liste.status("Wird ausgeblendet"); return true;
+                case KeyEvent.KEYCODE_0: Klang.stop(this); liste.status(getString(R.string.fading_out)); return true;
                 case KeyEvent.KEYCODE_BACK: klang = false; fill(selHaupt); return true;
                 default: return super.onKeyDown(c, e);
             }
@@ -258,7 +258,7 @@ public class MainActivity extends Activity {
             float w = getWidth() - 2 * Punkt.ROW_X;
             p.setColor(Punkt.FAINT); c.drawRect(Punkt.ROW_X, 146 * k, Punkt.ROW_X + w, 147 * k, p);
             p.setColor(Punkt.FG); c.drawRect(Punkt.ROW_X, 146 * k, Punkt.ROW_X + w * (total - left) / total, 147 * k, p);
-            String state = beenden ? "Nochmal 0 = beenden" : on ? "Läuft" : left > 0 ? "Pause" : "Fertig";
+            String state = getString(beenden ? R.string.again_0_end : on ? R.string.running : left > 0 ? R.string.pause : R.string.finished);
             text(c, state, Punkt.ROW_X, 186 * k, Punkt.ROW_T, Punkt.DIM);
         }
 
@@ -272,8 +272,8 @@ public class MainActivity extends Activity {
             float rad = 10 + f * (getHeight() / 2f - 30 * k);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(Punkt.FG);
             c.drawCircle(cx, cy, rad, p);
-            text(c, t < in ? "Einatmen" : "Ausatmen", Punkt.ROW_X, 28 * k, Punkt.ROW_T, Punkt.DIM);
-            String min = beenden ? "Nochmal 0 = beenden" : (System.currentTimeMillis() - s.getLong("since", 0)) / 60000 + " min";
+            text(c, getString(t < in ? R.string.breathe_in : R.string.breathe_out), Punkt.ROW_X, 28 * k, Punkt.ROW_T, Punkt.DIM);
+            String min = beenden ? getString(R.string.again_0_end) : (System.currentTimeMillis() - s.getLong("since", 0)) / 60000 + " min";
             p.setTextSize(Punkt.ROW_T * k);
             text(c, min, getWidth() - Punkt.ROW_X - p.measureText(min), 28 * k, Punkt.ROW_T, Punkt.DIM);
         }

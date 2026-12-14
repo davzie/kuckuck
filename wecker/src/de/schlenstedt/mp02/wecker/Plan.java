@@ -36,7 +36,6 @@ public class Plan extends BroadcastReceiver {
 
     static final int[] ANSCHWELLEN = {0, 15, 30, 60, 120}, VORWECKEN = {0, 5, 10, 15}, SCHLUMMER = {0, 5, 9, 10, 15}, WIEDERHOLEN = {1, 2, 3, 5, 0};
 
-    static final String[] TAG = {"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"};
 
     @Override public void onReceive(Context c, Intent i) {
         if (i != null && Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) {
@@ -142,28 +141,29 @@ public class Plan extends BroadcastReceiver {
         return Long.MAX_VALUE;
     }
 
-    static String tage(int t) {
-        if (t == 0) return "Einmal";
-        if (t == 0x7f) return "Jeden Tag";
-        if (t == 0x1f) return "Wochentage";
-        if (t == 0x60) return "Wochenende";
+    static String tage(Context c, int t) {
+        if (t == 0) return c.getString(R.string.once);
+        if (t == 0x7f) return c.getString(R.string.every_day);
+        if (t == 0x1f) return c.getString(R.string.weekdays);
+        if (t == 0x60) return c.getString(R.string.weekend);
+        String[] tag = c.getResources().getStringArray(R.array.days_short);
         StringBuilder b = new StringBuilder();
-        for (int i = 0; i < 7; i++) if ((t & (1 << i)) != 0) b.append(b.length() > 0 ? " " : "").append(TAG[i]);
+        for (int i = 0; i < 7; i++) if ((t & (1 << i)) != 0) b.append(b.length() > 0 ? " " : "").append(tag[i]);
         return b.toString();
     }
 
     /** Zeile wie im Original (Alarm.toMpString): „07:30 Wochentage“, einmalige mit „Heute“/„Morgen“. */
-    static String zeile(W w) {
+    static String zeile(Context ctx, W w) {
         String z = String.format(java.util.Locale.ROOT, "%02d:%02d ", w.h, w.m);
-        if (w.tage != 0) return z + tage(w.tage);
+        if (w.tage != 0) return z + tage(ctx, w.tage);
         Calendar c = Calendar.getInstance();
         boolean morgen = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE) >= w.h * 60 + w.m;
-        return z + (morgen ? "Morgen" : "Heute");
+        return z + ctx.getString(morgen ? R.string.tomorrow : R.string.today);
     }
 
-    static String bis(long t) {
+    static String bis(Context c, long t) {
         long min = Math.max(1, (t - System.currentTimeMillis() + 59999) / 60000);
-        return min >= 60 ? "in " + min / 60 + " Std. " + min % 60 + " Min." : "in " + min + " Min.";
+        return min >= 60 ? c.getString(R.string.in_h_min, min / 60, min % 60) : c.getString(R.string.in_min, min);
     }
 
     static PendingIntent klingeln(Context c, int nr, String art, int id, String ton) {

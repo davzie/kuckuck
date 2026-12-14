@@ -68,7 +68,7 @@ public class GutenMorgen extends Activity {
     }
 
     /** Wetter von heute aus wetter.txt („tag.JJJJ-MM-TT=Text|min|max|Regen“, „ort=…“, „jetzt=…“, „zeit=…“). */
-    static String[] wetter() {
+    String[] wetter() {
         String heute = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date());
         String ort = "", tag = null, jetzt = null;
         long zeit = 0;
@@ -85,19 +85,19 @@ public class GutenMorgen extends Activity {
         String[] t = tag.split("\\|");
         if (t.length < 4) return null;
         String zeile1 = t[0] + " · " + t[1] + "/" + t[2];
-        String zeile2 = "Regen " + t[3] + " %" + (ort.isEmpty() ? "" : " · " + ort);
+        String zeile2 = getString(R.string.rain_percent, t[3]) + (ort.isEmpty() ? "" : " · " + ort);
         // „jetzt“ nur, wenn die Daten frisch sind (unter 3 Stunden)
-        if (jetzt != null && System.currentTimeMillis() - zeit < 3 * 3600000L) zeile2 = "jetzt " + jetzt + " · " + zeile2;
+        if (jetzt != null && System.currentTimeMillis() - zeit < 3 * 3600000L) zeile2 = getString(R.string.now_value, jetzt) + " · " + zeile2;
         return new String[]{zeile1, zeile2};
     }
 
     /** Termine von heute aus heute.txt („start\tende\tganztags\tTitel\tOrt“), hoechstens n. */
-    static List<String> termine(int n) {
+    List<String> termine(int n) {
         Calendar k = Calendar.getInstance();
         k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
         long von = k.getTimeInMillis(), bis = von + 86400000L, jetzt = System.currentTimeMillis();
         List<String> l = new ArrayList<>();
-        SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.GERMANY);
+        SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.getDefault());
         for (String z : zeilen(datei("heute.txt"))) {
             if (z.startsWith("#")) continue;
             String[] t = z.split("\t", -1);
@@ -107,7 +107,7 @@ public class GutenMorgen extends Activity {
                 boolean ganz = "1".equals(t[2]);
                 if (s >= bis || e <= von) continue;
                 if (!ganz && e <= jetzt) continue; // schon vorbei
-                l.add((ganz ? "ganztags " : hm.format(new Date(s)) + " ") + t[3]);
+                l.add((ganz ? getString(R.string.all_day) : hm.format(new Date(s))) + " " + t[3]);
                 if (l.size() >= n) break;
             } catch (Exception ignored) { }
         }
@@ -132,12 +132,12 @@ public class GutenMorgen extends Activity {
 
         void lesen() {
             int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-            gruss = h < 11 ? "Guten Morgen" : h < 18 ? "Guten Tag" : "Guten Abend";
-            datum = new SimpleDateFormat("EEEE, d. MMMM", Locale.GERMANY).format(new Date());
+            gruss = getString(h < 11 ? R.string.good_morning : h < 18 ? R.string.good_day : R.string.good_evening);
+            datum = new SimpleDateFormat(getString(R.string.long_date_pattern), Locale.getDefault()).format(new Date());
             wetter = wetter();
             termine = termine(3);
             int a = akku(getContext());
-            akku = a < 0 ? "" : "Akku " + a + " %";
+            akku = a < 0 ? "" : getString(R.string.battery_percent, a);
         }
 
         void zeile(Canvas c, String s, float x, float y, float groesse, int farbe) {
@@ -156,8 +156,8 @@ public class GutenMorgen extends Activity {
             if (wetter != null) {
                 zeile(c, wetter[0], Punkt.ROW_X, y, Punkt.ROW_T, Punkt.FG); y += 22 * k;
                 zeile(c, wetter[1], Punkt.ROW_X, y, 16, Punkt.DIM); y += 28 * k;
-            } else { zeile(c, "Wetter: noch keine Daten", Punkt.ROW_X, y, 16, Punkt.DIM); y += 26 * k; }
-            if (termine.isEmpty()) { zeile(c, "Heute keine Termine", Punkt.ROW_X, y, 18, Punkt.DIM); y += 24 * k; }
+            } else { zeile(c, getString(R.string.weather_no_data), Punkt.ROW_X, y, 16, Punkt.DIM); y += 26 * k; }
+            if (termine.isEmpty()) { zeile(c, getString(R.string.no_events_today), Punkt.ROW_X, y, 18, Punkt.DIM); y += 24 * k; }
             for (String t : termine) {
                 if (y > getHeight() - 26 * k) break;
                 zeile(c, t, Punkt.ROW_X, y, 18, Punkt.FG); y += 22 * k;

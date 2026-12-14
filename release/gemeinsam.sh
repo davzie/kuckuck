@@ -5,14 +5,29 @@
 # Laeuft mit dem bash 3.2 von macOS (keine Felder mit Namen, kein mapfile).
 
 P=de.schlenstedt.mp02
+
+# Sprache der Meldungen: Deutsch, wenn der Rechner auf Deutsch steht (Mac: AppleLocale, sonst $LANG), sonst Englisch.
+# Von aussen festlegbar: MP02_SPRACHE=de oder MP02_SPRACHE=en
+if [ -z "${MP02_SPRACHE:-}" ]; then
+  _loc=""
+  command -v defaults >/dev/null 2>&1 && _loc=$(defaults read -g AppleLocale 2>/dev/null)
+  [ -z "$_loc" ] && _loc="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
+  case "$_loc" in de*|DE*) MP02_SPRACHE=de ;; *) MP02_SPRACHE=en ;; esac
+fi
+# tx "deutsch" "english": gibt den Text in der Sprache des Rechners aus
+tx() { if [ "$MP02_SPRACHE" = de ]; then printf '%s\n' "$1"; else printf '%s\n' "$2"; fi; }
 _hier="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -z "${LISTE:-}" ]; then
   if [ -f "$_hier/apps.txt" ]; then LISTE="$_hier/apps.txt"; else LISTE="$_hier/../apps.txt"; fi
 fi
-[ -f "$LISTE" ] || { echo "apps.txt fehlt ($LISTE)"; exit 1; }
+[ -f "$LISTE" ] || { tx "apps.txt fehlt ($LISTE)" "apps.txt missing ($LISTE)"; exit 1; }
 
 # Punkts Apps, die unsere ersetzen (ausblenden beim Einrichten, einschalten beim Entfernen)
 PUNKT_APPS="com.android.launcher3 com.android.dialer com.android.mms com.android.contacts com.android.deskclock com.android.simnote ch.punkt.mp02.calendar"
+
+# Fruehere eigene Apps, die in einer anderen aufgegangen sind (Abfahrten -> Karten): beim Aufspielen entfernen
+ALTE_APPS="$P.abfahrten"
+alte_entfernen() { local a; for a in $ALTE_APPS; do adb uninstall "$a" </dev/null >/dev/null 2>&1; done; }
 
 # Ordnernamen aller Apps; mit Argument nur die dieses Umfangs (release | privat)
 namen() { awk -v u="${1:-}" '!/^[[:space:]]*#/ && NF>=5 && (u=="" || $5==u) {print $1}' "$LISTE"; }
@@ -50,7 +65,7 @@ einstellungen_setzen() {
   s system vibrate_when_ringing 1            # Lautlos = Vibration, Klingeln vibriert mit
   s global low_power_trigger_level 20        # Stromsparen ab 20 %
   s system accelerometer_rotation 0
-  s secure location_providers_allowed +gps   # GPS an: nur Karte, Abfahrten und Wetter fragen ihn ab, und nur auf Knopfdruck
+  s secure location_providers_allowed +gps   # GPS an: nur Karten und Wetter fragen ihn ab, und nur auf Knopfdruck
   s system screen_off_timeout 30000
   s system status_bar_show_battery_percent 1
   s global animator_duration_scale 0.4       # Menues gleiten schneller
@@ -78,8 +93,8 @@ punkt_ausblenden() {
   for paar in com.android.launcher3:start com.android.dialer:telefon com.android.mms:nachrichten com.android.contacts:kontakte \
               com.android.deskclock:wecker com.android.simnote:notizen ch.punkt.mp02.calendar:kalender; do
     o=${paar%%:*}; e=${paar##*:}
-    case "$da" in *"package:$P.$e"*) adb shell pm disable-user --user 0 "$o" </dev/null >/dev/null 2>&1 && echo "  ausgeblendet: $o" ;;
-      *) echo "  bleibt: $o (unser $e ist nicht installiert)" ;; esac
+    case "$da" in *"package:$P.$e"*) adb shell pm disable-user --user 0 "$o" </dev/null >/dev/null 2>&1 && tx "  ausgeblendet: $o" "  hidden: $o" ;;
+      *) tx "  bleibt: $o (unser $e ist nicht installiert)" "  kept: $o (our $e is not installed)" ;; esac
   done
 }
 

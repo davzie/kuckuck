@@ -168,14 +168,15 @@ public class Alarm extends Activity {
 
     /** Zweite Wahl: beim Timer „Noch einmal“ (gleiche Dauer neu starten), beim Wecker „Stopp“. */
     String[] wahl() {
-        if ("timer".equals(art)) return new String[]{"Stopp", "Noch einmal"};
-        return darfSchlummern ? new String[]{"Schlummern", "Stopp"} : new String[]{"Stopp"};
+        String stopp = getString(R.string.stop), schlummern = getString(R.string.snooze);
+        if ("timer".equals(art)) return new String[]{stopp, getString(R.string.once_more)};
+        return darfSchlummern ? new String[]{schlummern, stopp} : new String[]{stopp};
     }
 
     void nimm() {
         String w = wahl()[gewaehlt];
-        if (w.equals("Schlummern")) schlummern();
-        else if (w.equals("Noch einmal")) {
+        if (w.equals(getString(R.string.snooze))) schlummern();
+        else if (w.equals(getString(R.string.once_more))) {
             erledigt = true;
             still();
             long d = Plan.sp(this).getLong("timerDauer", 0);
@@ -204,9 +205,9 @@ public class Alarm extends Activity {
         @Override protected void onDraw(Canvas c) {
             c.drawColor(Punkt.BG);
             p.setColor(Punkt.FG); p.setTextSize(Punkt.ROW_T * k);
-            c.drawText("timer".equals(art) ? "Timer abgelaufen" : "aufwachen".equals(art) ? "Aufwachen" : "Wecker", Punkt.FOCUS_X, 30 * k, p);
+            c.drawText(getString("timer".equals(art) ? R.string.timer_done : "aufwachen".equals(art) ? R.string.wake_up : R.string.alarm), Punkt.FOCUS_X, 30 * k, p);
             p.setColor(Punkt.DIM);
-            c.drawText(new SimpleDateFormat("HH:mm", Locale.GERMANY).format(new Date()), Punkt.ROW_X, 62 * k, p);
+            c.drawText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()), Punkt.ROW_X, 62 * k, p);
             String[] w = wahl();
             float y = 84 * k;
             for (int i = 0; i < w.length; i++) {
@@ -218,7 +219,7 @@ public class Alarm extends Activity {
                 y += zh;
             }
             p.setColor(Punkt.DIM); p.setTextSize(15 * k);
-            c.drawText(Punkt.fit(p, "0 oder Zurück: aus", getWidth() - 10), 5, getHeight() - 5 * k, p);
+            c.drawText(Punkt.fit(p, getString(R.string.hint_0_back_off), getWidth() - 10), 5, getHeight() - 5 * k, p);
         }
     }
 }

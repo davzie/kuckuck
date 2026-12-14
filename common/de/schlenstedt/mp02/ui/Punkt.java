@@ -37,6 +37,22 @@ public final class Punkt {
 
     private Punkt() { }
 
+    /**
+     * Uebersetzter Text fuer die gemeinsamen Klassen (common hat keine eigenen Ressourcen): jede App fuehrt dieselben
+     * Schluessel common_* in res/values/strings.xml und res/values-de/strings.xml. Gesucht wird im Ressourcenpaket der App (ueber die id von app_name,
+     * damit es auch mit umbenanntem Paketnamen, z. B. Kalender test, stimmt); fehlt der Schluessel, gilt fallback.
+     */
+    public static String text(Context c, String name, String fallback, Object... args) {
+        try {
+            android.content.res.Resources r = c.getResources();
+            int label = c.getApplicationInfo().labelRes;
+            String pkg = label != 0 ? r.getResourcePackageName(label) : c.getPackageName();
+            int id = r.getIdentifier(name, "string", pkg);
+            if (id != 0) return args.length == 0 ? r.getString(id) : r.getString(id, args);
+        } catch (Exception ignored) { }
+        return args.length == 0 ? fallback : String.format(java.util.Locale.getDefault(), fallback, args);
+    }
+
     /** Schriftgroessen-Faktor aus den Systemeinstellungen, gekappt damit das Layout haelt. */
     public static float scale(Context c) {
         return Math.max(0.85f, Math.min(1.25f, c.getResources().getConfiguration().fontScale));

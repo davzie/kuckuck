@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
     static final String[] RECHTE = {Manifest.permission.CALL_PHONE, Manifest.permission.READ_CALL_LOG,
         Manifest.permission.WRITE_CALL_LOG, Manifest.permission.READ_CONTACTS, Manifest.permission.READ_PHONE_STATE,
         Manifest.permission.ANSWER_PHONE_CALLS};
+    // Feste Schluessel (Tags) der Menuezeilen; angezeigt wird text(…) aus den Ressourcen
     static final String ALLE_LOESCHEN = "Alle löschen", VERPASSTE = "Verpasste Anrufe", ALLE = "Alle Anrufe",
         STANDARD = "Als Telefon-App festlegen", ANRUFEN = "Anrufen", SMS = "Nachricht senden", SPEICHERN = "Nummer speichern",
         ANZEIGEN = "Kontakt anzeigen", LOESCHEN = "Löschen", NEIN = "Nicht löschen", NEU = "Neuer Kontakt",
@@ -97,19 +98,19 @@ public class MainActivity extends Activity {
         if (n == null || n.trim().isEmpty()) return;
         try {
             ((TelecomManager) c.getSystemService(Context.TELECOM_SERVICE)).placeCall(Uri.fromParts("tel", n.trim(), null), new Bundle());
-        } catch (Exception e) { Toast.makeText(c, "Anrufen nicht erlaubt", Toast.LENGTH_SHORT).show(); }
+        } catch (Exception e) { Toast.makeText(c, c.getString(R.string.calling_not_allowed), Toast.LENGTH_SHORT).show(); }
     }
 
     static void sms(Context c, String n) {
         if (!Apps.starte(c, new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", n == null ? "" : n, null)), Apps.NACHRICHTEN))
-            Toast.makeText(c, "Keine Nachrichten-App", Toast.LENGTH_SHORT).show();
+            Toast.makeText(c, c.getString(R.string.no_messages_app), Toast.LENGTH_SHORT).show();
     }
 
     static void sichern(Context c, String n, boolean neu) {
         Intent i = neu ? new Intent(Intent.ACTION_INSERT, ContactsContract.Contacts.CONTENT_URI)
             : new Intent(Intent.ACTION_INSERT_OR_EDIT).setType(ContactsContract.Contacts.CONTENT_ITEM_TYPE);
         if (!Apps.starte(c, i.putExtra(ContactsContract.Intents.Insert.PHONE, n), Apps.KONTAKTE))
-            Toast.makeText(c, "Keine Kontakte-App", Toast.LENGTH_SHORT).show();
+            Toast.makeText(c, c.getString(R.string.no_contacts_app), Toast.LENGTH_SHORT).show();
     }
 
     /** Kontakt zur Nummer: {Name, Lookup-Uri} oder null. PhoneLookup vergleicht Nummern tolerant (+49 170… = 0170…). */
@@ -126,26 +127,45 @@ public class MainActivity extends Activity {
 
     static String name(Context c, String n) { String[] k = kontakt(c, n); return k == null ? null : k[0]; }
 
-    static String art(int t) {
+    String art(int t) {
         switch (t) {
-            case CallLog.Calls.INCOMING_TYPE: return "eingehend";
-            case CallLog.Calls.OUTGOING_TYPE: return "ausgehend";
-            case CallLog.Calls.MISSED_TYPE: return "verpasst";
-            case CallLog.Calls.VOICEMAIL_TYPE: return "Mailbox";
-            case CallLog.Calls.REJECTED_TYPE: return "abgelehnt";
-            case CallLog.Calls.BLOCKED_TYPE: return "blockiert";
-            default: return "Anruf";
+            case CallLog.Calls.INCOMING_TYPE: return getString(R.string.type_incoming);
+            case CallLog.Calls.OUTGOING_TYPE: return getString(R.string.type_outgoing);
+            case CallLog.Calls.MISSED_TYPE: return getString(R.string.type_missed);
+            case CallLog.Calls.VOICEMAIL_TYPE: return getString(R.string.type_voicemail);
+            case CallLog.Calls.REJECTED_TYPE: return getString(R.string.type_rejected);
+            case CallLog.Calls.BLOCKED_TYPE: return getString(R.string.type_blocked);
+            default: return getString(R.string.type_call);
         }
     }
 
-    static String wann(long t) {
+    /** Anzeigetext zu einem festen Schluessel (Tag) der Menuezeilen. */
+    String text(String tag) {
+        switch (tag) {
+            case ALLE_LOESCHEN: return getString(R.string.delete_all);
+            case VERPASSTE: return getString(R.string.missed_calls);
+            case ALLE: return getString(R.string.all_calls);
+            case STANDARD: return getString(R.string.standard);
+            case ANRUFEN: return getString(R.string.call);
+            case SMS: return getString(R.string.send_message);
+            case SPEICHERN: return getString(R.string.save_number);
+            case ANZEIGEN: return getString(R.string.show_contact);
+            case LOESCHEN: return getString(R.string.delete);
+            case NEIN: return getString(R.string.dont_delete);
+            case NEU: return getString(R.string.new_contact);
+            case VORHANDEN: return getString(R.string.add_to_contact);
+            default: return tag;
+        }
+    }
+
+    String wann(long t) {
         Calendar a = Calendar.getInstance(), b = Calendar.getInstance();
         b.setTimeInMillis(t);
-        String zeit = new SimpleDateFormat("HH:mm", Locale.GERMAN).format(new Date(t));
-        if (a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)) return "Heute " + zeit;
+        String zeit = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(t));
+        if (a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)) return getString(R.string.today_at, zeit);
         a.add(Calendar.DAY_OF_YEAR, -1);
-        if (a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)) return "Gestern " + zeit;
-        return new SimpleDateFormat("d.M. HH:mm", Locale.GERMAN).format(new Date(t));
+        if (a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)) return getString(R.string.yesterday_at, zeit);
+        return new SimpleDateFormat(getString(R.string.date_time_pattern), Locale.getDefault()).format(new Date(t));
     }
 
     static String dauer(long s) { return s >= 3600 ? String.format(Locale.GERMAN, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String.format(Locale.GERMAN, "%d:%02d", s / 60, s % 60); }
@@ -205,34 +225,34 @@ public class MainActivity extends Activity {
         List<Punkt.Item> it = new ArrayList<>();
         int sel = 0;
         if (m == LISTE) {
-            if (!Standard.istStandard(this)) it.add(new Punkt.Item(STANDARD, "nur einmal nötig", STANDARD));
-            it.add(new Punkt.Item(ALLE_LOESCHEN, null, ALLE_LOESCHEN));
-            it.add(new Punkt.Item(nurVerpasst ? ALLE : VERPASSTE, null, VERPASSTE));
+            if (!Standard.istStandard(this)) it.add(new Punkt.Item(text(STANDARD), getString(R.string.only_once), STANDARD));
+            it.add(new Punkt.Item(text(ALLE_LOESCHEN), null, ALLE_LOESCHEN));
+            it.add(new Punkt.Item(text(nurVerpasst ? ALLE : VERPASSTE), null, VERPASSTE));
             int kopf = it.size();
             for (Eintrag e : eintraege) {
-                String wer = e.name != null ? e.name : e.nummer.isEmpty() ? "Unbekannt" : e.nummer;
+                String wer = e.name != null ? e.name : e.nummer.isEmpty() ? getString(R.string.unknown) : e.nummer;
                 boolean verpasst = e.typ == CallLog.Calls.MISSED_TYPE;
                 it.add(new Punkt.Item((verpasst ? "! " : "") + wer + (e.anrufe.size() > 1 ? " (" + e.anrufe.size() + ")" : ""),
                     art(e.typ) + ", " + wann(e.anrufe.get(0)[2]), e));
             }
-            if (eintraege.isEmpty()) it.add(new Punkt.Item(nurVerpasst ? "Keine verpassten Anrufe" : "Deine Anrufliste ist leer", null, null));
+            if (eintraege.isEmpty()) it.add(new Punkt.Item(getString(nurVerpasst ? R.string.no_missed_calls : R.string.call_log_empty), null, null));
             sel = selListe >= 0 ? selListe : kopf; // wie im Original: Fokus auf dem neuesten Anruf, das Menue liegt darueber
-            liste.hint = "Punkt = Auswahl  Anruftaste = anrufen";
+            liste.hint = getString(R.string.hint_log);
         } else if (m == OPTIONEN) {
             boolean nr = !offen.nummer.isEmpty();
-            if (nr) { it.add(new Punkt.Item(ANRUFEN, offen.nummer, ANRUFEN)); it.add(new Punkt.Item(SMS, null, SMS)); }
-            if (offen.kontakt != null) it.add(new Punkt.Item(ANZEIGEN, offen.name, ANZEIGEN));
-            else if (nr) it.add(new Punkt.Item(SPEICHERN, null, SPEICHERN));
-            it.add(new Punkt.Item(LOESCHEN, null, LOESCHEN));
+            if (nr) { it.add(new Punkt.Item(text(ANRUFEN), offen.nummer, ANRUFEN)); it.add(new Punkt.Item(text(SMS), null, SMS)); }
+            if (offen.kontakt != null) it.add(new Punkt.Item(text(ANZEIGEN), offen.name, ANZEIGEN));
+            else if (nr) it.add(new Punkt.Item(text(SPEICHERN), null, SPEICHERN));
+            it.add(new Punkt.Item(text(LOESCHEN), null, LOESCHEN));
             for (long[] a : offen.anrufe) // die einzelnen Anrufe (im Original eigener Bildschirm „Anrufzeiten“)
                 it.add(new Punkt.Item(wann(a[2]), art((int) a[1]) + (a[3] > 0 ? ", " + dauer(a[3]) : ""), null));
             liste.hint = "";
         } else if (m == FRAGE) {
-            it.add(new Punkt.Item(NEIN, null, NEIN));
-            it.add(new Punkt.Item(frageAlle ? (nurVerpasst ? "Verpasste löschen" : "Alle Anrufe löschen") : "Eintrag löschen", null, LOESCHEN));
+            it.add(new Punkt.Item(text(NEIN), null, NEIN));
+            it.add(new Punkt.Item(getString(frageAlle ? (nurVerpasst ? R.string.delete_missed : R.string.delete_all_calls) : R.string.delete_entry), null, LOESCHEN));
         } else if (m == SICHERN) {
-            it.add(new Punkt.Item(NEU, null, NEU));
-            it.add(new Punkt.Item(VORHANDEN, null, VORHANDEN));
+            it.add(new Punkt.Item(text(NEU), null, NEU));
+            it.add(new Punkt.Item(text(VORHANDEN), null, VORHANDEN));
         }
         liste.set(it, sel);
     }
@@ -244,9 +264,9 @@ public class MainActivity extends Activity {
                 StringBuilder s = new StringBuilder();
                 for (long[] a : offen.anrufe) s.append(s.length() > 0 ? "," : "").append(a[0]);
                 getContentResolver().delete(CallLog.Calls.CONTENT_URI, CallLog.Calls._ID + " IN (" + s + ")", null);
-                Toast.makeText(this, "Aus Anrufliste gelöscht", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.deleted_from_log), Toast.LENGTH_SHORT).show();
             }
-        } catch (Exception x) { Toast.makeText(this, "Löschen nicht erlaubt", Toast.LENGTH_SHORT).show(); }
+        } catch (Exception x) { Toast.makeText(this, getString(R.string.delete_not_allowed), Toast.LENGTH_SHORT).show(); }
         offen = null;
         selListe = -1;
         modus = LISTE;
@@ -292,7 +312,7 @@ public class MainActivity extends Activity {
         else if (SPEICHERN.equals(tag)) zeige(SICHERN);
         else if (NEU.equals(tag) || VORHANDEN.equals(tag)) { sichern(this, offen.nummer, NEU.equals(tag)); zeige(OPTIONEN); }
         else if (ANZEIGEN.equals(tag)) {
-            if (!Apps.starte(this, new Intent(Intent.ACTION_VIEW, offen.kontakt), Apps.KONTAKTE)) Toast.makeText(this, "Keine Kontakte-App", Toast.LENGTH_SHORT).show();
+            if (!Apps.starte(this, new Intent(Intent.ACTION_VIEW, offen.kontakt), Apps.KONTAKTE)) Toast.makeText(this, getString(R.string.no_contacts_app), Toast.LENGTH_SHORT).show();
         }
         else if (LOESCHEN.equals(tag)) { if (modus == FRAGE) loeschen(); else { frageAlle = false; zeige(FRAGE); } }
         else if (NEIN.equals(tag)) zeige(frageAlle ? LISTE : OPTIONEN);

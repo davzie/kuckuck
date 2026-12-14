@@ -81,7 +81,7 @@ public class MainActivity extends Activity {
                 n++;
             } catch (Exception ignored) { }
         }
-        if (n > 0) liste.status(n + " Ticket(s) übernommen");
+        if (n > 0) liste.status(getString(R.string.tickets_imported, n));
     }
 
     void load() {
@@ -89,8 +89,8 @@ public class MainActivity extends Activity {
         File[] fs = dir().listFiles();
         if (fs != null) { Arrays.sort(fs); for (File f : fs) { Pass p = Pass.read(f); if (p != null) passes.add(p); } }
         List<Punkt.Item> it = new ArrayList<>();
-        for (Pass p : passes) it.add(new Punkt.Item(p.title, p.expired() ? "abgelaufen" : p.sub, p));
-        if (it.isEmpty()) it.add(new Punkt.Item("Keine Tickets", ".pkpass nach Download legen", null));
+        for (Pass p : passes) it.add(new Punkt.Item(p.title, p.expired() ? getString(R.string.expired) : p.sub(this), p));
+        if (it.isEmpty()) it.add(new Punkt.Item(getString(R.string.no_tickets), getString(R.string.no_tickets_sub), null));
         liste.set(it, liste.selected());
     }
 
@@ -118,8 +118,8 @@ public class MainActivity extends Activity {
                 return true;
             case KeyEvent.KEYCODE_0:
                 if (passes.isEmpty()) return true;
-                if (confirm) { passes.get(liste.selected()).file.delete(); confirm = false; liste.status("Entfernt"); load(); }
-                else { confirm = true; liste.status("Nochmal 0 zum Entfernen"); }
+                if (confirm) { passes.get(liste.selected()).file.delete(); confirm = false; liste.status(getString(R.string.removed)); load(); }
+                else { confirm = true; liste.status(getString(R.string.again_0_to_remove)); }
                 return true;
             default: return super.onKeyDown(c, e);
         }
@@ -170,7 +170,7 @@ public class MainActivity extends Activity {
                         px[y * mw + x] = m.get(x, y) ? dunkel : hell;
                 bmp = Bitmap.createBitmap(mw, mh, Bitmap.Config.RGB_565);
                 bmp.setPixels(px, 0, mw, 0, 0, mw, mh);
-            } catch (Exception ex) { err = "Code nicht lesbar"; }
+            } catch (Exception ex) { err = getString(R.string.code_unreadable); }
             invalidate();
         }
 

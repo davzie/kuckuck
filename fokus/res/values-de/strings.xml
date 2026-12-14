@@ -1,1 +1,43 @@
-<resources><string name="app_name">Fokus</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fokus</string>
+    <string name="common_no_access">Kein Zugang</string>
+    <string name="common_no_gps">Kein GPS-Empfang</string>
+    <string name="common_no_wifi_no_cell">Kein WLAN und kein Netz in Reichweite</string>
+    <string name="common_not_mapped">Ort hier nicht kartiert</string>
+    <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
+    <string name="common_no_connection">Keine Verbindung</string>
+    <string name="common_no_server">Kein Server eingerichtet (MP02/server.txt)</string>
+    <string name="common_home">Zuhause</string>
+    <string name="work_n">Arbeit %1$d</string>
+    <string name="pause">Pause</string>
+    <string name="finished">Fertig</string>
+    <string name="soundscapes">Klangräume</string>
+    <string name="soundscape_playing">Klangraum läuft</string>
+    <string name="no_sounds_in_folder">Keine Klänge in /sdcard/Klangraeume</string>
+    <string name="off_after_min">aus nach %1$d Min.</string>
+    <string name="no_timer">ohne Timer</string>
+    <string name="stop">Stopp</string>
+    <string name="min_left">noch %1$d Min.</string>
+    <string name="playing_prefix">läuft ·\u0020</string>
+    <string name="no_sounds">Keine Klänge</string>
+    <string name="no_sounds_sub">ogg/mp3/m4a nach /sdcard/Klangraeume legen</string>
+    <string name="hint_sounds">Punkt spielen · 4/6 Timer · 0 Stopp</string>
+    <string name="breathe">Atmen</string>
+    <string name="breaths_per_min">%1$d Atemzüge pro Minute · 4/6</string>
+    <string name="meditation_n">Meditation %1$d</string>
+    <string name="pomodoro">Pomodoro</string>
+    <string name="pomodoro_sub">25 min Arbeit, 5 min Pause</string>
+    <string name="own_time">Eigene Zeit</string>
+    <string name="own_time_sub">%1$d min · 4/6</string>
+    <string name="playing_name">läuft: %1$s</string>
+    <string name="soundscapes_sub">Regen, Wald, Meer … zum Einschlafen</string>
+    <string name="still_running">Läuft noch · Zurück zeigt es</string>
+    <string name="meditation">Meditation</string>
+    <string name="n_minutes">%1$d Minuten</string>
+    <string name="fading_out">Wird ausgeblendet</string>
+    <string name="again_0_end">Nochmal 0 = beenden</string>
+    <string name="running">Läuft</string>
+    <string name="breathe_in">Einatmen</string>
+    <string name="breathe_out">Ausatmen</string>
+</resources>

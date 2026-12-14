@@ -83,12 +83,12 @@ public class MainActivity extends Activity {
 
     void fill(int sel) {
         List<Punkt.Item> it = new ArrayList<>();
-        it.add(new Punkt.Item("Neue Aufnahme", "Punkt startet", null));
-        SimpleDateFormat df = new SimpleDateFormat("EEE d. MMM, HH:mm", Locale.GERMANY);
+        it.add(new Punkt.Item(getString(R.string.new_recording), getString(R.string.dot_starts), null));
+        SimpleDateFormat df = new SimpleDateFormat(getString(R.string.date_time_pattern), Locale.getDefault());
         for (File f : dateien()) it.add(new Punkt.Item(df.format(new Date(f.lastModified())), dauer(f) + " · " + (f.length() / 1024) + " KB", f));
         liste.set(it, sel);
-        liste.hint = it.size() > 1 ? "0 zweimal = löschen" : ""; // Tastenhinweis
-        if (loeschen) liste.status("0 nochmal = löschen");   // Bestaetigung: immer sichtbar
+        liste.hint = it.size() > 1 ? getString(R.string.hint_0_twice_delete) : ""; // Tastenhinweis
+        if (loeschen) liste.status(getString(R.string.again_0_delete));   // Bestaetigung: immer sichtbar
         liste.invalidate();
     }
 
@@ -100,7 +100,7 @@ public class MainActivity extends Activity {
     // ---------- Aufnahme ----------
 
     void startRec() {
-        if (!DIR.exists() && !DIR.mkdirs()) { liste.status("Speicher nicht erreichbar"); return; }
+        if (!DIR.exists() && !DIR.mkdirs()) { liste.status(getString(R.string.storage_unreachable)); return; }
         aktuell = new File(DIR, new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(new Date()) + ".m4a");
         try {
             rec = new MediaRecorder();
@@ -113,7 +113,7 @@ public class MainActivity extends Activity {
             rec.setOutputFile(aktuell.getPath());
             rec.prepare();
             rec.start();
-        } catch (Exception e) { if (rec != null) rec.release(); rec = null; liste.status("Mikrofon nicht verfügbar"); return; }
+        } catch (Exception e) { if (rec != null) rec.release(); rec = null; liste.status(getString(R.string.mic_unavailable)); return; }
         start = SystemClock.elapsedRealtime(); pausiert = 0; pause = false;
         Laeuft.an(this);
         zeige(true);
@@ -147,7 +147,7 @@ public class MainActivity extends Activity {
             play.setOnCompletionListener(m -> { stopPlay(); zeige(false); });
             play.prepare();
             play.start();
-        } catch (Exception e) { stopPlay(); liste.status("Nicht abspielbar"); return; }
+        } catch (Exception e) { stopPlay(); liste.status(getString(R.string.not_playable)); return; }
         zeige(true);
     }
 
@@ -188,7 +188,7 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_0: {
                 Punkt.Item it = liste.current();
                 if (it == null || it.tag == null) return true;
-                if (loeschen) { loeschen = false; boolean weg = ((File) it.tag).delete(); fill(Math.max(0, liste.selected() - 1)); if (!weg) liste.status("Löschen nicht möglich"); }
+                if (loeschen) { loeschen = false; boolean weg = ((File) it.tag).delete(); fill(Math.max(0, liste.selected() - 1)); if (!weg) liste.status(getString(R.string.delete_failed)); }
                 else { loeschen = true; fill(liste.selected()); }
                 return true;
             }
@@ -207,12 +207,12 @@ public class MainActivity extends Activity {
             long ms; String zustand, tasten;
             if (rec != null) {
                 ms = (pause ? pauseSeit : SystemClock.elapsedRealtime()) - start - pausiert;
-                zustand = pause ? "Pause" : "Aufnahme";
-                tasten = "Punkt beenden · 5 Pause";
+                zustand = getString(pause ? R.string.pause : R.string.recording);
+                tasten = getString(R.string.keys_recording);
             } else if (play != null) {
                 ms = play.getCurrentPosition();
-                zustand = (play.isPlaying() ? "Wiedergabe" : "Pause") + " · " + zeit(play.getDuration());
-                tasten = "Punkt beenden · 5 Pause · 4/6 ±10 s";
+                zustand = getString(play.isPlaying() ? R.string.playback : R.string.pause) + " · " + zeit(play.getDuration());
+                tasten = getString(R.string.keys_playback);
             } else return;
             p.setColor(Punkt.FG); p.setTextSize(80 * k);
             c.drawText(zeit(ms), Punkt.FOCUS_X, 110 * k, p);

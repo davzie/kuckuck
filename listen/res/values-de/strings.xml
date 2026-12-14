@@ -1,1 +1,25 @@
-<resources><string name="app_name">Listen</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Listen</string>
+    <string name="common_no_access">Kein Zugang</string>
+    <string name="common_no_gps">Kein GPS-Empfang</string>
+    <string name="common_no_wifi_no_cell">Kein WLAN und kein Netz in Reichweite</string>
+    <string name="common_not_mapped">Ort hier nicht kartiert</string>
+    <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
+    <string name="common_no_connection">Keine Verbindung</string>
+    <string name="common_no_server">Kein Server eingerichtet (MP02/server.txt)</string>
+    <string name="common_home">Zuhause</string>
+    <string name="new_entry">Neuer Eintrag</string>
+    <string name="no_connection_no_access">Keine Verbindung – Zugang fehlt</string>
+    <string name="saving">Speichert …</string>
+    <string name="loading">Lädt …</string>
+    <string name="empty">leer</string>
+    <string name="n_open">%1$d offen</string>
+    <string name="no_lists">Keine Listen</string>
+    <string name="star_reload">* neu laden</string>
+    <string name="done">erledigt</string>
+    <string name="list_is_empty">%1$s ist leer</string>
+    <string name="hash_new_entry"># neuer Eintrag</string>
+    <string name="cleaning_up">Räumt auf …</string>
+    <string name="again_0_remove_done">Nochmal 0: Erledigtes entfernen</string>
+</resources>

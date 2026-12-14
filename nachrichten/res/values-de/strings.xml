@@ -1,1 +1,55 @@
-<resources><string name="app_name">Nachrichten</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nachrichten</string>
+    <string name="common_no_access">Kein Zugang</string>
+    <string name="common_no_gps">Kein GPS-Empfang</string>
+    <string name="common_no_wifi_no_cell">Kein WLAN und kein Netz in Reichweite</string>
+    <string name="common_not_mapped">Ort hier nicht kartiert</string>
+    <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
+    <string name="common_no_connection">Keine Verbindung</string>
+    <string name="common_no_server">Kein Server eingerichtet (MP02/server.txt)</string>
+    <string name="common_home">Zuhause</string>
+    <string name="new_message">Neue Nachricht</string>
+    <string name="yes">Ja</string>
+    <string name="no">Nein</string>
+    <string name="date_time_pattern">d.M. HH:mm</string>
+    <string name="templates">Vorlagen</string>
+    <string name="no_conversations">Keine Konversationen</string>
+    <string name="send_to">Senden an %1$s</string>
+    <string name="please_enter_message">Bitte geben Sie eine Nachricht ein</string>
+    <string name="sending">Nachricht wird gesendet...</string>
+    <string name="save_as_draft">Als Entwurf speichern</string>
+    <string name="add_to_contacts">Zu Kontakten hinzufügen</string>
+    <string name="edit_recipient">Empfänger bearbeiten</string>
+    <string name="template">Vorlage</string>
+    <string name="delete_conversation">Konversation löschen</string>
+    <string name="saved_as_draft">Nachricht als Entwurf gespeichert</string>
+    <string name="no_contacts_app">Keine Kontakte-App</string>
+    <string name="delete_conversation_q">Konversation löschen?</string>
+    <string name="reply">Antworten</string>
+    <string name="forward">Weiterleiten</string>
+    <string name="call">Anrufen</string>
+    <string name="retry">Erneut versuchen</string>
+    <string name="save_as_note">Als Notiz speichern</string>
+    <string name="delete">Löschen</string>
+    <string name="delete_message_q">Nachricht löschen?</string>
+    <string name="saved_as_note">Als Notiz gespeichert</string>
+    <string name="save_failed">Speichern nicht möglich</string>
+    <string name="no_phone_app">Keine Telefon-App</string>
+    <string name="enter_number">Nummer eingeben</string>
+    <string name="to">An</string>
+    <string name="number_not_possible">Nummer nicht möglich</string>
+    <string-array name="default_templates">
+        <item>Ich rufe zurück.</item>
+        <item>Bin unterwegs.</item>
+        <item>Komme etwas später.</item>
+        <item>Danke!</item>
+    </string-array>
+    <string name="new_template">Neue Vorlage</string>
+    <string name="hint_0_delete_template">0 = Vorlage löschen</string>
+    <string name="delete_template_q">Vorlage löschen?</string>
+    <string name="mms_received">MMS empfangen</string>
+    <string name="mms_not_shown">Bild- oder Gruppennachricht – kann hier nicht gezeigt werden.</string>
+    <string name="unknown">Unbekannt</string>
+    <string name="channel_messages">Nachrichten</string>
+</resources>

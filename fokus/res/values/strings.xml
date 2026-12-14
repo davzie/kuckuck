@@ -1,1 +1,43 @@
-<resources><string name="app_name">Focus</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Focus</string>
+    <string name="common_no_access">No access</string>
+    <string name="common_no_gps">No GPS reception</string>
+    <string name="common_no_wifi_no_cell">No Wi-Fi and no network in range</string>
+    <string name="common_not_mapped">This place is not mapped</string>
+    <string name="common_locating_unreachable">Location service unreachable</string>
+    <string name="common_no_connection">No connection</string>
+    <string name="common_no_server">No server set up (MP02/server.txt)</string>
+    <string name="common_home">Home</string>
+    <string name="work_n">Work %1$d</string>
+    <string name="pause">Break</string>
+    <string name="finished">Done</string>
+    <string name="soundscapes">Soundscapes</string>
+    <string name="soundscape_playing">Soundscape playing</string>
+    <string name="no_sounds_in_folder">No sounds in /sdcard/Klangraeume</string>
+    <string name="off_after_min">off after %1$d min</string>
+    <string name="no_timer">no timer</string>
+    <string name="stop">Stop</string>
+    <string name="min_left">%1$d min left</string>
+    <string name="playing_prefix">playing ·\u0020</string>
+    <string name="no_sounds">No sounds</string>
+    <string name="no_sounds_sub">put ogg/mp3/m4a in /sdcard/Klangraeume</string>
+    <string name="hint_sounds">Dot play · 4/6 timer · 0 stop</string>
+    <string name="breathe">Breathe</string>
+    <string name="breaths_per_min">%1$d breaths per minute · 4/6</string>
+    <string name="meditation_n">Meditation %1$d</string>
+    <string name="pomodoro">Pomodoro</string>
+    <string name="pomodoro_sub">25 min work, 5 min break</string>
+    <string name="own_time">Custom time</string>
+    <string name="own_time_sub">%1$d min · 4/6</string>
+    <string name="playing_name">playing: %1$s</string>
+    <string name="soundscapes_sub">Rain, forest, sea … to fall asleep</string>
+    <string name="still_running">Still running · Back shows it</string>
+    <string name="meditation">Meditation</string>
+    <string name="n_minutes">%1$d minutes</string>
+    <string name="fading_out">Fading out</string>
+    <string name="again_0_end">0 again = end</string>
+    <string name="running">Running</string>
+    <string name="breathe_in">Breathe in</string>
+    <string name="breathe_out">Breathe out</string>
+</resources>
