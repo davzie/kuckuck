@@ -285,7 +285,8 @@ public class MainActivity extends Activity implements LocationListener {
             ortungAus = null;
             if (zu) return;
             if (l != null) { if (ich == null) onLocationChanged(l); return; }
-            // keine Position: immer kurz sagen, warum (sonst wirkt die Ortung einfach kaputt)
+            // keine Position: Verbindung ab Zuhause suchen, sonst kurz sagen, warum
+            if (wartetFahrt && abZuhause()) return;
             wartetFahrt = false; wartetNahe = false;
             String m = f == null || f.isEmpty() ? getString(R.string.common_no_gps) : f;
             meldung = m; liste.status(m); karte.invalidate();
@@ -652,6 +653,9 @@ public class MainActivity extends Activity implements LocationListener {
             zeige(KARTE);
             meldung = getString(R.string.locating_then_connection); karte.invalidate();
             ortung();
+            // drinnen findet das GPS oft nichts: nach 12 s ab Zuhause suchen statt weiter zu warten
+            final int nr = planNr;
+            h.postDelayed(() -> { if (!zu && wartetFahrt && nr == planNr && ich == null) abZuhause(); }, 12000);
             return;
         }
         von = new Ort(getString(R.string.start_point), ich.getLatitude(), ich.getLongitude(), null);
@@ -905,6 +909,22 @@ public class MainActivity extends Activity implements LocationListener {
         if (n >= 0 && n < trips.size()) { selTrip = n; zeigeFahrt(trips.get(n)); }
         else if (d < 0 && prevCursor != null) plan(prevCursor, 1);
         else if (d > 0 && nextCursor != null) plan(nextCursor, 0);
+    }
+
+    /** Ohne eigene Position: Verbindung ab Zuhause (falls festgelegt und nicht selbst das Ziel). */
+    boolean abZuhause() {
+        Zuhause zh = Zuhause.lesen(this);
+        if (zh == null || ziel == null) return false;
+        float[] d = new float[1];
+        Location.distanceBetween(zh.lat, zh.lon, ziel.lat, ziel.lon, d);
+        if (d[0] < 150) return false;
+        wartetFahrt = false;
+        von = new Ort(getString(R.string.common_home), zh.lat, zh.lon, null);
+        nach = ziel;
+        fahrt = null; trips.clear(); selTrip = 0; prevCursor = nextCursor = null;
+        zeige(FAHRTEN);
+        plan(null, -1);
+        return true;
     }
 
     /** 5: Rueckfahrt (Start und Ziel tauschen). */
