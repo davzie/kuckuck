@@ -494,6 +494,8 @@ public class MainActivity extends Activity implements LocationListener {
         eingabe.hideKeyboard();
         liste.status(getString(R.string.searching));
         final double la = ich != null ? ich.getLatitude() : lat, lo = ich != null ? ich.getLongitude() : lon;
+        final boolean mitPos = ich != null; // ohne eigene Position keine Entfernung zeigen (waere ab Kartenmitte und irrefuehrend)
+        final String haltOhne = getString(R.string.stop_plain);
         final String sprache = Locale.getDefault().getLanguage();
         final String halteFormat = getString(R.string.stop_distance), nichts = getString(R.string.nothing_found), keine = getString(R.string.common_no_connection);
         pool.execute(() -> {
@@ -511,7 +513,7 @@ public class MainActivity extends Activity implements LocationListener {
                     String rest = teile.length > 1 ? teile[1] + (teile.length > 2 ? ", " + teile[2] : "") : "";
                     double pla = o.getDouble("lat"), plo = o.getDouble("lon");
                     Ort x = new Ort(name, pla, plo, null);
-                    x.sub = meter(abstand(la, lo, pla, plo)) + " · " + rest;
+                    x.sub = mitPos ? meter(abstand(la, lo, pla, plo)) + " · " + rest : rest;
                     orte.add(x);
                 }
                 netz = true;
@@ -523,7 +525,7 @@ public class MainActivity extends Activity implements LocationListener {
                     JSONObject o = a.getJSONObject(i);
                     if (!o.has("id") || !o.has("lat")) continue;
                     Ort x = new Ort(o.optString("name"), o.getDouble("lat"), o.getDouble("lon"), o.getString("id"));
-                    x.sub = String.format(Locale.getDefault(), halteFormat, meter(abstand(la, lo, x.lat, x.lon)));
+                    x.sub = mitPos ? String.format(Locale.getDefault(), halteFormat, meter(abstand(la, lo, x.lat, x.lon))) : haltOhne;
                     halte.add(x);
                 }
                 netz = true;
