@@ -3,7 +3,7 @@
     <string name="app_name">Telefon</string>
     <string name="standard">Als Telefon-App festlegen</string>
     <string name="common_no_access">Kein Zugang</string>
-    <string name="common_no_gps">Kein GPS-Empfang</string>
+    <string name="common_no_gps">Kein GPS</string>
     <string name="common_no_wifi_no_cell">Kein WLAN und kein Netz in Reichweite</string>
     <string name="common_not_mapped">Ort hier nicht kartiert</string>
     <string name="common_locating_unreachable">Ortung nicht erreichbar</string>

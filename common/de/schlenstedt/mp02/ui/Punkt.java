@@ -290,12 +290,27 @@ public final class Punkt {
                 c.drawRect(ROW_X, unten, w - ROW_X, unten + Math.max(1, k), p);
             }
             c.restore();
-            if (hasHint) {
+            if (hasHint && zeile.endsWith("…")) {
+                // Laufender Vorgang: kein Erklaertext, nur der pulsierende Punkt (wie beim Start des Telefons)
+                puls(c, p, w / 2f, getHeight() - 11 * k, k);
+                postInvalidateDelayed(50);
+            } else if (hasHint) {
                 p.setTextSize(14 * k); p.setColor(DIM);
                 float hw = p.measureText(zeile);
                 c.drawText(fit(p, zeile, w - 10), Math.max(5, (w - hw) / 2), getHeight() - 5 * k, p);
             }
         }
+    }
+
+    /** Der pulsierende Punkt: Zeichen fuer „arbeitet“, ueberall statt „Laedt …“. Aufrufer zeichnet alle 50 ms neu. */
+    public static void puls(Canvas c, Paint p, float x, float y, float k) {
+        double t = (android.os.SystemClock.uptimeMillis() % 1200) / 1200.0;
+        float a = (float) (0.5 - 0.5 * Math.cos(2 * Math.PI * t)); // 0..1, weich
+        int alt = p.getColor(); Paint.Style st = p.getStyle();
+        p.setStyle(Paint.Style.FILL);
+        p.setColor((FG & 0x00ffffff) | ((int) (70 + 185 * a) << 24));
+        c.drawCircle(x, y, (2.5f + 2.0f * a) * k, p);
+        p.setColor(alt); p.setStyle(st);
     }
 
     /** Kurze Meldung im Punkt-Look (statt Androids grauer Blase): volle Breite unten, Punkt-Farben. */

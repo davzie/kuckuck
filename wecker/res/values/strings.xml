@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Alarms</string>
     <string name="common_no_access">No access</string>
-    <string name="common_no_gps">No GPS reception</string>
+    <string name="common_no_gps">No GPS</string>
     <string name="common_no_wifi_no_cell">No Wi-Fi and no network in range</string>
     <string name="common_not_mapped">This place is not mapped</string>
     <string name="common_locating_unreachable">Location service unreachable</string>

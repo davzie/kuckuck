@@ -1421,7 +1421,8 @@ public class MainActivity extends Activity implements LocationListener {
                 unten = getString(s.ende ? R.string.destination_in : R.string.in_distance, m, s.text);
             }
             if (!oben.isEmpty()) band(c, oben, 0, 30 * k, 17, Punkt.DIM, W);
-            if (unten != null && !unten.isEmpty()) band(c, unten, H - 36 * k, H, 20, Punkt.FG, W);
+            if (laeuft && !loeschen) { Punkt.puls(c, p, W / 2f, H - 14 * k, k); postInvalidateDelayed(50); } // arbeitet: nur der Punkt
+            else if (unten != null && !unten.isEmpty()) band(c, unten, H - 36 * k, H, 20, Punkt.FG, W);
             else {
                 p.setTextSize(10 * k); p.setColor(Punkt.DIM);
                 String q = "Esri, HERE, Garmin, © OpenStreetMap";

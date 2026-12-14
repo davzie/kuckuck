@@ -11,7 +11,7 @@
     <string name="locating_then_route">Sucht dich … dann folgt der Weg</string>
     <string name="locating_then_connection">Sucht dich … dann folgen die Verbindungen</string>
     <string name="calculating_route">Berechnet Weg …</string>
-    <string name="gps_off_settings">GPS ist aus · Einstellungen › Standort</string>
+    <string name="gps_off_settings">GPS aus</string>
     <string name="gps_off">GPS ist aus</string>
     <string name="no_gps_access">Kein Zugriff auf GPS</string>
     <string name="nothing_found">Nichts gefunden</string>
@@ -78,7 +78,7 @@
     <string name="hint_trips">4 früher · 6 später · 5 Rückfahrt</string>
     <string name="hint_favs">Punkt Abfahrten · 0 zweimal entfernen · # suchen</string>
     <string name="common_no_access">Kein Zugang</string>
-    <string name="common_no_gps">Kein GPS-Empfang</string>
+    <string name="common_no_gps">Kein GPS</string>
     <string name="common_no_wifi_no_cell">Kein WLAN und kein Netz in Reichweite</string>
     <string name="common_not_mapped">Ort hier nicht kartiert</string>
     <string name="common_locating_unreachable">Ortung nicht erreichbar</string>

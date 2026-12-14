@@ -11,7 +11,7 @@
     <string name="locating_then_route">Finding you … then the route follows</string>
     <string name="locating_then_connection">Finding you … then the connections follow</string>
     <string name="calculating_route">Calculating route …</string>
-    <string name="gps_off_settings">GPS is off · Settings › Location</string>
+    <string name="gps_off_settings">GPS off</string>
     <string name="gps_off">GPS is off</string>
     <string name="no_gps_access">No access to GPS</string>
     <string name="nothing_found">Nothing found</string>
@@ -78,7 +78,7 @@
     <string name="hint_trips">4 earlier · 6 later · 5 return trip</string>
     <string name="hint_favs">Dot departures · 0 twice remove · # search</string>
     <string name="common_no_access">No access</string>
-    <string name="common_no_gps">No GPS reception</string>
+    <string name="common_no_gps">No GPS</string>
     <string name="common_no_wifi_no_cell">No Wi-Fi and no network in range</string>
     <string name="common_not_mapped">This place is not mapped</string>
     <string name="common_locating_unreachable">Location service unreachable</string>
