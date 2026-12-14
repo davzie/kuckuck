@@ -167,6 +167,28 @@ on appsAufspielen()
 	repeat with z in paragraphs of roh
 		if (contents of z) is not "" then set end of apks to (contents of z)
 	end repeat
+	-- Auswahl: welche Apps sollen aufs Telefon? Alles ist vorgewählt; Einstellungen und Tastatur kommen immer mit.
+	if (count of apks) > 0 then
+		set wahlbar to {}
+		set fest to {}
+		repeat with a in apks
+			set d to contents of a
+			if d is "helfer.apk" or d starts with "0_tt9" then
+				set end of fest to d
+			else
+				set end of wahlbar to my anzeigeName(d)
+			end if
+		end repeat
+		activate
+		set gewaehlt to choose from list wahlbar with title appTitel with prompt my tx("Welche Apps sollen aufs Telefon?" & linefeed & "Alle sind vorgewählt. Mit gedrückter Befehlstaste (⌘) wählst du einzelne ab.", "Which apps should go onto the phone?" & linefeed & "All are preselected. Hold Command (⌘) to deselect some.") default items wahlbar OK button name my tx("Weiter", "Continue") cancel button name my tx("Abbrechen", "Cancel") with multiple selections allowed
+		if gewaehlt is false then error number -128
+		set auswahl to {}
+		repeat with a in apks
+			set d to contents of a
+			if fest contains d or gewaehlt contains my anzeigeName(d) then set end of auswahl to d
+		end repeat
+		set apks to auswahl
+	end if
 	set anzahl to count of apks
 	if anzahl is 0 then error my tx("Im Ordner „apps“ liegen keine App-Dateien (.apk). Bitte das Paket neu entpacken.", "The “apps” folder contains no app files (.apk). Please unpack the package again.")
 
@@ -509,6 +531,12 @@ end pauseText
 
 on anzeigeName(datei)
 	if datei contains "ankidroid" then return "AnkiDroid"
+	if datei is "karten.apk" then return "Anki"
+	if datei is "karte.apk" then return my tx("Karten", "Maps")
+	if datei is "helfer.apk" then return my tx("Einstellungen", "Settings")
+	if datei is "hoeren.apk" then return my tx("Hören", "Listen")
+	if datei is "frage.apk" then return "Claude"
+	if datei is "start.apk" then return my tx("Startbildschirm", "Home screen")
 	try
 		return do shell script "echo " & quoted form of datei & " | sed -e 's/\\.apk$//' -e 's/^[0-9]*_//' | awk '{print toupper(substr($0,1,1)) substr($0,2)}'"
 	end try
