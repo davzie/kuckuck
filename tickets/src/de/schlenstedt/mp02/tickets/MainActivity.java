@@ -237,7 +237,7 @@ public class MainActivity extends Activity {
             // Beim ersten Oeffnen ist die Ansicht noch nicht vermessen (Breite 0): dann Bildschirmmasse nehmen
             int W = getWidth() > 0 ? getWidth() : getResources().getDisplayMetrics().widthPixels;
             int H = getHeight() > 0 ? getHeight() : getResources().getDisplayMetrics().heightPixels;
-            int size = Math.min(W, H) - 24;
+            int size = Math.min(W, H); // volle Hoehe: grosse Kaestchen sind fuer Lesegeraete wichtiger als der Titel
             if (size <= 0) size = 210;
             try {
                 BarcodeFormat f;
@@ -266,11 +266,13 @@ public class MainActivity extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             c.drawColor(hell);
-            if (bmp != null) c.drawBitmap(bmp, (getWidth() - bmp.getWidth()) / 2f, 4, null);
+            float tz = 15 * Punkt.scale(getContext());
+            boolean platz = bmp == null || bmp.getHeight() <= getHeight() - tz - 10; // Titel nur, wenn er den Code nicht verkleinert
+            if (bmp != null) c.drawBitmap(bmp, (getWidth() - bmp.getWidth()) / 2f, platz ? 4 : (getHeight() - bmp.getHeight()) / 2f, null);
             p.setColor(dunkel);
-            p.setTextSize(15 * Punkt.scale(getContext()));
+            p.setTextSize(tz);
             String t = err.isEmpty() ? title : err;
-            c.drawText(Punkt.fit(p, t, getWidth() - 10), 5, getHeight() - 5, p);
+            if (platz || !err.isEmpty()) c.drawText(Punkt.fit(p, t, getWidth() - 10), 5, getHeight() - 5, p);
         }
     }
 }
