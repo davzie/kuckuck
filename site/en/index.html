@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MP02 Rebirth</title>
+<meta name="description" content="An extended firmware for the first-generation Punkt MP02: fixed bugs, new apps, key guide and installation.">
+<meta name="theme-color" content="#000e00">
+<link rel="alternate" hreflang="de" href="../">
+<link rel="alternate" hreflang="en" href="./">
+<link rel="alternate" hreflang="x-default" href="../">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&family=Noto+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000e00;--ink:#f2f2ee;--dim:rgba(242,242,238,.62);--line:rgba(242,242,238,.14);--sans:"Noto Sans",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 19px/1.6 Newsreader,Georgia,serif;overflow-x:clip;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
+h1,h2,h3,nav,.btn{font-family:var(--sans);font-weight:300}
+h1,h2,h3{hyphens:manual;-webkit-hyphens:manual;overflow-wrap:anywhere}
+h2{font-size:clamp(28px,4.4vw,44px);line-height:1.15;margin:0 0 .7em}
+h3{font-size:19px;font-weight:400;line-height:1.35;margin:0 0 .25em}
+a{color:var(--ink);text-underline-offset:3px;text-decoration-color:var(--line)}a:hover{text-decoration-color:var(--ink)}
+.w{max-width:1080px;margin:0 auto;padding:0 20px}.t{max-width:38em}
+section{padding:80px 0;border-top:1px solid var(--line)}
+.dim{color:var(--dim)}
+pre{overflow-x:auto}code{font:15px/1.5 ui-monospace,Menlo,monospace;hyphens:none;-webkit-hyphens:none}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:560px){body{font-size:18px}section{padding:56px 0}}
+
+/* Navigation */
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .w{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;min-height:54px;padding-top:8px;padding-bottom:8px;font-size:15px}
+nav b{font-weight:400;margin-right:auto}
+nav a{text-decoration:none;color:var(--dim);white-space:nowrap}nav a:hover{color:var(--ink)}
+nav .lang{color:var(--dim);white-space:nowrap}nav .lang [aria-current]{color:var(--ink)}
+@media(max-width:720px){nav b{flex-basis:100%}nav .w{gap:2px 16px;font-size:14px}}
+
+/* Kopf */
+header{padding:72px 0 80px}
+header .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+header h1{font-size:clamp(44px,8vw,96px);line-height:1.02;margin:0 0 .35em;letter-spacing:-.01em;overflow-wrap:normal}
+header p{font-size:21px;margin:0 0 1.4em}
+.boot{display:block;width:100%;aspect-ratio:4/3;background:#000;border:1px solid var(--line)}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border:1px solid var(--ink);border-radius:23px;text-decoration:none;font-size:16px;font-weight:400;margin:4px 10px 4px 0;white-space:nowrap}
+.btn.p{background:var(--ink);color:var(--bg)}
+@media(max-width:800px){header{padding:40px 0 56px}header .w{grid-template-columns:minmax(0,1fr);gap:32px}}
+
+/* Essay */
+.essay .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:48px}
+.essay p{margin:0 0 1.1em}
+@media(max-width:800px){.essay .w{grid-template-columns:minmax(0,1fr);gap:0}}
+
+/* Reparaturen */
+.fx{columns:3 280px;column-gap:40px}
+.fx>div{break-inside:avoid;margin:0 0 36px}
+.fx h3{font-size:15px;color:var(--dim);margin:0 0 8px}
+.fx ul{list-style:none;padding:0;margin:0}
+.fx li{border-top:1px solid var(--line);padding:13px 0}
+.fx b{display:block;font:400 17px/1.4 var(--sans);margin-bottom:3px}
+.fx span{color:var(--dim);font-size:17px;line-height:1.5}
+.fx i{font:normal 12px/1 var(--sans);color:var(--dim);border:1px solid var(--line);border-radius:9px;padding:2px 7px;margin-left:6px;white-space:nowrap;vertical-align:2px}
+
+/* Apps */
+.apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px 32px}
+.apps p{margin:0;color:var(--dim);font-size:17px}
+.apps .scr{margin-bottom:14px}
+@media(max-width:900px){.apps{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.apps{grid-template-columns:minmax(0,1fr)}}
+
+/* Nachgebaute Bildschirme: 320 x 240 Punkte wie das MP02, skaliert mit der Breite */
+.scr{container-type:inline-size;position:relative;display:block;width:100%;aspect-ratio:4/3;background:#000e00;border:1px solid var(--line);overflow:hidden;font-family:var(--sans);font-weight:400;color:#fff;hyphens:none;-webkit-hyphens:none}
+.scr .in{position:absolute;inset:0;--u:1px}
+@supports (width:1cqw){.scr .in{--u:calc(100cqw / 320)}}
+.scr .in>*,.scr .tx,.scr .bb{position:absolute}
+.scr .k{left:0;right:0;top:0;overflow:hidden}
+.scr svg{left:0;top:0;width:100%;height:100%}
+.tx{left:calc(var(--x)*var(--u));right:calc(6*var(--u));top:calc((var(--y) - 1.088*var(--s))*var(--u));font-size:calc(var(--s)*var(--u));line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx.r{left:auto;right:calc(var(--x)*var(--u));text-align:right}
+.tx.c{left:calc(5*var(--u));right:calc(5*var(--u));text-align:center}
+.d{color:rgba(255,255,255,.506)}
+.bb{width:max-content;font-size:calc(24*var(--u));line-height:calc(26.88*var(--u));padding:calc(4.3*var(--u)) calc(12*var(--u)) 0;border-radius:calc(12*var(--u));white-space:nowrap}
+
+/* Tasten */
+.kb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 40px}
+.kb dl{margin:0;display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:5px 16px;font-size:17px}
+.kb dt{font-family:var(--sans);font-size:15px;padding-top:2px;max-width:11em}.kb dd{margin:0;color:var(--dim)}
+@media(max-width:900px){.kb{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.kb{grid-template-columns:minmax(0,1fr)}}
+
+/* Installation */
+ol.steps{padding:0;margin:32px 0 0;list-style:none;counter-reset:s}
+.steps li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;padding:20px 0;border-top:1px solid var(--line);counter-increment:s}
+.steps li::before{content:counter(s);font:300 28px/1.1 var(--sans);color:var(--dim)}
+.steps p{margin:0;color:var(--dim)}
+pre{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0 0;position:relative}
+pre{padding-top:44px}
+.cp{position:absolute;top:6px;right:6px;min-height:30px;padding:0 10px;border-radius:15px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px var(--sans);cursor:pointer}
+.stufen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:48px}
+.stufen p{color:var(--dim);margin:.3em 0 0}
+@media(max-width:760px){.stufen{grid-template-columns:minmax(0,1fr)}}
+
+footer{border-top:1px solid var(--line);padding:0 0 52px;color:var(--dim);font-size:15px}
+footer p{margin:0 0 .5em;max-width:60em}
+.flug{opacity:.45;display:block;width:100%;height:64px;margin:0 0 20px}
+</style>
+</head>
+<body>
+
+<nav><div class="w"><b>MP02 Rebirth</b><a href="#warum">Why</a><a href="#fehler">Fixes</a><a href="#apps">Apps</a><a href="#anleitung">Keys</a><a href="#installation">Install</a><a href="#spenden">Donate</a><a href="https://github.com/moschle/mp02-rebirth" rel="noopener">GitHub</a><span class="lang"><a href="../" lang="de" hreflang="de">DE</a> · <a href="./" lang="en" hreflang="en" aria-current="page">EN</a></span></div></nav>
+
+<header><div class="w">
+  <div>
+    <h1>Rebirth of an icon</h1>
+    <p>An extended firmware for your Punkt. MP02 OG – let’s get the dove flying again.</p>
+    <a class="btn p" href="#installation">Install</a><a class="btn" href="#fehler">Fixes</a>
+  </div>
+  <canvas class="boot" id="boot" role="img" aria-label="Boot animation: a white dot grows, turns into a dove and flies away."></canvas>
+</div></header>
+
+<section id="warum" class="essay"><div class="w">
+  <h2>Why</h2>
+  <div class="t">
+    <p>From 2018 on, the MP02 was my only phone, for years. I believed the company’s promises to lead me into a simpler, more conscious life, while living up to ecological and privacy maxims.</p>
+    <p>How disappointed I was. After the first device, in which screws came loose inside, support fobbed me off for years until I finally got a replacement. The bug fixes that really affected me were on the list of cases to be solved time after time, one promise followed the next, and in the end I even bought the new MP02, only because they said everything would be better now. Again I was disappointed, and after years of loyalty I gave up. My iPhone took possession of me again.</p>
+    <p>Punkt’s failure doesn’t only concern their phone, it concerns almost all of their products: the landline phone with miserable call quality and magnets too weak for wall mounting, the USB docking station with too little power, the alarm clock that tips over and beeps sterilely. Only the power strip does good service – and of course it isn’t available anymore. Everything the company can do, it drops and tries to rebuild instead of getting to the bottom of it. That’s how many side projects, like Apostrophy, the portal for mail and calendar whose first version came with the new model, fail fast, and they burn energy that’s needed in development. The current smartphones are yet another example of a good idea badly executed.</p>
+    <p>After years of thinking there was hope for improvement on the new MP02, I only recently discovered that the solution had been lying in front of me for years: the OG MP02. A software review exposed so many weak spots that the BlackBerry cooperation looks like a joke – almost all the basic bugs could be fixed in a day. The entanglement of Android and their own interface hadn’t even switched off the touchscreen mode, that’s why the phone swallowed the first key press. The clock ran a query every second instead of every minute. And a hidden feature that was supposed to put the phone on silent when you lay it face down on the table caused a constant barrage of internal sensor queries – it wasn’t even mentioned in the manual.</p>
+    <p>My thesis by now: the successor model was never needed. We fell for a chaotic company. So I wrote an alternative firmware that fixes all the bugs I know of, adds some sensible new features and for the first time makes the phone one that actually works as a sidephone or, as in my case, as a mainphone.</p>
+    <p>Right now I’m still checking how far I can source spare parts to help the device to a longer life. I want to encourage all of you to give it a second chance. Because it is still a great phone – now finally with software to match.</p>
+    <p class="dim">Moritz Schlenstedt, Leipzig</p>
+  </div>
+</div></section>
+
+<section id="fehler"><div class="w">
+  <h2>What I fixed</h2>
+  <p class="t dim" style="margin:0 0 40px">First the bugs in Punkt’s own software, then what’s new. Everything here is built. What I haven’t been able to confirm on my own device yet is marked “testing”.</p>
+  <div class="fx" id="fx"></div>
+</div></section>
+
+<section id="apps"><div class="w">
+  <h2>Apps</h2>
+  <p class="t dim" style="margin:0 0 40px">What I missed in everyday life I built in, in Punkt’s style and as frugal as possible. The only things running in the background are the calendar sync every four hours, and podcasts downloading while the phone rests.</p>
+  <div class="apps" id="appl"></div>
+  <div class="apps" style="margin-top:48px">
+    <div><h3>Calendar</h3><p>Events from iCloud or any other CalDAV calendar, with reminders. # looks up the connection to the event’s location.</p></div>
+    <div><h3>Tickets</h3><p>Tickets like the Deutschlandticket offline, large and bright for showing.</p></div>
+    <div><h3>Codes</h3><p>Sign-in codes for two-factor authentication, without a network.</p></div>
+    <div><h3>Contacts</h3><p>Search via the number keys, favourites and speed dial.</p></div>
+    <div><h3>Notes</h3><p>Simple text notes, as .txt files in the “Notizen” folder.</p></div>
+    <div><h3>Home screen</h3><p>Built like Punkt’s own, with clock, menu and status menu, without the sensor running nonstop.</p></div>
+  </div>
+  <p class="t dim" style="margin:40px 0 0;font-size:17px">The phone UI is German for now; English strings are planned.</p>
+</div></section>
+
+<section id="anleitung"><div class="w">
+  <h2>Keys</h2>
+  <p class="t dim" style="margin:0 0 40px">Punkt never properly explained its shortcuts. Here they all are, the old ones and the new ones. On the phone: Helfer › Tastenkürzel.</p>
+  <div class="kb" id="kb"></div>
+</div></section>
+
+<section id="installation"><div class="w">
+  <h2>Installation</h2>
+  <p class="t dim">You need a Mac or Linux computer, a USB-C cable and half an hour. The script walks you through it. You don’t have to unlock anything, and everything can be removed again.</p>
+  <a class="btn p" href="../download/mp02-rebirth.zip">Download MP02 Rebirth</a>
+  <ol class="steps">
+    <li><div><h3>Charge the battery</h3><p>At least 60 percent. Older batteries collapse under load, so the installer puts each app on one at a time with a pause and stops if the phone restarts.</p></div></li>
+    <li><div><h3>Turn on USB debugging</h3><p>Settings › About, press “Build number” seven times. Then Settings › System › Developer options › USB debugging. Plug in the phone and choose “Allow” on the phone.</p></div></li>
+    <li><div><h3>Install adb</h3><p>The program the computer uses to talk to the phone.</p><pre><button class="cp" type="button">Copy</button><code>brew install android-platform-tools   # Mac
+sudo apt install adb                   # Linux</code></pre></div></li>
+    <li><div><h3>Start the installer</h3><p>Unpack the package and start it in the terminal.</p><pre><button class="cp" type="button">Copy</button><code>cd mp02-rebirth-0.1 && bash installer.sh</code></pre></div></li>
+    <li><div><h3>Afterwards</h3><p>To learn the keys, turn on Helfer › Tastenhilfe. Once everything runs, turn USB debugging off again.</p></div></li>
+  </ol>
+  <div class="stufen">
+    <div><h3>Stage 1: Apps and settings</h3><p>The apps, the Helfer (helper), faster menus, silent with vibration and the battery settings. The installer takes care of this.</p></div>
+    <div><h3>Stage 2: System</h3><p>First key press, deep sleep, sensor and clock, call log, SMS editing. Only with an unlocked bootloader and your own backup. The scripts modify the images of your own phone; I don’t distribute Punkt software.</p></div>
+  </div>
+</div></section>
+
+<section id="spenden"><div class="w t">
+  <h2>Donate</h2>
+  <p>The firmware is free and will stay free. If you like, you can help with a donation, above all with the search for spare parts and new batteries.</p>
+  <p id="spk"></p>
+  <p class="dim" id="spn">I’m setting up the donation accounts right now.</p>
+  <p class="dim">Please report bugs and wishes as a <a href="https://github.com/moschle/mp02-rebirth/issues" rel="noopener">GitHub issue</a>.</p>
+  <script>
+  // Spendenkanaele: Benutzernamen eintragen, dann erscheinen die Knoepfe von selbst. Leer = kein Knopf.
+  { const SPENDEN = { liberapay: 'moschle', kofi: 'moschle', github: '' };
+    const L = { liberapay: ['Liberapay', 'https://liberapay.com/'], kofi: ['Ko-fi', 'https://ko-fi.com/'], github: ['GitHub Sponsors', 'https://github.com/sponsors/'] };
+    const h = Object.keys(L).filter(k => /^[\w.-]+$/.test(SPENDEN[k])).map(k => '<a class="btn" rel="noopener" href="' + L[k][1] + SPENDEN[k] + '">' + L[k][0] + '</a>').join(' ');
+    if (h) { document.getElementById('spk').innerHTML = h; document.getElementById('spn').remove(); } }
+  </script>
+</div></section>
+
+<footer>
+  <canvas class="flug" id="flug" aria-hidden="true"></canvas>
+  <div class="w">
+  <p>MP02 Rebirth is an independent project with no connection to Punkt Tronics or BlackBerry. “Punkt” and “MP02” are trademarks of their owners and are named only to describe the device. The screens above are recreated, their content made up.</p>
+  <p>Map data in the app: Esri, HERE, Garmin, © OpenStreetMap contributors. Use at your own risk.</p>
+  <p>Source: <a href="https://github.com/moschle/mp02-rebirth" rel="noopener">github.com/moschle/mp02-rebirth</a> · <a href="https://github.com/moschle/mp02-rebirth/issues" rel="noopener">Report a bug</a> · <a href="../" lang="de" hreflang="de">Deutsch</a></p>
+</div></footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Reparaturen. Oben nur Fehler aus Punkts Originalsoftware (BACKLOG.md: F = Forenklagen, C = Funde in Punkts Code),
+   darunter neue Funktionen und Apps. Fehler aus der eigenen Entwicklung gehören nicht hierher.
+   T = gebaut, am Gerät noch nicht bestätigt (BACKLOG.md, VOR_ORT.md) ---------- */
+const T=1;
+const FX=[
+ ['Punkt’s bugs: controls',[
+  ['The first key press counts','Punkt had left Android in touchscreen mode. That’s why the menu often swallowed the first press.'],
+  ['Faster menus','Punkt’s transitions were sluggish. They stay, but take only half the time now.'],
+  ['Adjustable brightness','Punkt offered no slider. Now five levels, the lowest darker than Punkt allowed.'],
+  ['Auto lock','Punkt’s setting only set the screen timeout and showed “Never” for unknown values. The Helfer sets 15 to 120 seconds properly.'],
+  ['Editing long SMS','The cursor could only be moved character by character. Up and down now jump line by line.'],
+  ['Silent with vibration','Silent in the status menu took the vibration away too. Now the phone keeps vibrating.',T],
+  ['Better keyboard','TT9 replaces Punkt’s input: exportable dictionary, reliable modes, capitalisation can be switched off.'],
+  ['German texts','Missing and wrong translations in Punkt’s apps are filled in and corrected.'],
+  ['All tones as alarm','All 48 Punkt tones can now be chosen as alarm sound.'],
+  ['Battery in percent','The status bar only showed the icon.',T],
+  ['Lock sounds can be switched off','The sounds on locking and unlocking couldn’t be turned off.',T],
+  ['Shortcuts explained','Punkt never fully described its shortcuts. They are below and on the phone.',T]]],
+ ['Punkt’s bugs: battery',[
+  ['Motion sensor sleeps','Punkt’s home screen kept it awake all the time for a hidden flip-over feature, around a hundred wakeups per second. Measured now: none.'],
+  ['Clock once a minute','The lock screen clock queried time, network and battery every second. Now only when the minute changes.'],
+  ['Deep sleep on','Punkt had switched off Android’s Doze completely. Now the phone sleeps when it’s lying still.'],
+  ['Warning at 20 percent','The battery warning only came at 15 percent, and so too late. Warning and battery saver now kick in at 20.'],
+  ['Needless services off','GPS keep-alive, update service, ANT, eMBMS, Kika and BlackBerry’s check service ran along for no use.'],
+  ['Service without the part','A Qualcomm service searched every second for a part that isn’t in the MP02.',T]]],
+ ['Punkt’s bugs: calls',[
+  ['Names in the call log','Punkt’s call log queried the phone book separately for every entry, never closed the queries and only matched numbers exactly. Now it uses Android’s number lookup and cleans up.',T],
+  ['Volume during a call','It was hidden behind pressing up twice. Now up and down change it directly.',T],
+  ['USB-C headsets in calls','The audio driver can do it, only Punkt’s audio policy didn’t register USB for calls.',T],
+  ['Second microphone','Noise suppression with the rear microphone was prepared, but switched off. A test image switches it on.',T],
+  ['Screen off at the ear','Without a proximity sensor the screen stayed on at the ear. Now the motion sensor recognises the position during a call and locks screen and keys.',T],
+  ['Answer on speaker','The speaker could only be switched on after answering. Holding Answer does both.',T]]],
+ ['New features',[
+  ['Warm light','Android’s night light was there, just hidden. Now always or in the evening, in three strengths.'],
+  ['Brightness by time of day','Without a light sensor the phone goes by the position of the sun: bright by day, dark at night.'],
+  ['Colours','Punkt green, black or light.',T],
+  ['Quiet mode','One switch takes away data, Wi-Fi and Bluetooth. Calls and SMS get through, only from favourites if you want.',T],
+  ['Charging reminder at 80 percent','The Helfer vibrates and reminds you to unplug.',T],
+  ['Lift to answer','If you want, it’s enough to raise the ringing phone to your ear.',T],
+  ['Skip one alarm','The next alarm is skipped, the repetition stays.',T],
+  ['Gentle wake-up and bedtime','Quiet pre-alarm, swelling tone, and in the evening calm with a dark, warm screen.',T],
+  ['Calendar reminds you','The calendar shows recurring events completely and reminds you at the set time.',T],
+  ['Back up SMS','All SMS as a spreadsheet in the Download folder.',T],
+  ['Location without GPS','Positioning via Wi-Fi networks and cell tower, once at the press of a key.',T]]],
+ ['New apps',[
+  ['Weather, Dictation','Checked on the device. Forecast with a 24-hour curve, and voice notes with one key.'],
+  ['Map, Departures, Listen','Map with walking routes, departure boards and connections, audiobooks, podcasts and radio.',T],
+  ['Calendar, Tickets, Codes','Events via CalDAV, tickets offline and codes for two-factor sign-in.',T],
+  ['Focus, Anki, Helfer','Breathing and pomodoro, flashcards, and all the new settings in one place.',T],
+  ['Home, Phone, Contacts','Built like Punkt’s own, with the same flows, without their bugs.',T],
+  ['Messages, Alarm, Notes','SMS as a thread with templates, alarm with timer and stopwatch, notes as plain files.',T]]]
+];
+document.getElementById('fx').innerHTML=FX.map(([g,a])=>'<div><h3>'+g+'</h3><ul>'+a.map(([t,d,x])=>'<li><b>'+esc(t)+(x?'<i>testing</i>':'')+'</b><span>'+esc(d)+'</span></li>').join('')+'</ul></div>').join('');
+
+/* ---------- Nachgebaute Bildschirme (Masse aus common/.../Punkt.java, 320 x 240) ---------- */
+const tx=(x,y,s,t,c='')=>'<span class="tx '+c+'" style="--x:'+x+';--y:'+y+';--s:'+s+'">'+esc(t)+'</span>';
+// Liste wie Punkt.Liste: Kopf 84, gewaehlte Zeile 56 hoch (40 px Schrift bei x 5), sonst 32 (24 px bei x 30)
+function liste(items,sel,H=240){
+  let o='',top=84,sub=items[sel][1]?22:0;
+  items.forEach((it,i)=>{
+    if(i===sel){const y=top+56*.74;o+=tx(5,y,40,it[0]);if(it[1])o+=tx(30,y+24,19.2,it[1],'d');return}
+    const y=i<sel?top-(sel-i)*32+32*.72:top+56+sub+(i-sel-1)*32+32*.78;
+    if(y+7>H||y<0)return;o+=tx(30,y,24,it[0],'d');
+  });return o}
+function wetter(){
+  const T=[7,7,6.8,6.4,6,5.4,4.8,4.3,3.8,3.4,3,2.6,2.3,2.1,2,2.2,2.8,3.6,4.6,5.6,6.6,7.3,7.8,8,7.8],
+        P=[60,70,80,75,60,40,30,20,15,10,10,5,5,5,10,15,20,30,40,50,55,60,65,60,55],
+        h0=14,n=25,x0=27,x1=312,gT=116,gB=200,dx=(x1-x0)/(n-1);
+  let lo=Math.min(...T),hi=Math.max(...T),iLo=T.indexOf(lo),iHi=T.indexOf(hi);
+  const Y=v=>gB-(v-lo)/(hi-lo)*(gB-gT);
+  let s='<svg viewBox="0 0 320 240" aria-hidden="true">';
+  P.forEach((p,i)=>{if(p>5){const bh=(gB-gT)*p/100,x=x0+i*dx;s+='<rect x="'+(x-dx*.35).toFixed(2)+'" y="'+(gB-bh).toFixed(2)+'" width="'+(dx*.7).toFixed(2)+'" height="'+bh.toFixed(2)+'" fill="rgba(255,255,255,.25)"/>'}});
+  s+='<rect x="'+(x0-dx/2)+'" y="'+gB+'" width="'+(x1-x0+dx)+'" height="1" fill="rgba(255,255,255,.25)"/>';
+  s+='<polyline fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" points="'+T.map((v,i)=>(x0+i*dx).toFixed(2)+','+Y(v).toFixed(2)).join(' ')+'"/>';
+  const f='font-family="Noto Sans,sans-serif"';
+  s+='<text '+f+' font-size="13" fill="#fff" x="'+Math.min(x1-16,x0+iHi*dx-8)+'" y="'+Math.max(114,Y(hi)-5)+'">'+Math.round(hi)+'°</text>';
+  s+='<text '+f+' font-size="13" fill="#fff" x="'+(x0+iLo*dx-8)+'" y="'+Math.min(gB-3,Y(lo)+15)+'">'+Math.round(lo)+'°</text>';
+  for(let i=0;i<n;i+=6){const t=i?String((h0+i)%24).padStart(2,'0'):'jetzt';s+='<text '+f+' font-size="12" fill="rgba(255,255,255,.506)" x="'+(i?x0+i*dx:5)+'" y="214"'+(i?' text-anchor="middle"':'')+'>'+t+'</text>'}
+  s+='</svg>';
+  return s+tx(7,20,16,'Leipzig · So. 13. Dez.','d')+tx(5,82,64,'7°')+tx(81,46,17,'leichter Regen')+tx(81,68,17,'2° / 8°','d');
+}
+function karte(){
+  let s='<svg viewBox="0 0 320 240" aria-hidden="true"><rect width="320" height="240" fill="#232423"/>'
+   +'<path d="M-10 18 C80 30 150 6 330 40 L330 0 L-10 0Z" fill="#1a1b1a"/>'
+   +'<rect x="168" y="138" width="62" height="44" rx="3" fill="#263026"/>'
+   +'<g fill="none" stroke="#353635" stroke-linecap="round">'
+   +'<path stroke-width="3" d="M0 64H320M0 172H320M60 0V240M106 40L40 240M290 0V240M200 60L320 196"/>'
+   +'<path stroke-width="6" d="M150 -5V245M250 -5V245"/>'
+   +'<path stroke-width="9" d="M-5 120H325"/>'
+   +'<path stroke-width="7" d="M-5 220C90 205 210 230 325 208"/></g>'
+   +'<text x="16" y="113" font-family="Noto Sans,sans-serif" font-size="9" fill="rgba(255,255,255,.4)">Karl-Liebknecht-Str.</text>'
+   +'<path d="M150 186V120H250V68" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>'
+   +'<circle cx="250" cy="68" r="9" fill="none" stroke="#fff" stroke-width="3"/>'
+   +'<circle cx="150" cy="186" r="20" fill="rgba(255,255,255,.25)"/><circle cx="150" cy="186" r="8" fill="#000e00"/><circle cx="150" cy="186" r="6" fill="#fff"/>'
+   +'<rect width="320" height="30" fill="rgba(0,14,0,.9)"/><rect y="204" width="320" height="36" fill="rgba(0,14,0,.9)"/></svg>';
+  return s+tx(7,21.1,17,'Gewandhaus','d')+tx(7,227.4,15,'In 120 m: Rechts – Karl-Liebknecht-Straße');
+}
+function telefon(){
+  // Gespraech: Auswahl oben (bis y 170), Zustand, Name und Dauer unten, Meldung ganz unten
+  const a=50.4;
+  return '<div class="k" style="height:calc(170*var(--u))">'+tx(30,a-32+23.04,24,'Lautsprecher anschalten','d')+tx(5,a+41.44,40,'Stumm')+tx(30,a+56+24.96,24,'Halten','d')+'</div>'
+   +tx(5,182,24,'Im Gespräch','d')+'<span class="tx" style="--x:5;--y:214;--s:24;right:calc(80*var(--u))">Anna</span>'+tx(5,214,24,'03:12','r')+tx(0,235,14,'Lautstärke 4 von 7','c d');
+}
+function nachrichten(){
+  const B=[[0,'Gestern 18:02',['Bist du morgen','in der Stadt?']],[1,'18:05',['Ja, ab drei.']],[0,'18:06',['Bis morgen!']]];
+  let y=34,o='',L=[];
+  B.forEach(b=>{const h=20+b[2].length*26.88+14;L.push([y,h]);y+=h+8});
+  const ges=y,f=B.length-1,oben=L[f][1]>240||f<B.length-1?L[f][0]-4:L[f][0]+L[f][1]-240+8;
+  o+=tx(5,22-oben,16,'Anna','d');
+  B.forEach((b,i)=>{
+    const [by,h]=L[i],yy=by-oben,fo=i===f,ich=b[0];
+    o+='<span class="tx '+(ich?'r ':'')+(fo?'':'d')+'" style="--x:16;--y:'+(yy+15)+';--s:16">'+esc(b[1])+'</span>';
+    const bg=ich?(fo?'rgba(255,255,255,.35)':'rgba(255,255,255,.1)'):(fo?'#fff':'rgba(255,255,255,.2)'),
+          fg=ich?(fo?'#fff':'rgba(255,255,255,.506)'):(fo?'#1e1e1e':'rgba(255,255,255,.8)');
+    o+='<div class="bb" style="'+(ich?'right':'left')+':calc(5*var(--u));top:calc('+(yy+20).toFixed(2)+'*var(--u));height:calc('+(h-20).toFixed(2)+'*var(--u));background:'+bg+';color:'+fg+'">'+b[2].map(esc).join('<br>')+'</div>';
+  });
+  const len=Math.max(8,240*240/ges),by=(240-len)*oben/Math.max(1,ges-240);
+  return o+'<div style="right:0;width:calc(3*var(--u));top:calc('+by.toFixed(2)+'*var(--u));height:calc('+len.toFixed(2)+'*var(--u));background:rgba(255,255,255,.25)"></div>';
+}
+const APPS=[
+ ['Map',karte(),'Dark map with your location, place search and walking routes with the instruction for the next turn. Location only runs while the map is open.'],
+ ['Weather',wetter(),'The temperature large, below it the next 24 hours as a line and rain as grey bars. Down shows the week.'],
+ ['Departures',liste([['Verbindung','suchen'],['Leipzig Hbf'],['Leipzig, Augustusplatz']],0),'Departure boards and connections all over Germany, optionally with your own location as the start.'],
+ ['Listen',liste([['Weiterhören','Die Nachrichten vom 12.12.2026'],['Musik'],['Hörbücher','3 Titel'],['Podcasts','5 Sendungen']],1),'Audiobooks, podcasts, music and radio with chapters, speed and sleep timer. New episodes download while the phone rests.'],
+ ['Phone',telefon(),'Dialling, call log and calls like with Punkt. During a call, up and down change the volume.'],
+ ['Messages',nachrichten(),'SMS as a thread with bubbles, templates for quick replies and a cursor that jumps line by line.'],
+ ['Dictation',liste([['Neue Aufnahme','Punkt startet'],['Fr. 11. Dez., 18:40'],['Do. 10. Dez., 07:15']],0),'Voice notes with one key. Recording continues when the screen goes off.'],
+ ['Focus',liste([['Atmen','6 Atemzüge pro Minute · 4/6'],['Meditation 10'],['Meditation 20'],['Pomodoro']],0),'Breathing at an adjustable pace with vibration, meditation and pomodoro.'],
+ ['Anki',liste([['Französisch','12 neu · 30 fällig'],['Hauptstädte'],['Chemie › Elemente']],0),'Flashcards via AnkiDroid, synced with AnkiWeb. The Punkt key shows the answer, 1 to 4 rate it.'],
+ ['Alarm',liste([['Wecker','06:30 Wochentage'],['Timer'],['Stoppuhr']],0),'Alarm, timer and stopwatch. All Punkt tones as alarm sound, gently getting louder if you want.'],
+ ['Helfer',liste([['Helligkeit','3 von 5'],['Farben'],['Warmes Licht'],['Bildschirm aus nach']],0),'Brightness, warm light, colours, quiet mode, silent, phone settings, key help and the manual.'],
+];
+document.getElementById('appl').innerHTML=APPS.map(([t,h,d])=>'<div><div class="scr" role="img" aria-label="Screen of the '+t+' app (recreated)"><div class="in" aria-hidden="true">'+h+'</div></div><h3>'+t+'</h3><p>'+esc(d)+'</p></div>').join('');
+
+const KB=[
+ ['Home screen',[['Digit','dial'],['0 long','+ for abroad'],['1 long','voicemail'],['2–9 long','speed dial'],['Answer','call log']]],
+ ['Calls',[['Answer short','answer'],['Answer long','on speaker'],['up, down','volume'],['Punkt','options during a call'],['* long','mute'],['to the ear','screen off']]],
+ ['SMS',[['up, down','line in the text'],['hold','keep going by lines'],['Punkt','send, draft']]],
+ ['Map',[['arrows, 2/8, 4/6','move'],['1 / 3','zoom out, in'],['5','to me'],['#','search place, route'],['0 twice','clear route']]],
+ ['Departures',[['#','search stop'],['*','reload'],['4 / 6','earlier, later'],['5','return trip']]],
+ ['Listen',[['Punkt, 5','play, pause'],['4 / 6','30 s back, forward'],['1 / 3','chapter'],['7 / 9','speed'],['8','sleep timer']]],
+ ['Calendar',[['up, down','day'],['2 / 8','week'],['1 / 3','month'],['0','today'],['#','route to the event']]],
+ ['Weather',[['down','week'],['1 / 3','change place'],['0','weather here'],['*','reload']]],
+ ['Dictation',[['Punkt','record, play'],['5','pause'],['4 / 6','10 s back, forward'],['0 twice','delete']]]
+];
+document.getElementById('kb').innerHTML=KB.map(([t,r])=>'<div><h3>'+esc(t)+'</h3><dl>'+r.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl></div>').join('');
+
+for(const b of document.querySelectorAll('.cp'))b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.parentElement.querySelector('code').textContent);b.textContent='Copied'}catch(e){b.textContent='Please select'}setTimeout(()=>b.textContent='Copy',1800)});
+
+/* ---------- Startanimation (gleichlautend mit extern/boot/taube.py): Punkt waechst, wird zur Taube, fliegt nach links davon ---------- */
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+const PI=Math.PI,sin=Math.sin,cos=Math.cos;
+const weich=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
+// Fluegelstellung: Abschlag bis 0.58 (lang, gestreckt), Aufschlag kurz mit geknickter Hand; g = Gleiten
+function pose(phase,g){
+  const p=((phase%1)+1)%1,AB=.58;let arm,hand,lang,hub;
+  if(p<AB){const u=p/AB,e=(1-cos(PI*u))/2;arm=74-126*e;hand=arm+16*sin(PI*u);lang=1;hub=-1.6*sin(PI*u)}
+  else{const u=(p-AB)/(1-AB),e=(1-cos(PI*u))/2;arm=-52+126*e;hand=arm-32*Math.pow(sin(PI*u),.8);lang=1-.3*sin(PI*u);hub=1.2*sin(PI*u)}
+  return [arm+(52-arm)*g,hand+(40-hand)*g,lang+(1-lang)*g,hub*(1-g)]}
+function fluegel(c,sx,sy,arm,hand,lang,k,vor){
+  const ra=arm*PI/180,rh=hand*PI/180,LA=23*k,LH=42*k*lang,n=.34-vor,
+    ax=LA*(n*sin(ra)-.3*cos(ra)),ay=-LA*(sin(ra)-.25*cos(ra)),
+    hx=LH*((n+.22)*sin(rh)-.3*cos(rh)),hy=-LH*(sin(rh)-.25*cos(rh)),
+    wx=sx+ax,wy=sy+ay,d=hy<0?1:-1,q=Math.min(1,Math.abs(hy)/(.45*Math.hypot(hx,hy)+.01)),rx=sx+25*k,ry=sy+4*k;
+  let ex=0,ey=0;
+  c.beginPath();c.moveTo(sx-2*k,sy+2*k);c.quadraticCurveTo(sx+ax*.5-4*k,sy+ay*.5,wx-2*k,wy);
+  for(let i=0;i<7;i++){
+    const a=d*q*(i*10.5-4)*PI/180,f=1-.02*i-.014*i*i,tx=wx+f*(hx*cos(a)-hy*sin(a)),ty=wy+f*(hx*sin(a)+hy*cos(a)),
+      a2=d*q*(i*10.5+3)*PI/180,f2=f*.86;
+    ex=wx+f2*(hx*cos(a2)-hy*sin(a2));ey=wy+f2*(hx*sin(a2)+hy*cos(a2));
+    if(i===0)c.quadraticCurveTo(wx+hx*.5-3.2*k*q,wy+hy*.5,tx-k*q,ty);else c.lineTo(tx-k*q,ty);
+    c.quadraticCurveTo(tx+1.8*k*q,ty-d*1.6*k*q,ex+2.4*k*q,ey);c.lineTo(ex,ey)}
+  const hk=wx+19*k,hl=wy+3*k;
+  c.quadraticCurveTo((ex+hk)/2+2*k,(ey+hl)/2-d*2*k*q,hk,hl);
+  for(let i=1;i<4;i++){const x0=hk+(rx-hk)*(i-1)/3,y0=hl+(ry-hl)*(i-1)/3,x1=hk+(rx-hk)*i/3,y1=hl+(ry-hl)*i/3;
+    c.quadraticCurveTo((x0+x1)/2+3*k,(y0+y1)/2+.8*k,x1,y1)}
+  c.lineTo(sx+10*k,sy+8*k);c.closePath();c.fill()}
+function taube(c,x,y,s,phase,g,bg){
+  const [arm,hand,lang,hub]=pose(phase,g),[arm2,hand2,lang2]=pose(phase-.04,g);
+  c.save();c.translate(x,y+hub*s);c.scale(s,s);c.rotate((-4+2*hub)*PI/180);c.fillStyle='#fff';
+  fluegel(c,-4,-9,arm2*.9,hand2*.9,lang2,.9,.42);
+  const sp=1+.08*hub;c.beginPath();c.moveTo(17,-5);
+  for(let i=0;i<6;i++){const a=(-15+i*7.2*sp)*PI/180,L=28-.9*Math.abs(i-2.5),tx=18+L*cos(a),ty=L*sin(a),a2=a+3.6*sp*PI/180;
+    c.lineTo(tx-1.6,ty-1.5);c.quadraticCurveTo(tx+1.2,ty,tx-.8,ty+1.8);if(i<5)c.lineTo(18+(L-3.2)*cos(a2),(L-3.2)*sin(a2))}
+  c.lineTo(17,6);c.closePath();c.fill();
+  c.beginPath();c.moveTo(-23,-13);c.bezierCurveTo(-14,-17,0,-15,10,-11);c.bezierCurveTo(16,-8.5,20,-6.5,24,-5);c.lineTo(24,5.5);
+  c.bezierCurveTo(17,9,8,12.3,-3,12.3);c.bezierCurveTo(-14,12.3,-24,9.5,-26,1);c.bezierCurveTo(-27.5,-4,-27,-9,-23,-13);c.closePath();c.fill();
+  c.beginPath();c.arc(-27.6,-11.6,5.8,0,2*PI);c.fill();
+  c.beginPath();c.moveTo(-31.6,-14.6);c.bezierCurveTo(-34.4,-13.6,-37,-12,-38.8,-9.8);c.bezierCurveTo(-36.8,-9.5,-34.6,-8.8,-32.6,-7.8);c.closePath();c.fill();
+  c.fillStyle=bg;c.beginPath();c.arc(-29.8,-12.7,1.05,0,2*PI);c.fill();c.fillStyle='#fff';
+  fluegel(c,-6,-7,arm,hand,lang,1,0);
+  c.restore();
+}
+function passen(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.round(r.width*d),h=Math.round(r.height*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}return [w,h]}
+const W=320,H=240,LANG=300;
+function bild(c,f){ // f: Bildnummer bei 30 Bildern pro Sekunde
+  c.fillStyle='#000';c.fillRect(0,0,W,H);c.fillStyle='#fff';
+  const punkt=(x,y,r,al)=>{c.globalAlpha=al;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill();c.globalAlpha=1};
+  if(f<18){punkt(W/2,H/2,1+5*Math.pow(Math.min(f,17)/17,.6),1);return}
+  f-=18;
+  if(f<114){const t=f/113;
+    if(t<.12){const u=t/.12;punkt(W/2+(W/2+10)*u*u,H/2,6*(1-u)+.5,1)}
+    else{const u=(t-.12)/.88,e=.62*u+.38*weich(u),g=weich((u-.4)/.08)*(1-weich((u-.56)/.08));
+      taube(c,W+80-(W+170)*e,H/2+16-24*weich(u)+7*sin(u*2*PI*1.1+.6)+5*g,1.7-.3*u,(f-.12*113)*.118,g,'#000')}
+    return}
+  f-=114;
+  if(f<120){punkt(W/2,H-28,2.5,.25+.2*Math.sin(f/60*2*Math.PI));return}
+  f-=120;
+  if(f<10)punkt(W/2,H-28,2.5,.25*(1-f/9));
+}
+const boot=document.getElementById('boot'),bc=boot.getContext('2d');
+let t0=null,sicht=true,laeuft=false;
+function zeichne(f){const [w]=passen(boot);bc.setTransform(w/W,0,0,w/W,0,0);bild(bc,f)}
+function schritt(ts){
+  if(!sicht||still.matches||document.hidden){laeuft=false;t0=null;return}
+  if(t0===null)t0=ts;
+  zeichne(((ts-t0)/1000*30)%LANG);requestAnimationFrame(schritt)}
+function los(){if(still.matches){zeichne(18+60);return}if(!laeuft&&sicht&&!document.hidden){laeuft=true;requestAnimationFrame(schritt)}}
+new IntersectionObserver(e=>{sicht=e[0].isIntersecting;los()}).observe(boot);
+document.addEventListener('visibilitychange',los);still.addEventListener('change',los);
+addEventListener('resize',()=>{if(still.matches)zeichne(78)});
+los();
+
+/* Fusszeile: die Taube fliegt einmal leise durchs Bild, wenn man unten ankommt */
+const flug=document.getElementById('flug'),fc=flug.getContext('2d');
+function flugBild(p,ph=.08){const [w,h]=passen(flug),d=window.devicePixelRatio||1;fc.setTransform(d,0,0,d,0,0);fc.clearRect(0,0,w,h);
+  const cw=w/d,x=cw+40-(cw+90)*p,g=weich((p-.42)/.06)*(1-weich((p-.56)/.06));taube(fc,x,34+3*Math.sin(p*8)+2*g,.45,ph,g,'#000e00')}
+let flog=false;
+new IntersectionObserver(e=>{if(!e[0].isIntersecting||flog)return;flog=true;
+  if(still.matches){flugBild(.25);return}
+  let s=null;const dauer=7000;const f=ts=>{if(s===null)s=ts;const p=(ts-s)/dauer;if(p>=1){const [w,h]=passen(flug);fc.clearRect(0,0,w,h);return}flugBild(p,((ts-s)/1000*3.3)%1);requestAnimationFrame(f)};requestAnimationFrame(f)
+},{threshold:.5}).observe(flug);
+}
+</script>
+</body>
+</html>
