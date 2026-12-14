@@ -63,6 +63,7 @@ public final class Ortung {
             cb.da(l, l == null ? letzterFehler[0] : null);
         };
         if (gps) {
+            starthilfe(c);
             ll[0] = new android.location.LocationListener() {
                 @Override public void onLocationChanged(Location l) { eins.da(l, null); }
                 @Override public void onStatusChanged(String s, int i, android.os.Bundle b) { }
@@ -81,6 +82,23 @@ public final class Ortung {
             if (ll[0] != null) try { lm.removeUpdates(ll[0]); } catch (Exception ignored) { }
             ui.removeCallbacksAndMessages(fertig);
         };
+    }
+
+    /**
+     * GPS-Starthilfe: Satellitenbahnen (XTRA) und Uhrzeit aus dem Netz nachladen lassen. Ohne SIM bekommt das MP02 keine
+     * Hilfe vom Mobilfunknetz und braucht sonst viele Minuten bis nie fuer den ersten Fix. Hoechstens alle 6 Stunden,
+     * nur wenn ohnehin geortet wird (kein Hintergrunddienst). Braucht ACCESS_LOCATION_EXTRA_COMMANDS.
+     */
+    public static void starthilfe(Context c) {
+        try {
+            android.content.SharedPreferences sp = c.getSharedPreferences("ortung", Context.MODE_PRIVATE);
+            long jetzt = System.currentTimeMillis();
+            if (Math.abs(jetzt - sp.getLong("xtra", 0)) < 6 * 3600000L) return;
+            android.location.LocationManager lm = (android.location.LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
+            boolean a = lm.sendExtraCommand(android.location.LocationManager.GPS_PROVIDER, "force_xtra_injection", null);
+            lm.sendExtraCommand(android.location.LocationManager.GPS_PROVIDER, "force_time_injection", null);
+            if (a) sp.edit().putLong("xtra", jetzt).apply();
+        } catch (Exception ignored) { }
     }
 
     // ---------- Gemeinsame letzte Position (Karten, Wetter) ----------

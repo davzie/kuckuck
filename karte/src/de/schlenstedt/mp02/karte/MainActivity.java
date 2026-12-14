@@ -246,6 +246,7 @@ public class MainActivity extends Activity implements LocationListener {
         try {
             Location l = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
             if (l != null && System.currentTimeMillis() - l.getTime() < 10 * 60000L) onLocationChanged(l);
+            Ortung.starthilfe(this);
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000, 3, this);
             if (!lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) { meldung = getString(R.string.gps_off_settings); gpsMeldung = true; }
         } catch (SecurityException | IllegalArgumentException e) { meldung = getString(R.string.no_gps_access); gpsMeldung = true; }
