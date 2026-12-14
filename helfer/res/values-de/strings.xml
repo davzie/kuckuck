@@ -446,4 +446,11 @@
     <string name="og_about">Über</string>
     <string name="og_reset">Zurücksetzen</string>
     <string name="og_more">Weitere von Punkt</string>
+    <string name="signal_color">Signalfarbe</string>
+    <string-array name="akzent_namen">
+        <item>keine</item>
+        <item>Bernstein</item>
+        <item>Grün</item>
+        <item>Blau</item>
+    </string-array>
 </resources>

@@ -62,6 +62,7 @@ public class Einstellungen extends Activity {
             it.add(new Punkt.Item(getString(R.string.brightness_by_time), get(this, HELL_AUTO) ? getString(R.string.on) : aus, HELL_AUTO));
             it.add(new Punkt.Item(getString(R.string.screen_off_after), getString(R.string.seconds, zeit() / 1000), "zeit"));
             it.add(new Punkt.Item(getString(R.string.colors), getResources().getStringArray(R.array.farbe_namen)[Farbe.modus(this)], "farbe"));
+            it.add(new Punkt.Item(getString(R.string.signal_color), getResources().getStringArray(R.array.akzent_namen)[akzent()], "akzent"));
             it.add(new Punkt.Item(getString(R.string.warm_light), wm[Warm.modus(this)], Warm.MODUS));
             if (Warm.modus(this) != 0) it.add(new Punkt.Item(getString(R.string.warmth), ws[Warm.staerke(this)], Warm.STAERKE));
             it.add(new Punkt.Item(getString(R.string.language), getResources().getStringArray(R.array.sprachen)[Sprache.aktuell()], "sprache"));
@@ -214,6 +215,12 @@ public class Einstellungen extends Activity {
         }
     }
 
+    int akzent() {
+        int a = 0;
+        try { a = android.provider.Settings.Global.getInt(getContentResolver(), Punkt.AKZENT_KEY, 0); } catch (Exception ignored) { }
+        return a < 0 || a >= Punkt.AKZENTE.length ? 0 : a;
+    }
+
     /** Mehrstufige Werte oeffnen eine Auswahlliste statt reihum zu schalten. */
     boolean wahl(String k) {
         String[] w; int jetzt;
@@ -221,6 +228,7 @@ public class Einstellungen extends Activity {
             case "hell": w = new String[HELL.length]; for (int i = 0; i < w.length; i++) w[i] = getString(R.string.brightness_of_5, i + 1); jetzt = hell() - 1; break;
             case "sprache": w = getResources().getStringArray(R.array.sprachen); jetzt = Sprache.aktuell(); break;
             case "farbe": w = getResources().getStringArray(R.array.farbe_namen); jetzt = Farbe.modus(this); break;
+            case "akzent": w = getResources().getStringArray(R.array.akzent_namen); jetzt = akzent(); break;
             case "zeit": w = new String[ZEIT.length]; jetzt = 0;
                 for (int i = 0; i < w.length; i++) { w[i] = getString(R.string.seconds, ZEIT[i] / 1000); if (ZEIT[i] <= zeit()) jetzt = i; } break;
             default:
@@ -238,6 +246,10 @@ public class Einstellungen extends Activity {
         if (k.equals("sprache")) { if (!Sprache.setze(i)) liste.status(getString(R.string.no_permission)); }
         else if (k.equals("hell")) hell(i + 1 - hell());
         else if (k.equals("farbe")) { if (Farbe.setze(this, i)) Punkt.fenster(this); else liste.status(getString(R.string.no_permission)); }
+        else if (k.equals("akzent")) {
+            try { android.provider.Settings.Global.putInt(getContentResolver(), Punkt.AKZENT_KEY, i); Punkt.farben(this); }
+            catch (SecurityException se) { liste.status(getString(R.string.no_permission)); }
+        }
         else if (k.equals("zeit")) putSys(android.provider.Settings.System.SCREEN_OFF_TIMEOUT, ZEIT[i]);
         else { p(this).edit().putInt(k, i).apply(); Warm.auto(this); }
     }

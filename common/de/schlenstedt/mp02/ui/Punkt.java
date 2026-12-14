@@ -20,6 +20,11 @@ public final class Punkt {
     // Nicht final: werden beim Start der App aus der Einstellung gelesen.
     public static int BG = 0xff000e00, FG = 0xffffffff, DIM = 0x81ffffff, FAINT = 0x40ffffff;
     public static final String FARBE = "mp02_farbe";
+    // Signalfarbe (Settings.Global mp02_akzent): 0 = keine (weiss), 1 = Bernstein, 2 = Gruen, 3 = Blau.
+    // Nur fuer Zustaende (arbeitet, laeuft, aktiv) – nie fuer Text oder Flaechen.
+    public static final String AKZENT_KEY = "mp02_akzent";
+    public static final int[] AKZENTE = {0xffffffff, 0xffef9f27, 0xff97c459, 0xff85b7eb};
+    public static int AKZENT = 0xffffffff;
     static {
         try {
             Context c = (Context) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
@@ -31,6 +36,9 @@ public final class Punkt {
         int f = 0;
         try { f = android.provider.Settings.Global.getInt(c.getContentResolver(), FARBE, 0); } catch (Exception ignored) { }
         BG = f == 1 ? 0xff000000 : 0xff000e00;
+        int a = 0;
+        try { a = android.provider.Settings.Global.getInt(c.getContentResolver(), AKZENT_KEY, 0); } catch (Exception ignored) { }
+        AKZENT = AKZENTE[a < 0 || a >= AKZENTE.length ? 0 : a];
     }
     public static final int HEAD = 84, FOCUS_H = 56, FOCUS_T = 40, FOCUS_X = 5, ROW_H = 32, ROW_T = 24, ROW_X = 30;
     public static final Typeface FONT = Typeface.DEFAULT;
@@ -308,7 +316,7 @@ public final class Punkt {
         float a = (float) (0.5 - 0.5 * Math.cos(2 * Math.PI * t)); // 0..1, weich
         int alt = p.getColor(); Paint.Style st = p.getStyle();
         p.setStyle(Paint.Style.FILL);
-        p.setColor((FG & 0x00ffffff) | ((int) (70 + 185 * a) << 24));
+        p.setColor((AKZENT & 0x00ffffff) | ((int) (70 + 185 * a) << 24));
         c.drawCircle(x, y, (2.5f + 2.0f * a) * k, p);
         p.setColor(alt); p.setStyle(st);
     }

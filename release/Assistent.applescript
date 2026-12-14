@@ -333,6 +333,19 @@ end zugaenge
 
 on einstellungen()
 	gem("einstellungen_setzen >/dev/null 2>&1; true")
+	-- Signalfarbe: nur für Zustände (der pulsierende Punkt); später in Einstellungen › Anzeige änderbar
+	try
+		set farben to {my tx("Bernstein", "Amber"), my tx("Grün", "Green"), my tx("Blau", "Blue"), my tx("Keine (weiß)", "None (white)")}
+		activate
+		set f to choose from list farben with title appTitel with prompt my tx("Signalfarbe" & linefeed & "Sie zeigt nur an, dass etwas läuft. Alles andere bleibt weiß.", "Signal colour" & linefeed & "It only shows that something is running. Everything else stays white.") default items {item 1 of farben} OK button name my tx("Weiter", "Continue") cancel button name my tx("Überspringen", "Skip")
+		if f is not false then
+			set nr to 0
+			repeat with i from 1 to 3
+				if (item 1 of f) is (item i of farben) then set nr to i
+			end repeat
+			gem("adb shell settings put global mp02_akzent " & nr & " >/dev/null 2>&1; true")
+		end if
+	end try
 end einstellungen
 
 on standardApps()

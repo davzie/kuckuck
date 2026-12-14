@@ -13,6 +13,7 @@ adb shell settings put global mp02_farbe 0
 adb shell settings put secure accessibility_display_inversion_enabled 0
 adb shell settings delete secure enabled_accessibility_services
 adb shell settings delete global mp02_tastenhilfe
+adb shell settings delete global mp02_akzent
 for d in 2 3 4 5 6 7 8 9; do adb shell settings delete global mp02_kurz$d >/dev/null 2>&1; done   # Kurzwahl der Kontakte-App
 for k in animator_duration_scale window_animation_scale transition_animation_scale; do adb shell settings put global $k 1; done
 adb shell settings put system vibrate_when_ringing 0
