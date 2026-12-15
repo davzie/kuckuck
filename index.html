@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MP02 Rebirth</title>
+<title>Kuckuck – für das Punkt MP02</title><link rel="icon" type="image/svg+xml" href="kuckuck.svg">
 <meta name="description" content="Eine erweiterte Firmware für das Punkt MP02 der ersten Generation: behobene Fehler, neue Apps, Tastenanleitung und Installation.">
 <meta name="theme-color" content="#000e00">
 <link rel="alternate" hreflang="de" href="./">
@@ -107,10 +107,11 @@ footer p{margin:0 0 .5em;max-width:60em}
 </head>
 <body>
 
-<nav><div class="w"><b>MP02 Rebirth</b><a href="#warum">Warum</a><a href="#fehler">Reparaturen</a><a href="#apps">Apps</a><a href="#anleitung">Anleitung</a><a href="#installation">Installation</a><a href="#spenden">Spenden</a><a href="https://github.com/moschle/mp02-rebirth" rel="noopener">GitHub</a><span class="lang"><a href="./" lang="de" hreflang="de" aria-current="page">DE</a> · <a href="en/" lang="en" hreflang="en">EN</a></span></div></nav>
+<nav><div class="w"><b><img src="kuckuck.svg" alt="" width="30" height="30" style="vertical-align:middle;margin-right:8px">Kuckuck</b><a href="#warum">Warum</a><a href="#fehler">Reparaturen</a><a href="#apps">Apps</a><a href="#anleitung">Anleitung</a><a href="#installation">Installation</a><a href="#spenden">Spenden</a><a href="https://github.com/moschle/mp02-rebirth" rel="noopener">GitHub</a><span class="lang"><a href="./" lang="de" hreflang="de" aria-current="page">DE</a> · <a href="en/" lang="en" hreflang="en">EN</a></span></div></nav>
 
 <header><div class="w">
   <div>
+    <img src="kuckuck.svg" alt="Kuckuck" width="120" height="120" style="display:block;margin:0 0 20px -14px">
     <h1>Rebirth of an icon</h1>
     <p>Eine erweiterte Firmware für dein Punkt. MP02 OG – bringen wir die Taube wieder zum Fliegen.</p>
     <a class="btn p" href="#installation">Installieren</a><a class="btn" href="#fehler">Reparaturen</a>
@@ -160,7 +161,7 @@ footer p{margin:0 0 .5em;max-width:60em}
 <section id="installation"><div class="w">
   <h2>Installation</h2>
   <p class="t dim">Du brauchst einen Mac oder Linux-Rechner, ein USB-C-Kabel und eine halbe Stunde. Das Skript führt dich durch, und die Apps lassen sich wieder entfernen. Voraussetzung ist ein entsperrtes Telefon: Punkts Firmware lässt ab Werk keine eigenen Apps zu.</p>
-  <a class="btn p" href="https://github.com/moschle/mp02-rebirth/releases/latest/download/mp02-rebirth.zip">MP02 Rebirth herunterladen</a>
+  <a class="btn p" href="download/mp02-rebirth.zip">Kuckuck herunterladen</a>
   <ol class="steps">
     <li><div><h3>Telefon entsperren</h3><p>Punkts Firmware verweigert das Aufspielen eigener Apps (<code>INSTALL_FAILED_NOT_SUPPORT</code>, eine Sperre in <code>services.jar</code>). Vorher also: Bootloader entsperren, lk2nd starten und die Installationssperre aufheben. Den ganzen Weg hat remowashere aufgeschrieben: <a href="https://github.com/remowashere/punkt-mp02-gen1-unlock" rel="noopener">punkt-mp02-gen1-unlock</a> (MIT). Danke! Der Installer prüft die Sperre gleich zu Beginn und hält an, wenn sie noch aktiv ist.</p></div></li>
     <li><div><h3>Akku laden</h3><p>Mindestens 60 Prozent. Ältere Akkus brechen bei Last ein, deshalb spielt der Installer jede App einzeln mit Pause auf und hört auf, wenn das Telefon neu startet.</p></div></li>
@@ -194,7 +195,7 @@ sudo apt install adb                   # Linux</code></pre></div></li>
 <footer>
   <canvas class="flug" id="flug" aria-hidden="true"></canvas>
   <div class="w">
-  <p>MP02 Rebirth ist ein unabhängiges Projekt ohne Verbindung zu Punkt Tronics oder BlackBerry. „Punkt“ und „MP02“ sind Marken ihrer Inhaber und werden nur zur Beschreibung des Geräts genannt. Die Bildschirme oben sind nachgebaut, die Inhalte erfunden.</p>
+  <p>Kuckuck ist ein unabhängiges Projekt ohne Verbindung zu Punkt Tronics oder BlackBerry. „Punkt“ und „MP02“ sind Marken ihrer Inhaber und werden nur zur Beschreibung des Geräts genannt. Die Bildschirme oben sind nachgebaut, die Inhalte erfunden.</p>
   <p>Kartendaten in der App: Esri, HERE, Garmin, © OpenStreetMap-Mitwirkende. Benutzung auf eigene Verantwortung.</p>
   <p>Quelltext: <a href="https://github.com/moschle/mp02-rebirth" rel="noopener">github.com/moschle/mp02-rebirth</a> · <a href="https://github.com/moschle/mp02-rebirth/issues" rel="noopener">Fehler melden</a> · <a href="en/" lang="en" hreflang="en">English</a></p>
 </div></footer>

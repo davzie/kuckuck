@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Kuckuck">
+<title>Kuckuck</title>
+<style>
+.l{fill:none;stroke:#f2f2ee;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.b{fill:#000e00}
+.d{fill:#f2f2ee}
+.wl,.wr,.e2{transform-box:fill-box}
+.wl{transform-origin:100% 0;animation:fl 8s ease-in-out infinite}
+.wr{transform-origin:0 0;animation:fr 8s ease-in-out infinite}
+.f{animation:tu 8s ease-in-out infinite}
+.e2{transform-origin:50% 50%;animation:wi 8s ease-in-out infinite}
+@keyframes fl{0%,10%,30%,100%{transform:rotate(0)}15%,25%{transform:rotate(42deg)}20%{transform:rotate(8deg)}}
+@keyframes fr{0%,10%,30%,100%{transform:rotate(0)}15%,25%{transform:rotate(-42deg)}20%{transform:rotate(-8deg)}}
+@keyframes tu{0%,40%,66%,100%{transform:translateX(0)}46%,52%{transform:translateX(-11px)}58%,62%{transform:translateX(7px)}}
+@keyframes wi{0%,78%,84%,100%{transform:scaleY(1)}81%{transform:scaleY(.08)}}
+@media (prefers-reduced-motion:reduce){.wl,.wr,.f,.e2{animation:none}}
+</style>
+<rect class="b" width="240" height="240" rx="28"/>
+<path class="l" d="M52 196H188"/>
+<path class="l" d="M108 186v10M132 186v10"/>
+<ellipse class="l b" cx="120" cy="138" rx="42" ry="50"/>
+<path class="l b wl" d="M82 116c-20 22-22 48-8 66 10-20 14-40 8-66z"/>
+<path class="l b wr" d="M158 116c20 22 22 48 8 66-10-20-14-40-8-66z"/>
+<path class="l b" d="M88 66l8-22 14 12h20l14-12 8 22a36 34 0 1 1-64 0z"/>
+<g class="f">
+<circle class="l" cx="105" cy="80" r="10"/><circle class="d" cx="105" cy="80" r="3.2"/>
+<g class="e2"><circle class="l" cx="135" cy="80" r="10"/><circle class="d" cx="135" cy="80" r="3.2"/></g>
+<path class="l" d="M115 93l5 8 5-8"/>
+</g>
+</svg>
