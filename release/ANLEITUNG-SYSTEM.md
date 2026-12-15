@@ -34,7 +34,7 @@ Vorher Akku über 60 %, Telefon am Kabel.
 | Doze an | Tiefschlaf bei Ruhe (Punkt hatte ihn ganz abgeschaltet) | `overlay/system_build.sh` |
 | Akku-Warnung 20 %, dunkelste Helligkeit | | `overlay/system_build.sh` |
 | Sperrbildschirm-Uhr minütlich | statt jede Sekunde | `sys/dexwechsel.sh` (SystemUI) |
-| Neue Startanimation: die Taube fliegt frei | Ton aus der Original-Animation des eigenen Telefons | `sys/taube_bauen.sh`, dann `sys/taube.sh` |
+| Startbild von kuckuck: Eule und Schriftzug, der Kuckucksruf beginnt mit dem ersten Bild | liegt dem Paket bei; der Assistent setzt es vor dem Aufspielen ins `system.img`. Ton: Punkts „Koko“ vom eigenen Telefon (braucht ffmpeg), sonst der beiliegende eigene Ruf | `sys/startbild.sh` |
 | Ruhemodus schaltet mobile Daten ab | braucht Systemrecht für den Helfer | `patch/system_apps.sh` |
 
 Ablauf: Abbild sichern → Skript baut das geänderte Abbild → `sys/system_flash.sh <abbild>` spielt es per lk2nd auf.
@@ -45,7 +45,7 @@ Zwischenstände bleiben lokal und dürfen nicht veröffentlicht werden (sie enth
 
 ## Sprache · Language
 
-Die eigenen Apps von Kuckuck folgen der Sprache des Telefons: Deutsch, wenn das Telefon auf Deutsch steht,
+Die eigenen Apps von kuckuck folgen der Sprache des Telefons: Deutsch, wenn das Telefon auf Deutsch steht,
 sonst Englisch. Dafür ist kein Eingriff ins System nötig.
 
 Punkts eigene Apps (Einstellungen, Kamera, Musik usw.) sind dagegen nur teilweise übersetzt. Die deutschen Texte
@@ -54,6 +54,6 @@ Dieses Overlay wirkt **nur auf Telefonen, die auf Deutsch stehen** – auf engli
 Apps englisch, das Overlay ist dort überflüssig. Der Assistent (installer.sh) spielt es nicht auf; es gehört zu
 den optionalen System-Reparaturen dieser Anleitung.
 
-*English:* the Kuckuck apps follow the phone's language (German or English) without any system change.
+*English:* the kuckuck apps follow the phone's language (German or English) without any system change.
 The German translation overlay for Punkt's own apps (`overlay/vendor_build.sh`, vendor image) only matters on
 phones set to German; on English phones it is not needed. The installer does not flash it.

@@ -1,4 +1,4 @@
--- MP02 Rebirth – Einrichtungsassistent für macOS (Fenster statt Terminal).
+-- kuckuck – Einrichtungsassistent für macOS (Fenster statt Terminal).
 -- Inoffiziell, nicht von Punkt. Gleiche 8 Schritte wie installer.sh, dazu „Alles rückgängig machen“.
 -- Übersetzen: siehe bauen.sh (osacompile). Alle adb-Aufrufe laufen über sh() mit Zeitgrenze.
 
@@ -44,7 +44,7 @@ on hauptablauf()
 	set einrichten to my tx("Telefon einrichten", "Set up phone")
 	set zurueck to my tx("Alles rückgängig machen", "Undo everything")
 	activate
-	set auswahl to choose from list {einrichten, zurueck} with title appTitel with prompt "MP02 Rebirth" & linefeed & linefeed & my tx("Dieser Assistent spielt die neuen Apps auf dein Punkt MP02 und stellt alles ein. Dauer: etwa 45 Minuten. Das Telefon bleibt am Kabel; du musst es nur bedienen, wenn der Assistent darum bittet.", "This assistant installs the new apps on your Punkt MP02 and sets everything up. Takes about 45 minutes. The phone stays on the cable; you only need to touch it when the assistant asks.") & linefeed & linefeed & my tx("Was möchtest du tun?", "What would you like to do?") default items {einrichten} OK button name my tx("Weiter", "Continue") cancel button name my tx("Abbrechen", "Cancel")
+	set auswahl to choose from list {einrichten, zurueck} with title appTitel with prompt "kuckuck" & linefeed & linefeed & my tx("Dieser Assistent spielt die neuen Apps auf dein Punkt MP02 und stellt alles ein. Dauer: etwa 45 Minuten. Das Telefon bleibt am Kabel; du musst es nur bedienen, wenn der Assistent darum bittet.", "This assistant installs the new apps on your Punkt MP02 and sets everything up. Takes about 45 minutes. The phone stays on the cable; you only need to touch it when the assistant asks.") & linefeed & linefeed & my tx("Was möchtest du tun?", "What would you like to do?") default items {einrichten} OK button name my tx("Weiter", "Continue") cancel button name my tx("Abbrechen", "Cancel")
 	if auswahl is false then error number -128
 	ordnerFinden()
 	if not (gibtEs(paketOrdner & "/gemeinsam.sh") and gibtEs(paketOrdner & "/apps.txt")) then error my tx("Im Ordner fehlen Dateien (gemeinsam.sh oder apps.txt). Bitte das Paket noch einmal vollständig entpacken und den Ordner beisammen lassen.", "Files are missing from the folder (gemeinsam.sh or apps.txt). Please unpack the package again completely and keep the folder together.")
@@ -139,6 +139,21 @@ on systemSchritt()
 	activate
 	set antwort to button returned of (display dialog my tx("ACHTUNG – bitte genau lesen", "WARNING – please read carefully") & linefeed & linefeed & my tx("Das Aufspielen des Systems kann das Telefon unbrauchbar machen, wenn etwas schiefgeht.", "Flashing the system can make the phone unusable if something goes wrong.") & linefeed & linefeed & my tx("Nur fortfahren, wenn beides zutrifft:", "Only continue if both are true:") & linefeed & my tx("• Der Bootloader des Telefons ist entsperrt.", "• The phone's bootloader is unlocked.") & linefeed & my tx("• Du hast eine eigene Sicherung des alten Systems und weißt, wie du sie zurückspielst.", "• You have your own backup of the old system and know how to restore it.") & linefeed & linefeed & my tx("Das Telefon startet dabei mehrmals neu. Kabel nicht abziehen. Einzelheiten stehen in ANLEITUNG-SYSTEM.md.", "The phone restarts several times. Do not unplug the cable. Details are in ANLEITUNG-SYSTEM.md.") buttons {my tx("Abbrechen", "Cancel"), my tx("Ja, System aufspielen", "Yes, flash the system"), my tx("Überspringen", "Skip")} default button 3 cancel button 1 with title appTitel with icon caution)
 	if antwort is my tx("Überspringen", "Skip") then return
+	-- Startbild von kuckuck (Eule, Schriftzug, Ruf) vor dem Aufspielen ins Abbild setzen
+	if gibtEs(paketOrdner & "/startbild.sh") and gibtEs(paketOrdner & "/bootanimation.zip") then
+		set progress additional description to my tx("Startbild wird eingesetzt …", "Adding the start screen …")
+		try
+			do shell script "bash " & quoted form of (paketOrdner & "/startbild.sh") & " " & quoted form of (paketOrdner & "/system.img") & " " & quoted form of (paketOrdner & "/bootanimation.zip")
+		on error meldung number nr
+			if nr is 2 then
+				set end of notizen to my tx("• Startbild übersprungen: Das Werkzeug „debugfs“ fehlt auf diesem Mac (brew install e2fsprogs).", "• Start screen skipped: the “debugfs” tool is missing on this Mac (brew install e2fsprogs).")
+			else
+				activate
+				display dialog my tx("Das Startbild ließ sich nicht ins System-Abbild einsetzen.", "The start screen could not be added to the system image.") & linefeed & linefeed & my tx("Es wurde nichts aufgespielt. Kopiere system.img neu aus deiner Sicherung in den Ordner und starte den Assistenten erneut.", "Nothing was flashed. Copy system.img from your backup into the folder again and restart the assistant.") buttons {"OK"} default button 1 with icon stop
+				error number -128
+			end if
+		end try
+	end if
 	try
 		set progress additional description to my tx("Telefon startet in den Bootloader …", "Phone is starting into the bootloader …")
 		sh("ta reboot bootloader", 90)
@@ -350,7 +365,7 @@ end einstellungen
 
 on standardApps()
 	activate
-	set antwort to button returned of (display dialog my tx("Schritt 8 von 8: Neue Startseite", "Step 8 of 8: New home screen") & linefeed & linefeed & my tx("Sollen Startbildschirm, Telefon und Nachrichten von MP02 Rebirth ab jetzt die Standard-Apps sein?", "Should the MP02 Rebirth home screen, phone and messages be the default apps from now on?") & linefeed & linefeed & my tx("Bei „Nein“ bleiben Punkts Apps der Standard; die neuen Apps sind trotzdem installiert.", "With “No”, Punkt's apps stay the default; the new apps are installed anyway.") buttons {my tx("Abbrechen", "Cancel"), my tx("Nein, so lassen", "No, leave as is"), my tx("Ja, umstellen", "Yes, switch")} default button 3 cancel button 1 with title appTitel)
+	set antwort to button returned of (display dialog my tx("Schritt 8 von 8: Neue Startseite", "Step 8 of 8: New home screen") & linefeed & linefeed & my tx("Sollen Startbildschirm, Telefon und Nachrichten von kuckuck ab jetzt die Standard-Apps sein?", "Should the kuckuck home screen, phone and messages be the default apps from now on?") & linefeed & linefeed & my tx("Bei „Nein“ bleiben Punkts Apps der Standard; die neuen Apps sind trotzdem installiert.", "With “No”, Punkt's apps stay the default; the new apps are installed anyway.") buttons {my tx("Abbrechen", "Cancel"), my tx("Nein, so lassen", "No, leave as is"), my tx("Ja, umstellen", "Yes, switch")} default button 3 cancel button 1 with title appTitel)
 	if antwort is not my tx("Ja, umstellen", "Yes, switch") then
 		set end of notizen to my tx("• Startbildschirm, Telefon und Nachrichten wurden nicht umgestellt.", "• Home screen, phone and messages were not switched.")
 		return
@@ -373,7 +388,7 @@ end standardApps
 
 on rueckgaengig()
 	activate
-	display dialog my tx("Alles rückgängig machen", "Undo everything") & linefeed & linefeed & my tx("Das entfernt alle Apps von MP02 Rebirth vom Telefon und stellt Punkts Ausgangszustand wieder her. Notizen, Wecker und Einstellungen der neuen Apps gehen dabei verloren.", "This removes all MP02 Rebirth apps from the phone and restores Punkt's original state. Notes, alarms and settings of the new apps are lost.") & linefeed & linefeed & my tx("WICHTIG, vorher am Telefon: Im Helfer unter „Farben“ auf „Punkt-Grün“ stellen. Nur so kommt Punkts gesichertes Hintergrundbild zurück.", "IMPORTANT, first on the phone: in Helper set “Colors” to “Punkt green”. Only then does Punkt's saved wallpaper come back.") & linefeed & linefeed & my tx("Das Telefon muss per Kabel verbunden sein, „USB-Debugging“ eingeschaltet.", "The phone must be connected by cable, with “USB debugging” turned on.") buttons {my tx("Abbrechen", "Cancel"), my tx("Farben sind umgestellt – entfernen", "Colors are switched – remove")} default button 1 cancel button 1 with title appTitel with icon caution
+	display dialog my tx("Alles rückgängig machen", "Undo everything") & linefeed & linefeed & my tx("Das entfernt alle Apps von kuckuck vom Telefon und stellt Punkts Ausgangszustand wieder her. Notizen, Wecker und Einstellungen der neuen Apps gehen dabei verloren.", "This removes all kuckuck apps from the phone and restores Punkt's original state. Notes, alarms and settings of the new apps are lost.") & linefeed & linefeed & my tx("WICHTIG, vorher am Telefon: Im Helfer unter „Farben“ auf „Punkt-Grün“ stellen. Nur so kommt Punkts gesichertes Hintergrundbild zurück.", "IMPORTANT, first on the phone: in Helper set “Colors” to “Punkt green”. Only then does Punkt's saved wallpaper come back.") & linefeed & linefeed & my tx("Das Telefon muss per Kabel verbunden sein, „USB-Debugging“ eingeschaltet.", "The phone must be connected by cable, with “USB debugging” turned on.") buttons {my tx("Abbrechen", "Cancel"), my tx("Farben sind umgestellt – entfernen", "Colors are switched – remove")} default button 1 cancel button 1 with title appTitel with icon caution
 	set namen to {}
 	repeat with z in paragraphs of gem("for n in $(namen); do paket $n; done; true")
 		if (contents of z) is not "" then set end of namen to (contents of z)
@@ -407,7 +422,7 @@ on rueckgaengig()
 	if uebrig contains pkgBasis then
 		display dialog my tx("Nicht alles ließ sich entfernen. Prüfe das Kabel und starte „Alles rückgängig machen“ bitte noch einmal.", "Not everything could be removed. Check the cable and run “Undo everything” again.") buttons {my tx("Schließen", "Close")} default button 1 with title appTitel with icon caution
 	else
-		display dialog my tx("Fertig. MP02 Rebirth ist entfernt, Punkts Apps sind wieder da.", "Done. MP02 Rebirth is removed, Punkt's apps are back.") & linefeed & linefeed & my tx("AnkiDroid bleibt installiert (eigene App; bei Bedarf am Telefon von Hand entfernen).", "AnkiDroid stays installed (separate app; remove it by hand on the phone if you like).") & linefeed & my tx("Deine Dateien bleiben auf dem Telefon: Notizen, Sprachnotizen, Klangräume.", "Your files stay on the phone: notes, voice notes, soundscapes.") & linefeed & my tx("Sicherheit: Am Telefon „USB-Debugging“ wieder ausschalten.", "Security: turn “USB debugging” off again on the phone.") buttons {my tx("Schließen", "Close")} default button 1 with title appTitel with icon note
+		display dialog my tx("Fertig. kuckuck ist entfernt, Punkts Apps sind wieder da.", "Done. kuckuck is removed, Punkt's apps are back.") & linefeed & linefeed & my tx("AnkiDroid bleibt installiert (eigene App; bei Bedarf am Telefon von Hand entfernen).", "AnkiDroid stays installed (separate app; remove it by hand on the phone if you like).") & linefeed & my tx("Deine Dateien bleiben auf dem Telefon: Notizen, Sprachnotizen, Klangräume.", "Your files stay on the phone: notes, voice notes, soundscapes.") & linefeed & my tx("Sicherheit: Am Telefon „USB-Debugging“ wieder ausschalten.", "Security: turn “USB debugging” off again on the phone.") buttons {my tx("Schließen", "Close")} default button 1 with title appTitel with icon note
 	end if
 end rueckgaengig
 

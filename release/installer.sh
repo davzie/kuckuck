@@ -1,5 +1,5 @@
 #!/bin/bash
-# Kuckuck – Einrichtungsassistent (macOS/Linux). Inoffiziell, nicht von Punkt.
+# kuckuck – Einrichtungsassistent (macOS/Linux). Inoffiziell, nicht von Punkt.
 # Fuehrt Schritt fuer Schritt durch alles; jeder Schritt fragt vorher. Abbrechen jederzeit mit Strg+C,
 # erneut starten setzt fort (fertige Apps werden einfach erneut eingespielt).
 # Meldungen auf Deutsch, wenn der Rechner auf Deutsch steht, sonst Englisch (tx in gemeinsam.sh).
@@ -16,7 +16,7 @@ PAUSE=${PAUSE:-120}
 clear
 if [ "$MP02_SPRACHE" = de ]; then cat <<'TXT'
 
-   Kuckuck – Einrichtung
+   kuckuck – Einrichtung
 
    Dauer: etwa 45 Minuten. Das Telefon bleibt am Kabel, du musst es nicht bedienen,
    ausser wenn der Assistent darum bittet. Apps kommen einzeln mit Pausen aufs
@@ -25,7 +25,7 @@ if [ "$MP02_SPRACHE" = de ]; then cat <<'TXT'
 TXT
 else cat <<'TXT'
 
-   Kuckuck – Setup
+   kuckuck – Setup
 
    Takes about 45 minutes. The phone stays on the cable; you don't need to touch it
    unless the assistant asks. Apps go onto the phone one at a time with pauses,
@@ -71,6 +71,13 @@ schritt "4/8  $(tx "System-Reparaturen (optional, fuer Fortgeschrittene)" "Syste
 if [ -f system.img ] && [ -f lk2nd.img ]; then
   tx "  system.img gefunden. Voraussetzung: entsperrter Bootloader und eine eigene Sicherung." "  system.img found. Requires an unlocked bootloader and your own backup."
   if frage "$(tx "System jetzt aufspielen? (Telefon startet dabei neu)" "Flash the system now? (the phone restarts)")"; then
+    if [ -f startbild.sh ] && [ -f bootanimation.zip ]; then   # Startbild von kuckuck (Eule, Schriftzug, Ruf) ins Abbild
+      bash startbild.sh system.img bootanimation.zip >/dev/null; case $? in
+        0) tx "  Startbild eingesetzt" "  Start screen added" ;;
+        2) tx "  Startbild uebersprungen: debugfs fehlt (Mac: brew install e2fsprogs)" "  Start screen skipped: debugfs is missing (Mac: brew install e2fsprogs)" ;;
+        *) stopp "$(tx "Startbild liess sich nicht einsetzen. Nichts aufgespielt – system.img neu aus der Sicherung kopieren." "Could not add the start screen. Nothing was flashed – copy system.img from your backup again.")" ;;
+      esac
+    fi
     adb reboot bootloader; sleep 8
     fastboot boot lk2nd.img; sleep 12
     fastboot flash system system.img || stopp "$(tx "Aufspielen fehlgeschlagen – eigene Sicherung genauso zurueckspielen." "Flashing failed – restore your own backup the same way.")"
@@ -117,7 +124,7 @@ einstellungen_setzen
 echo "  ok"
 
 schritt "8/8  $(tx "Neue Startseite, Telefon und Nachrichten als Standard" "New home screen, phone and messages as default")"
-if frage "$(tx "Startbildschirm, Telefon und Nachrichten von Kuckuck verwenden?" "Use the Kuckuck home screen, phone and messages?")"; then
+if frage "$(tx "Startbildschirm, Telefon und Nachrichten von kuckuck verwenden?" "Use the kuckuck home screen, phone and messages?")"; then
   standard_setzen
   if frage "$(tx "Punkts alte Apps (Startbildschirm, Telefon, SMS, Kontakte, Uhr, Notizen, Kalender) ausblenden? Rueckgaengig mit deinstallieren.sh" "Hide Punkt's old apps (home screen, phone, SMS, contacts, clock, notes, calendar)? Undo with deinstallieren.sh")"; then
     punkt_ausblenden

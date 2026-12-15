@@ -1,6 +1,6 @@
-<img src="kuckuck.svg" width="120" alt="Kuckuck">
+<img src="kuckuck.svg" width="120" alt="kuckuck">
 
-# Kuckuck
+# kuckuck
 
 Extended firmware for the Punkt MP02 (first generation). Formerly “MP02 Rebirth”.
 
@@ -108,11 +108,14 @@ JSON API behind HTTPS; the phone gets only a revocable token, never your Matrix 
 `Download/mp02_chat.txt` (URL and token, optionally a Cloudflare Access service token) the app stays offline.
 Setup: [`server/mp02-gateway/README.md`](server/mp02-gateway/README.md).
 
-### Boot animation
+### Start screen
 
-The dove animation is drawn by `extern/boot/taube.py`. Its sound comes from Punkt's original animation, which is
-**not** in this repository: `sys/taube_bauen.sh` pulls `/system/media/bootanimation.zip` from your own phone,
-takes `part1/audio.wav`, renders the frames and writes `sys/build/bootanimation.zip`.
+The boot animation shows the kuckuck owl on its branch above the word “kuckuck”. The cuckoo call starts with the
+very first frame and the owl lifts its wings on each note. The frames are our own work (`extern/boot/kuckuck.py`),
+so the finished `extern/boot/bootanimation.zip` ships with the repository and the package.
+`sys/startbild.sh <system.img>` puts it into the image of your own phone (the assistant does this before flashing).
+For the sound it reads Punkt's “Koko” ringtone out of that same image (needs ffmpeg) – it never leaves your phone;
+without ffmpeg the bundled call of our own is used. `sys/startbild_bauen.sh` rebuilds the frames.
 
 ## Languages
 
@@ -127,7 +130,7 @@ items in lists), then run `python3 tools/check_strings.py` until it prints `OK`.
 
 ## Disclaimer
 
-Kuckuck is an independent hobby project. It is **not affiliated with, endorsed by or supported by Punkt Tronics AG**.
+kuckuck is an independent hobby project. It is **not affiliated with, endorsed by or supported by Punkt Tronics AG**.
 "Punkt" and "MP02" are used only to describe the device this software runs on.
 **No Punkt software is distributed here**: the repository contains only original source code. Scripts that change
 system components work on files read from *your own* device, and those files must not be published.
