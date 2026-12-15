@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kuckuck – für das Punkt MP02</title><link rel="icon" type="image/svg+xml" href="../kuckuck.svg">
+<title>kuckuck – für das Punkt MP02</title><link rel="icon" type="image/svg+xml" href="../kuckuck.svg">
 <meta name="description" content="An extended firmware for the first-generation Punkt MP02: fixed bugs, new apps, key guide and installation.">
 <meta name="theme-color" content="#000e00">
 <link rel="alternate" hreflang="de" href="../">
@@ -107,16 +107,16 @@ footer p{margin:0 0 .5em;max-width:60em}
 </head>
 <body>
 
-<nav><div class="w"><b><img src="../kuckuck.svg" alt="" width="30" height="30" style="vertical-align:middle;margin-right:8px">Kuckuck</b><a href="#warum">Why</a><a href="#fehler">Fixes</a><a href="#apps">Apps</a><a href="#anleitung">Keys</a><a href="#installation">Install</a><a href="#spenden">Donate</a><a href="https://github.com/moschle/mp02-rebirth" rel="noopener">GitHub</a><span class="lang"><a href="../" lang="de" hreflang="de">DE</a> · <a href="./" lang="en" hreflang="en" aria-current="page">EN</a></span></div></nav>
+<nav><div class="w"><b><img src="../kuckuck.svg" alt="" width="30" height="30" style="vertical-align:middle;margin-right:8px">kuckuck</b><a href="#warum">Why</a><a href="#fehler">Fixes</a><a href="#apps">Apps</a><a href="#anleitung">Keys</a><a href="#installation">Install</a><a href="#spenden">Donate</a><a href="https://github.com/moschle/mp02-rebirth" rel="noopener">GitHub</a><span class="lang"><a href="../" lang="de" hreflang="de">DE</a> · <a href="./" lang="en" hreflang="en" aria-current="page">EN</a></span></div></nav>
 
 <header><div class="w">
   <div>
-    <img src="../kuckuck.svg" alt="Kuckuck" width="120" height="120" style="display:block;margin:0 0 20px -14px">
+    <img src="../kuckuck.svg" alt="kuckuck" width="120" height="120" style="display:block;margin:0 0 20px -14px">
     <h1>Rebirth of an icon</h1>
     <p>An extended firmware for your Punkt. MP02 OG – let’s get the dove flying again.</p>
     <a class="btn p" href="#installation">Install</a><a class="btn" href="#fehler">Fixes</a>
   </div>
-  <canvas class="boot" id="boot" role="img" aria-label="Boot animation: a white dot grows, turns into a dove and flies away."></canvas>
+  <canvas class="boot" id="boot" role="img" aria-label="Start screen: the owl sits on its branch above the word kuckuck. It calls twice, lifting its wings. Tap to hear the call."></canvas>
 </div></header>
 
 <section id="warum" class="essay"><div class="w">
@@ -162,7 +162,7 @@ footer p{margin:0 0 .5em;max-width:60em}
 <section id="installation"><div class="w">
   <h2>Installation</h2>
   <p class="t dim">You need a Mac or Linux computer, a USB-C cable and half an hour. The script walks you through it, and the apps can be removed again. You need an unlocked phone: Punkt’s stock firmware does not accept your own apps.</p>
-  <a class="btn p" href="../download/mp02-rebirth.zip">Download Kuckuck</a>
+  <a class="btn p" href="../download/mp02-rebirth.zip">Download kuckuck</a>
   <ol class="steps">
     <li><div><h3>Unlock the phone</h3><p>Punkt’s firmware refuses to install your own apps (<code>INSTALL_FAILED_NOT_SUPPORT</code>, a gate in <code>services.jar</code>). So first: unlock the bootloader, boot lk2nd and patch out the install gate. remowashere documented the whole chain: <a href="https://github.com/remowashere/punkt-mp02-gen1-unlock" rel="noopener">punkt-mp02-gen1-unlock</a> (MIT). Thank you! The installer checks for the gate right at the start and stops if it is still active.</p></div></li>
     <li><div><h3>Charge the battery</h3><p>At least 60 percent. Older batteries collapse under load, so the installer puts each app on one at a time with a pause and stops if the phone restarts.</p></div></li>
@@ -196,7 +196,7 @@ sudo apt install adb                   # Linux</code></pre></div></li>
 <footer>
   <canvas class="flug" id="flug" aria-hidden="true"></canvas>
   <div class="w">
-  <p>Kuckuck is an independent project with no connection to Punkt Tronics or BlackBerry. “Punkt” and “MP02” are trademarks of their owners and are named only to describe the device. The screens above are recreated, their content made up.</p>
+  <p>kuckuck is an independent project with no connection to Punkt Tronics or BlackBerry. “Punkt” and “MP02” are trademarks of their owners and are named only to describe the device. The screens above are recreated, their content made up.</p>
   <p>Map data in the app: Esri, HERE, Garmin, © OpenStreetMap contributors. Use at your own risk.</p>
   <p>Source: <a href="https://github.com/moschle/mp02-rebirth" rel="noopener">github.com/moschle/mp02-rebirth</a> · <a href="https://github.com/moschle/mp02-rebirth/issues" rel="noopener">Report a bug</a> · <a href="../" lang="de" hreflang="de">Deutsch</a></p>
 </div></footer>
@@ -358,7 +358,7 @@ document.getElementById('kb').innerHTML=KB.map(([t,r])=>'<div><h3>'+esc(t)+'</h3
 
 for(const b of document.querySelectorAll('.cp'))b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.parentElement.querySelector('code').textContent);b.textContent='Copied'}catch(e){b.textContent='Please select'}setTimeout(()=>b.textContent='Copy',1800)});
 
-/* ---------- Startanimation (gleichlautend mit extern/boot/taube.py): Punkt waechst, wird zur Taube, fliegt nach links davon ---------- */
+/* ---------- Startbild (gleichlautend mit extern/boot/kuckuck.py): Eule und Schriftzug, der Ruf beginnt mit dem ersten Bild ---------- */
 const still=matchMedia('(prefers-reduced-motion: reduce)');
 const PI=Math.PI,sin=Math.sin,cos=Math.cos;
 const weich=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
@@ -403,21 +403,44 @@ function taube(c,x,y,s,phase,g,bg){
   c.restore();
 }
 function passen(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.round(r.width*d),h=Math.round(r.height*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}return [w,h]}
-const W=320,H=240,LANG=300;
-function bild(c,f){ // f: Bildnummer bei 30 Bildern pro Sekunde
-  c.fillStyle='#000';c.fillRect(0,0,W,H);c.fillStyle='#fff';
-  const punkt=(x,y,r,al)=>{c.globalAlpha=al;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill();c.globalAlpha=1};
-  if(f<18){punkt(W/2,H/2,1+5*Math.pow(Math.min(f,17)/17,.6),1);return}
-  f-=18;
-  if(f<114){const t=f/113;
-    if(t<.12){const u=t/.12;punkt(W/2+(W/2+10)*u*u,H/2,6*(1-u)+.5,1)}
-    else{const u=(t-.12)/.88,e=.62*u+.38*weich(u),g=weich((u-.4)/.08)*(1-weich((u-.56)/.08));
-      taube(c,W+80-(W+170)*e,H/2+16-24*weich(u)+7*sin(u*2*PI*1.1+.6)+5*g,1.7-.3*u,(f-.12*113)*.118,g,'#000')}
-    return}
-  f-=114;
-  if(f<120){punkt(W/2,H-28,2.5,.25+.2*Math.sin(f/60*2*Math.PI));return}
-  f-=120;
-  if(f<10)punkt(W/2,H-28,2.5,.25*(1-f/9));
+const W=320,H=240,FPS=30,N0=120,N1=90,N2=10,LANG=N0+2*N1+N2;
+const RUF=[[.06,.16,1],[.34,.2,1],[1.56,.16,.85],[1.84,.2,.85]],KOPF0=Math.atan2(-15.58/34,32/36);
+// Eule: das Zeichen von kuckuck (wie kuckuck.svg). fl Fluegel 0..1, blick -1..1, zr/zl Auge zu 0..1
+function eule(c,fl,blick,zr,zl){
+  c.save();c.translate(90.4,52.5);c.scale(.58,.58);c.lineWidth=3;c.lineCap=c.lineJoin='round';c.strokeStyle='#fff';
+  const fs=()=>{c.fillStyle='#000';c.fill();c.stroke()};
+  c.beginPath();c.moveTo(52,196);c.lineTo(188,196);c.moveTo(108,186);c.lineTo(108,196);c.moveTo(132,186);c.lineTo(132,196);c.stroke();
+  c.beginPath();c.ellipse(120,138,42,50,0,0,2*PI);fs();
+  for(const [v,ox] of [[1,82],[-1,158]]){c.save();c.translate(ox,116);c.rotate(v*fl*42*PI/180);
+    c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-20*v,22,-22*v,48,-8*v,66);c.bezierCurveTo(2*v,46,6*v,26,0,0);c.closePath();c.restore();fs()}
+  c.beginPath();c.moveTo(88,66);c.lineTo(96,44);c.lineTo(110,56);c.lineTo(130,56);c.lineTo(144,44);c.lineTo(152,66);
+  c.ellipse(120,81.58,36,34,0,KOPF0,PI-KOPF0);c.closePath();fs();
+  const dx=blick*(blick>0?7:11);
+  for(const [ex,zu] of [[105,zl],[135,zr]]){const q=1-.92*zu;
+    c.beginPath();c.ellipse(ex+dx,80,10,10*q,0,0,2*PI);c.stroke();
+    c.beginPath();c.ellipse(ex+dx,80,3.2,3.2*q,0,0,2*PI);c.fillStyle='#fff';c.fill()}
+  c.beginPath();c.moveTo(115+dx,93);c.lineTo(120+dx,101);c.lineTo(125+dx,93);c.stroke();
+  c.restore()}
+// Schriftzug "kuckuck": eigene Strichbuchstaben, kleingeschrieben
+function wort(c){
+  const X=11,A=X*1.55,luft=X*.42,y=207,br={k:X*.62,u:X*.72,c:X/2*(1+cos(48*PI/180))},text='kuckuck';
+  let x=W/2-([...text].reduce((s,b)=>s+br[b],0)+luft*(text.length-1))/2;
+  c.beginPath();
+  for(const b of text){const w=br[b];
+    if(b==='k'){c.moveTo(x,y-A);c.lineTo(x,y);c.moveTo(x+w,y-X);c.lineTo(x,y-.36*X);c.moveTo(x+.36*w,y-.59*X);c.lineTo(x+w,y)}
+    else if(b==='u'){const r=w/2;c.moveTo(x,y-X);c.lineTo(x,y-r);c.arc(x+r,y-r,r,PI,0,true);c.lineTo(x+w,y-X)}
+    else{const a=48*PI/180;c.moveTo(x+X/2+X/2*cos(a),y-X/2+X/2*sin(a));c.arc(x+X/2,y-X/2,X/2,a,2*PI-a)}
+    x+=w+luft}
+  c.lineWidth=1.7;c.lineCap=c.lineJoin='round';c.strokeStyle='#fff';c.stroke()}
+const schlag=t=>Math.max(...RUF.map(([a,d,k])=>k*weich((t-a)/.08)*(1-weich((t-a-d)/.14))));
+const blick=t=>-weich((t-2.4)/.25)*(1-weich((t-2.85)/.2))+weich((t-3)/.2)*(1-weich((t-3.35)/.2));
+function bild(c,f){ // f: Bildnummer bei 30 Bildern pro Sekunde; part0 (Ruf, Umsehen, Zwinkern), Schleife, Ausblenden
+  const schwarz=al=>{c.globalAlpha=al;c.fillStyle='#000';c.fillRect(0,0,W,H);c.globalAlpha=1};
+  schwarz(1);
+  if(f<N0){const t=f/FPS;eule(c,schlag(t),blick(t),t>3.6&&t<3.8?sin(PI*(t-3.6)/.2):0,0);wort(c);return}
+  f-=N0;
+  if(f<2*N1){const i=f%N1,z=i>=60&&i<66?sin(PI*(i-60)/6):0;eule(c,0,0,z,z);wort(c);return}
+  f-=2*N1;eule(c,0,0,0,0);wort(c);schwarz(weich((f+1)/N2));
 }
 const boot=document.getElementById('boot'),bc=boot.getContext('2d');
 let t0=null,sicht=true,laeuft=false;
@@ -426,11 +449,14 @@ function schritt(ts){
   if(!sicht||still.matches||document.hidden){laeuft=false;t0=null;return}
   if(t0===null)t0=ts;
   zeichne(((ts-t0)/1000*30)%LANG);requestAnimationFrame(schritt)}
-function los(){if(still.matches){zeichne(18+60);return}if(!laeuft&&sicht&&!document.hidden){laeuft=true;requestAnimationFrame(schritt)}}
+function los(){if(still.matches){zeichne(N0+10);return}if(!laeuft&&sicht&&!document.hidden){laeuft=true;requestAnimationFrame(schritt)}}
 new IntersectionObserver(e=>{sicht=e[0].isIntersecting;los()}).observe(boot);
 document.addEventListener('visibilitychange',los);still.addEventListener('change',los);
-addEventListener('resize',()=>{if(still.matches)zeichne(78)});
+addEventListener('resize',()=>{if(still.matches)zeichne(N0+10)});
 los();
+// Antippen: Bild und Ruf beginnen gemeinsam von vorn (ohne Antippen bleibt die Seite stumm)
+const ton=new Audio('../kuckuck.mp3');ton.preload='none';boot.style.cursor='pointer';
+boot.addEventListener('click',()=>{if(still.matches)return;t0=null;ton.currentTime=0;ton.play().catch(()=>{});los()});
 
 /* Fusszeile: die Taube fliegt einmal leise durchs Bild, wenn man unten ankommt */
 const flug=document.getElementById('flug'),fc=flug.getContext('2d');
