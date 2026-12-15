@@ -89,7 +89,8 @@ public class Ende extends BroadcastReceiver {
         try {
             mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
-            mp.setDataSource(TONE[kind]);
+            if (new java.io.File(TONE[kind]).exists()) mp.setDataSource(TONE[kind]);   // Punkts Ton (MP02)
+            else mp.setDataSource(c, android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION));   // andere Telefone
             mp.setWakeMode(c, PowerManager.PARTIAL_WAKE_LOCK);
             mp.setOnCompletionListener(MediaPlayer::release);
             mp.prepare();

@@ -73,6 +73,21 @@ The former separate departures app (`abfahrten/`) is now part of Karten; the set
 
 Developers can also run `bash einrichten.sh` from the repository after building the apps.
 
+## Other Android keypad phones (preview)
+
+kuckuck also runs as a plain app package on other keypad phones with real Android (8 or later) – for example the
+Qin F21 Pro, Sidephone SP-01 or CAT S22 Flip. Use the same assistant: it notices that no MP02 is connected and then
+installs the apps only. Nothing in the system is touched, the phone's settings and stock apps stay as they are, no
+unlocking is needed (just USB debugging), and `deinstallieren.sh` / “Undo everything” removes it again.
+
+- All apps are drawn for a 320-pixel-wide screen; on other screens each window is scaled as a whole to the screen
+  width (`common/…/ui/Punkt.java`), so portrait screens simply show more rows.
+- Default home screen, phone and SMS are set through Android's roles on Android 10+.
+- Punkt's sounds are replaced by the phone's own default sounds where they are missing.
+- Not possible there: the start screen (boot animation) and the system repairs – those are MP02-only.
+- **Status:** checked in an emulator (Android 11, 480 × 640, keys). Not yet tried on real hardware – reports welcome
+  ([TESTING.md](TESTING.md)). Phones with KaiOS or other non-Android systems (Nokia keypad phones) cannot run it.
+
 ## Build
 
 No Gradle. Each app is built with `bash <app>/build.sh` (aapt2 → javac → d8 → zipalign → apksigner).
@@ -115,7 +130,7 @@ very first frame and the owl lifts its wings on each note. The frames are our ow
 so the finished `extern/boot/bootanimation.zip` ships with the repository and the package.
 `sys/startbild.sh <system.img>` puts it into the image of your own phone (the assistant does this before flashing).
 For the sound it reads Punkt's “Koko” ringtone out of that same image (needs ffmpeg) – it never leaves your phone;
-without ffmpeg the bundled call of our own is used. `sys/startbild_bauen.sh` rebuilds the frames.
+without ffmpeg the animation stays silent. No sound is shipped. `sys/startbild_bauen.sh` rebuilds the frames.
 
 ## Languages
 

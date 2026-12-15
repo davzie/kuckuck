@@ -2,7 +2,7 @@
 # Setzt das Startbild von kuckuck (Eule, Schriftzug, Ruf ab dem ersten Bild) in das Systemabbild des EIGENEN Telefons.
 # Aufruf: sys/startbild.sh <system.img> [bootanimation.zip]   danach: sys/system_flash.sh <system.img>
 # Ton: Punkts Klingelton "Koko" (der Kuckucksruf), der im Abbild ohnehin liegt - er wird dort herausgelesen und
-# verlaesst das eigene Telefon nicht. Dafuer braucht es ffmpeg; fehlt es, bleibt der beiliegende eigene Ruf.
+# verlaesst das eigene Telefon nicht. Dafuer braucht es ffmpeg (Mac: brew install ffmpeg); fehlt es, bleibt das Startbild stumm.
 # Bilder: eigene Arbeit (extern/boot/kuckuck.py, gebaut mit sys/startbild_bauen.sh), liegen fertig bei.
 # Rechte, Besitzer und SELinux-Etikett bleiben wie beim Original. Braucht debugfs (Mac: brew install e2fsprogs).
 set -euo pipefail
@@ -11,8 +11,9 @@ IMG=$1; S=$(cd "$(dirname "$0")" && pwd); ZIP=${2:-}
 [ -n "$ZIP" ] || for z in "$S/bootanimation.zip" "$S/../extern/boot/bootanimation.zip"; do [ -f "$z" ] && ZIP=$z && break; done || true
 [ -f "$ZIP" ] || { echo "bootanimation.zip fehlt"; exit 1; }
 command -v debugfs >/dev/null || { echo "debugfs fehlt (Mac: brew install e2fsprogs)"; exit 2; }
-T=$(mktemp -d); cp "$ZIP" "$T/b.zip"; ZIP="$T/b.zip"; TON="eigener Ruf"
+T=$(mktemp -d); cp "$ZIP" "$T/b.zip"; ZIP="$T/b.zip"; TON="stumm - ffmpeg fehlt (Mac: brew install ffmpeg)"
 if command -v ffmpeg >/dev/null; then
+  TON="stumm - Koko nicht im Abbild gefunden"
   debugfs -R "dump /media/audio/ringtones/Koko.ogg $T/koko.ogg" "$IMG" >/dev/null 2>&1 || true
   mkdir -p "$T/part0"
   if [ -s "$T/koko.ogg" ] && ffmpeg -loglevel error -y -i "$T/koko.ogg" -t 2.6 -ac 1 -ar 44100 -c:a pcm_s16le -map_metadata -1 -fflags +bitexact -flags:a +bitexact "$T/part0/audio.wav" \

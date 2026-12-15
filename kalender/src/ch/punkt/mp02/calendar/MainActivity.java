@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         Punkt.fenster(this);
         k = Punkt.scale(this);
-        font = Typeface.DEFAULT; // Systemschrift wie alle Punkt-Apps (einheitliches Bild, keine eigene Schriftdatei laden)
+        font = Punkt.FONT; // Systemschrift wie alle Punkt-Apps (einheitliches Bild, keine eigene Schriftdatei laden)
         sel = today();
         month = new MonthView(this);
         day = new DayView(this);

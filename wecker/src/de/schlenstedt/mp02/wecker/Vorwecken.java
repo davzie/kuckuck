@@ -81,7 +81,8 @@ public class Vorwecken extends BroadcastReceiver {
             mp[0].setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
             mp[0].setWakeMode(c, PowerManager.PARTIAL_WAKE_LOCK); // nur solange der Gong klingt
-            mp[0].setDataSource(GONG);
+            if (new java.io.File(GONG).exists()) mp[0].setDataSource(GONG);   // Punkts Ton (MP02)
+            else mp[0].setDataSource(c, android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM));   // andere Telefone
             mp[0].setVolume(laut, laut);
             mp[0].setOnCompletionListener(m -> h.post(fertig));
             mp[0].prepare();

@@ -76,7 +76,7 @@ final class Zeilen extends View {
 
     @Override protected void onDraw(Canvas c) {
         c.drawColor(Punkt.BG);
-        float w = getWidth(), top = Punkt.HEAD * k + shift * Punkt.ROW_H * k;
+        float w = getWidth(), top = Punkt.kopf(getHeight() / k) * k + shift * Punkt.ROW_H * k;
         Z cur = current();
         float subExtra = cur != null && cur.sub != null && !cur.sub.isEmpty() ? 22 * k : 0;
         for (int i = 0; i < z.size(); i++) {

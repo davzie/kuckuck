@@ -15,6 +15,17 @@ patch out the install gate in services.jar. Guide by remowashere:
 https://github.com/remowashere/punkt-mp02-gen1-unlock
 The assistant checks this at the start and stops if the gate is still active.
 
+Other Android keypad phones (preview)
+kuckuck also runs as a plain app package on other keypad phones with Android
+(Android 8 or later, e.g. Qin F21 Pro, Sidephone SP-01, CAT S22 Flip): same
+assistant, same steps. It notices that no MP02 is connected and then installs
+the apps only – nothing in the system, the phone's settings and its own apps
+stay as they are. No unlocking is needed there, just USB debugging. The
+layout adapts to the screen width.
+Status: checked in an emulated phone (Android 11, 480 × 640), not yet on real
+devices – feedback welcome. Not suitable: phones with KaiOS or without Android
+(Nokia keypad phones).
+
 How to (Mac)
 1. Unpack this folder completely and keep it together.
 2. Charge the phone (at least 60 %) and have the cable ready.

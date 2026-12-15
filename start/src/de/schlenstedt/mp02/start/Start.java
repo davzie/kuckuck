@@ -748,6 +748,8 @@ public class Start extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             c.drawColor(Punkt.BG);
+            float tiefer = (Punkt.kopf(getHeight() / k) - Punkt.HEAD) * k;   // hoehere Bildschirme: Uhr auf derselben Ankerlinie wie die Listen
+            c.translate(0, tiefer);
             Date jetzt = new Date();
             p.setColor(Punkt.FG);
             p.setTextSize(77 * k);
@@ -767,7 +769,7 @@ public class Start extends Activity {
             p.setTextSize(Punkt.ROW_T * k); p.setColor(Punkt.DIM);
             float y = 162 * k;
             for (String s : zeilen()) {
-                if (y > getHeight() - 4 * k) break;
+                if (y > getHeight() - tiefer - 4 * k) break;
                 c.drawText(Punkt.fit(p, s, getWidth() - Punkt.ROW_X - 4), Punkt.ROW_X, y, p);
                 y += Punkt.ROW_H * k;
             }
@@ -813,7 +815,7 @@ public class Start extends Activity {
         Kopf(Context c) { super(c); k = Punkt.scale(c); p.setTypeface(Punkt.FONT); }
 
         @Override protected void onDraw(Canvas c) {
-            float y = (Punkt.HEAD - (liste.selected() + 1) * Punkt.ROW_H + Punkt.ROW_H * 0.72f) * k;
+            float y = (Punkt.kopf(liste.getHeight() / k) - (liste.selected() + 1) * Punkt.ROW_H + Punkt.ROW_H * 0.72f) * k;
             if (y < 20 * k) return;
             Date d = new Date();
             p.setTextSize(Punkt.ROW_T * k); p.setColor(Punkt.DIM);

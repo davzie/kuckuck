@@ -48,7 +48,6 @@ extern/*
 extern/boot/*
 !extern/boot/kuckuck.py
 !extern/boot/bootanimation.zip
-!extern/boot/kuckuck.wav
 *.zip
 
 # Logs, Bildschirmfotos

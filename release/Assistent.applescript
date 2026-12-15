@@ -13,6 +13,7 @@ property notizen : {}
 property aufDeutsch : true
 property entsperrSeite : "https://github.com/remowashere/punkt-mp02-gen1-unlock"
 property startUmgestellt : false
+property andere : false -- anderes Android-Tastentelefon (kein MP02): nur die Apps, nichts am System
 
 -- Sprache: Deutsch, wenn der Mac auf Deutsch steht (user locale beginnt mit "de"), sonst Englisch.
 on tx(deutsch, englisch)
@@ -110,6 +111,7 @@ on einrichtung()
 end einrichtung
 
 on akkuPruefen()
+	if andere then return
 	repeat
 		set roh to shq("ta shell dumpsys battery | awk '/level/{print $2; exit}' | tr -d '\\r'")
 		set stand to -1
@@ -128,6 +130,7 @@ on akkuPruefen()
 end akkuPruefen
 
 on systemSchritt()
+	if andere then return
 	if not (gibtEs(paketOrdner & "/system.img") and gibtEs(paketOrdner & "/lk2nd.img")) then return
 	if fastbootPfad is "" then
 		set end of notizen to my tx("• System-Reparaturen übersprungen: Das Werkzeug „fastboot“ fehlt auf diesem Mac.", "• System repairs skipped: the “fastboot” tool is missing on this Mac.")
@@ -373,6 +376,7 @@ on standardApps()
 	-- setzt auch die Home-Taste ab, damit keine Auswahl „Welche App?“ stehen bleibt
 	gem("standard_setzen >/dev/null 2>&1; true")
 	set startUmgestellt to true
+	if andere then return -- die Apps des Telefons bleiben, wie sie sind
 	activate
 	set antwort to button returned of (display dialog my tx("Sollen Punkts alte Apps ausgeblendet werden?", "Should Punkt's old apps be hidden?") & linefeed & linefeed & my tx("Betroffen: Startbildschirm, Telefon, SMS, Kontakte, Uhr, Notizen, Kalender – jeweils nur, wenn der neue Ersatz auf dem Telefon ist. Sie werden nicht gelöscht, nur versteckt. Mit „Alles rückgängig machen“ kommen sie zurück.", "Affected: home screen, phone, SMS, contacts, clock, notes, calendar – each only if its new replacement is on the phone. They are not deleted, only hidden. “Undo everything” brings them back.") buttons {my tx("Abbrechen", "Cancel"), my tx("Nein, sichtbar lassen", "No, keep visible"), my tx("Ja, ausblenden", "Yes, hide")} default button 3 cancel button 1 with title appTitel)
 	if antwort is my tx("Ja, ausblenden", "Yes, hide") then
@@ -402,9 +406,14 @@ on rueckgaengig()
 
 	set progress additional description to my tx("Einstellungen werden zurückgesetzt …", "Resetting settings …")
 	-- Erst Punkts Apps einschalten und zum Standard machen, dann unsere entfernen
-	gem("punkt_einschalten >/dev/null 2>&1; true")
-	set b to "cmd package set-home-activity com.android.launcher3/.Launcher; telecom set-default-dialer com.android.dialer; settings put secure sms_default_application com.android.mms; settings put global mp02_farbe 0; settings put secure accessibility_display_inversion_enabled 0; settings delete secure enabled_accessibility_services; settings delete global mp02_tastenhilfe; for d in 2 3 4 5 6 7 8 9; do settings delete global mp02_kurz$d; done; settings put global animator_duration_scale 1; settings put global window_animation_scale 1; settings put global transition_animation_scale 1; settings put system vibrate_when_ringing 0; settings put global low_power_trigger_level 15; settings put global low_power 0; settings put secure night_display_activated 0; settings put global zen_mode 0"
-	shq("ta shell " & quoted form of b & " >/dev/null 2>&1")
+	if andere then
+		-- anderes Telefon: nur unsere eigenen Schalter löschen; Standard-Apps fallen beim Entfernen von selbst zurück
+		shq("ta shell " & quoted form of "settings delete global mp02_farbe; settings delete global mp02_tastenhilfe; settings delete global mp02_akzent" & " >/dev/null 2>&1")
+	else
+		gem("punkt_einschalten >/dev/null 2>&1; true")
+		set b to "cmd package set-home-activity com.android.launcher3/.Launcher; telecom set-default-dialer com.android.dialer; settings put secure sms_default_application com.android.mms; settings put global mp02_farbe 0; settings put secure accessibility_display_inversion_enabled 0; settings delete secure enabled_accessibility_services; settings delete global mp02_tastenhilfe; for d in 2 3 4 5 6 7 8 9; do settings delete global mp02_kurz$d; done; settings put global animator_duration_scale 1; settings put global window_animation_scale 1; settings put global transition_animation_scale 1; settings put system vibrate_when_ringing 0; settings put global low_power_trigger_level 15; settings put global low_power 0; settings put secure night_display_activated 0; settings put global zen_mode 0"
+		shq("ta shell " & quoted form of b & " >/dev/null 2>&1")
+	end if
 	set progress completed steps to 1
 
 	set i to 1
@@ -422,7 +431,7 @@ on rueckgaengig()
 	if uebrig contains pkgBasis then
 		display dialog my tx("Nicht alles ließ sich entfernen. Prüfe das Kabel und starte „Alles rückgängig machen“ bitte noch einmal.", "Not everything could be removed. Check the cable and run “Undo everything” again.") buttons {my tx("Schließen", "Close")} default button 1 with title appTitel with icon caution
 	else
-		display dialog my tx("Fertig. kuckuck ist entfernt, Punkts Apps sind wieder da.", "Done. kuckuck is removed, Punkt's apps are back.") & linefeed & linefeed & my tx("AnkiDroid bleibt installiert (eigene App; bei Bedarf am Telefon von Hand entfernen).", "AnkiDroid stays installed (separate app; remove it by hand on the phone if you like).") & linefeed & my tx("Deine Dateien bleiben auf dem Telefon: Notizen, Sprachnotizen, Klangräume.", "Your files stay on the phone: notes, voice notes, soundscapes.") & linefeed & my tx("Sicherheit: Am Telefon „USB-Debugging“ wieder ausschalten.", "Security: turn “USB debugging” off again on the phone.") buttons {my tx("Schließen", "Close")} default button 1 with title appTitel with icon note
+		display dialog my tx("Fertig. kuckuck ist entfernt, die ursprünglichen Apps sind wieder da.", "Done. kuckuck is removed, the original apps are back.") & linefeed & linefeed & my tx("AnkiDroid bleibt installiert (eigene App; bei Bedarf am Telefon von Hand entfernen).", "AnkiDroid stays installed (separate app; remove it by hand on the phone if you like).") & linefeed & my tx("Deine Dateien bleiben auf dem Telefon: Notizen, Sprachnotizen, Klangräume.", "Your files stay on the phone: notes, voice notes, soundscapes.") & linefeed & my tx("Sicherheit: Am Telefon „USB-Debugging“ wieder ausschalten.", "Security: turn “USB debugging” off again on the phone.") buttons {my tx("Schließen", "Close")} default button 1 with title appTitel with icon note
 	end if
 end rueckgaengig
 
@@ -491,8 +500,10 @@ on telefonAbwarten()
 	set modell to shq("ta shell getprop ro.product.model | tr -d '\\r'")
 	if modell does not contain "MP02" then
 		activate
-		display dialog my tx("Angeschlossen ist „", "Connected is “") & modell & my tx("“ – das ist kein Punkt MP02.", "” – that is not a Punkt MP02.") & linefeed & linefeed & my tx("Dieser Assistent ist nur für das MP02 gedacht und hört hier auf. Es wurde nichts verändert.", "This assistant is only meant for the MP02 and stops here. Nothing was changed.") buttons {my tx("Schließen", "Close")} default button 1 with title appTitel with icon stop
-		error number -128
+		set antwort to button returned of (display dialog my tx("Angeschlossen ist „", "Connected is “") & modell & my tx("“ – das ist kein Punkt MP02.", "” – that is not a Punkt MP02.") & linefeed & linefeed & my tx("kuckuck lässt sich darauf als App-Paket einrichten: nur die Apps, nichts am System, die Einstellungen des Telefons bleiben. Das ist eine Vorschau und auf diesem Modell nicht erprobt. Mit „Alles rückgängig machen“ sind die Apps wieder weg.", "kuckuck can be set up on it as an app package: the apps only, nothing in the system, the phone's settings stay as they are. This is a preview and has not been tried on this model. “Undo everything” removes the apps again.") buttons {my tx("Abbrechen", "Cancel"), my tx("Fortfahren", "Continue")} default button 2 with title appTitel with icon note)
+		if antwort is my tx("Abbrechen", "Cancel") then error number -128
+		set andere to true
+		set pauseSek to 3
 	end if
 
 	set progress additional description to my tx("Telefon gefunden: ", "Phone found: ") & modell & my tx(". Warte, bis es fertig gestartet ist …", ". Waiting until it has finished starting …")
@@ -516,6 +527,7 @@ end laufzeit
 
 -- Nach einem Start braucht das Telefon 5 Minuten, bis der Akku wieder belastbar ist.
 on ruheAbwarten()
+	if andere then return
 	repeat
 		set lz to laufzeit()
 		if lz >= 300 then exit repeat

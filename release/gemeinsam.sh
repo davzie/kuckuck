@@ -22,6 +22,15 @@ if [ -z "${LISTE:-}" ]; then
 fi
 [ -f "$LISTE" ] || { tx "apps.txt fehlt ($LISTE)" "apps.txt missing ($LISTE)"; exit 1; }
 
+# MP02 oder ein anderes Android-Tastentelefon? Auf anderen Telefonen kommen nur die Apps aufs Geraet:
+# keine Punkt-Einstellungen, keine System-Eingriffe, nichts wird ausgeblendet. Von aussen festlegbar: MP02_GERAET=ja|nein
+ist_mp02() {
+  if [ -z "${MP02_GERAET:-}" ]; then
+    case "$(adb shell getprop ro.product.model </dev/null 2>/dev/null | tr -d '\r')" in *MP02*|*mp02*) MP02_GERAET=ja ;; *) MP02_GERAET=nein ;; esac
+  fi
+  [ "$MP02_GERAET" = ja ]
+}
+
 # Punkts Apps, die unsere ersetzen (ausblenden beim Einrichten, einschalten beim Entfernen)
 PUNKT_APPS="com.android.launcher3 com.android.dialer com.android.mms com.android.contacts com.android.deskclock com.android.simnote ch.punkt.mp02.calendar"
 
@@ -53,14 +62,20 @@ rechte_vergeben() {
   for p in helfer start wecker; do adb shell cmd notification allow_dnd "$P.$p" </dev/null >/dev/null 2>&1; done
   # 3. Helfer: Helligkeit/Bildschirmzeit schreiben, Tastendienst (Annehmen-Taste, Ohr-Erkennung)
   adb shell appops set "$P.helfer" WRITE_SETTINGS allow </dev/null >/dev/null 2>&1
-  adb shell settings put secure enabled_accessibility_services "$P.helfer/.Tasten" </dev/null
-  adb shell settings put secure accessibility_enabled 1 </dev/null
+  #    Der Tastendienst ist auf die Tasten des MP02 zugeschnitten: auf anderen Telefonen bleibt er aus.
+  if ist_mp02; then
+    adb shell settings put secure enabled_accessibility_services "$P.helfer/.Tasten" </dev/null
+    adb shell settings put secure accessibility_enabled 1 </dev/null
+  fi
+  #    Wecker: darf klingelnd auf den Bildschirm, auch wenn das Telefon schlaeft (ab Android 10 sonst gesperrt)
+  adb shell appops set "$P.wecker" SYSTEM_ALERT_WINDOW allow </dev/null >/dev/null 2>&1
   # 4. Gemeinsame Ordner: Klangraeume (Fokus), MP02 (Wetter/Termine/Ort fuer „Guten Morgen“ und die Karten-Apps), Notizen
   adb shell mkdir -p /sdcard/Klangraeume /sdcard/MP02 /sdcard/Notizen </dev/null >/dev/null 2>&1
 }
 
 # Akku und Bedienung. Darf beliebig oft laufen.
 einstellungen_setzen() {
+  ist_mp02 || return 0                       # andere Telefone: ihre Einstellungen bleiben, wie sie sind
   s() { adb shell settings put "$@" </dev/null; }
   s system vibrate_when_ringing 1            # Lautlos = Vibration, Klingeln vibriert mit
   s global low_power_trigger_level 20        # Stromsparen ab 20 %
@@ -116,12 +131,15 @@ startseite_setzen() {
   adb shell input keyevent KEYCODE_HOME </dev/null >/dev/null 2>&1
 }
 
+# Ab Android 10 vergibt das System Standard-Apps als „Rollen“; auf dem MP02 (Android 8.1) gibt es den Befehl nicht (bleibt still).
+rolle() { adb shell cmd role add-role-holder --user 0 "android.app.role.$1" "$2" </dev/null >/dev/null 2>&1; }
 standard_setzen() {
   local da; da=$(adb shell pm list packages "$P" </dev/null | tr -d '\r')
-  case "$da" in *"$P.start"*) startseite_setzen ;; esac
-  case "$da" in *"$P.telefon"*) adb shell telecom set-default-dialer "$P.telefon" </dev/null >/dev/null 2>&1 ;; esac
+  case "$da" in *"$P.start"*) rolle HOME "$P.start"; startseite_setzen ;; esac
+  case "$da" in *"$P.telefon"*) adb shell telecom set-default-dialer "$P.telefon" </dev/null >/dev/null 2>&1; rolle DIALER "$P.telefon" ;; esac
   case "$da" in *"$P.nachrichten"*)
     adb shell settings put secure sms_default_application "$P.nachrichten" </dev/null
+    rolle SMS "$P.nachrichten"
     # Als Standard-SMS-App muss sie in die SMS-Datenbank schreiben duerfen (sonst gehen empfangene SMS verloren)
     adb shell appops set "$P.nachrichten" WRITE_SMS allow </dev/null >/dev/null 2>&1 ;;
   esac
@@ -129,6 +147,7 @@ standard_setzen() {
 
 # Punkts ersetzte Apps ausblenden – jeweils nur, wenn unser Ersatz wirklich installiert ist (sonst stuende man ohne da).
 punkt_ausblenden() {
+  ist_mp02 || return 0                       # andere Telefone: ihre eigenen Apps bleiben unangetastet
   local da paar o e; da=$(adb shell pm list packages "$P" </dev/null | tr -d '\r')
   for paar in com.android.launcher3:start com.android.dialer:telefon com.android.mms:nachrichten com.android.contacts:kontakte \
               com.android.deskclock:wecker com.android.simnote:notizen ch.punkt.mp02.calendar:kalender; do

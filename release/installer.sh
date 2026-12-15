@@ -59,16 +59,28 @@ fi
 tx "  Warte auf das Telefon …" "  Waiting for the phone …"
 adb wait-for-device
 modell=$(adb shell getprop ro.product.model | tr -d '\r')
-case "$modell" in *MP02*|*mp02*) echo "  ok: $modell" ;; *) stopp "$(tx "Gefunden: '$modell' – kein MP02." "Found: '$modell' – not an MP02.")" ;; esac
+if ist_mp02; then echo "  ok: $modell"
+else
+  # Anderes Android-Tastentelefon: nur die Apps, keine System-Eingriffe, keine geaenderten Einstellungen
+  tx "  Gefunden: '$modell' – kein MP02. kuckuck kommt als App-Paket darauf: nur die Apps, nichts am System." \
+     "  Found: '$modell' – not an MP02. kuckuck goes on as an app package: the apps only, nothing in the system."
+  tx "  Vorschau: auf diesem Modell nicht erprobt. Rueckgaengig jederzeit mit deinstallieren.sh" \
+     "  Preview: not tried on this model. Undo any time with deinstallieren.sh"
+  frage "$(tx "Fortfahren?" "Continue?")" || exit 0
+  [ "$PAUSE" = 120 ] && PAUSE=3              # die langen Pausen schonen nur den alten MP02-Akku
+fi
 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
 
 schritt "3/8  $(tx "Akku" "Battery")"
 lvl=$(adb shell dumpsys battery | awk '/level/{print $2; exit}' | tr -d '\r')
 tx "  Akku: ${lvl:-?} %" "  Battery: ${lvl:-?} %"
+ist_mp02 || lvl=100   # andere Telefone: kein schwacher Altakku, keine Grenze
 [ "${lvl:-0}" -lt 60 ] && stopp "$(tx "Bitte erst auf mindestens 60 % laden, dann neu starten." "Please charge to at least 60 % first, then start again.")"
 
 schritt "4/8  $(tx "System-Reparaturen (optional, fuer Fortgeschrittene)" "System repairs (optional, for advanced users)")"
-if [ -f system.img ] && [ -f lk2nd.img ]; then
+if ! ist_mp02; then
+  tx "  Uebersprungen (nur fuer das MP02)." "  Skipped (MP02 only)."
+elif [ -f system.img ] && [ -f lk2nd.img ]; then
   tx "  system.img gefunden. Voraussetzung: entsperrter Bootloader und eine eigene Sicherung." "  system.img found. Requires an unlocked bootloader and your own backup."
   if frage "$(tx "System jetzt aufspielen? (Telefon startet dabei neu)" "Flash the system now? (the phone restarts)")"; then
     if [ -f startbild.sh ] && [ -f bootanimation.zip ]; then   # Startbild von kuckuck (Eule, Schriftzug, Ruf) ins Abbild
@@ -91,7 +103,7 @@ fi
 
 schritt "5/8  $(tx "Apps aufspielen (je ${PAUSE} s Pause)" "Installing apps (${PAUSE} s pause each)")"
 up() { adb shell cat /proc/uptime 2>/dev/null | cut -d. -f1; }
-while [ "$(up)" -lt 300 ] 2>/dev/null; do tx "  Telefon kommt nach dem Start zur Ruhe …" "  Phone is settling down after starting …"; sleep 30; done
+while ist_mp02 && [ "$(up)" -lt 300 ] 2>/dev/null; do tx "  Telefon kommt nach dem Start zur Ruhe …" "  Phone is settling down after starting …"; sleep 30; done
 # Reihenfolge: AnkiDroid (Voraussetzung fuer Anki), dann die Apps wie in apps.txt; was im Paket fehlt, wird uebersprungen
 dateien=""
 for f in apps/0_*.apk; do [ -f "$f" ] && dateien="$dateien $f"; done
@@ -126,7 +138,7 @@ echo "  ok"
 schritt "8/8  $(tx "Neue Startseite, Telefon und Nachrichten als Standard" "New home screen, phone and messages as default")"
 if frage "$(tx "Startbildschirm, Telefon und Nachrichten von kuckuck verwenden?" "Use the kuckuck home screen, phone and messages?")"; then
   standard_setzen
-  if frage "$(tx "Punkts alte Apps (Startbildschirm, Telefon, SMS, Kontakte, Uhr, Notizen, Kalender) ausblenden? Rueckgaengig mit deinstallieren.sh" "Hide Punkt's old apps (home screen, phone, SMS, contacts, clock, notes, calendar)? Undo with deinstallieren.sh")"; then
+  if ist_mp02 && frage "$(tx "Punkts alte Apps (Startbildschirm, Telefon, SMS, Kontakte, Uhr, Notizen, Kalender) ausblenden? Rueckgaengig mit deinstallieren.sh" "Hide Punkt's old apps (home screen, phone, SMS, contacts, clock, notes, calendar)? Undo with deinstallieren.sh")"; then
     punkt_ausblenden
   fi
 fi

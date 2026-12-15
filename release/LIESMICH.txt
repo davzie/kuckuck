@@ -16,6 +16,17 @@ die Installationssperre in services.jar aufheben. Anleitung von remowashere:
 https://github.com/remowashere/punkt-mp02-gen1-unlock
 Der Assistent prüft das zu Beginn und hält an, falls die Sperre noch aktiv ist.
 
+Andere Android-Tastentelefone (Vorschau)
+kuckuck läuft auch als reines App-Paket auf anderen Tastentelefonen mit Android
+(ab Android 8, z. B. Qin F21 Pro, Sidephone SP-01, CAT S22 Flip): gleicher
+Assistent, gleicher Ablauf. Er erkennt, dass kein MP02 angeschlossen ist, und
+spielt dann nur die Apps auf – nichts am System, die Einstellungen und die
+eigenen Apps des Telefons bleiben. Entsperren ist dort nicht nötig, nur
+USB-Debugging. Die Darstellung passt sich der Bildschirmbreite an.
+Stand: im simulierten Telefon geprüft (Android 11, 480 × 640), auf echten
+Geräten noch nicht – Rückmeldungen willkommen. Nicht geeignet: Telefone mit
+KaiOS oder ohne Android (Nokia-Tastentelefone).
+
 So geht es (Mac)
 1. Diesen Ordner vollständig entpacken und beisammen lassen.
 2. Telefon aufladen (mindestens 60 %) und das Kabel bereitlegen.

@@ -116,7 +116,7 @@ footer p{margin:0 0 .5em;max-width:60em}
     <p>Eine erweiterte Firmware für dein Punkt. MP02 OG – bringen wir die Taube wieder zum Fliegen.</p>
     <a class="btn p" href="#installation">Installieren</a><a class="btn" href="#fehler">Reparaturen</a>
   </div>
-  <canvas class="boot" id="boot" role="img" aria-label="Startbild: Die Eule sitzt auf dem Ast, darunter steht kuckuck. Sie ruft zweimal und hebt dazu die Flügel. Antippen spielt den Ruf."></canvas>
+  <canvas class="boot" id="boot" role="img" aria-label="Startbild: Die Eule sitzt auf dem Ast, darunter steht kuckuck. Zum Kuckucksruf hebt sie zweimal die Flügel."></canvas>
 </div></header>
 
 <section id="warum" class="essay"><div class="w">
@@ -171,6 +171,7 @@ sudo apt install adb                   # Linux</code></pre></div></li>
     <li><div><h3>Installer starten</h3><p>Paket entpacken und im Terminal starten.</p><pre><button class="cp" type="button">Kopieren</button><code>cd mp02-rebirth-0.1 && bash installer.sh</code></pre></div></li>
     <li><div><h3>Danach</h3><p>Am Telefon startet die Ersteinrichtung von selbst: Uhrzeit, WLAN, Zuhause, Wetter, Kalender, Kurzwahl, Wecker – alles mit den Tasten, jeder Schritt lässt sich überspringen. Zum Lernen der Tasten Einstellungen › Weitere › Tastenhilfe einschalten. Wenn alles läuft, USB-Debugging wieder ausschalten.</p></div></li>
   </ol>
+  <p class="t dim" style="margin-top:28px">Kein MP02? kuckuck läuft als Vorschau auch auf anderen Tastentelefonen mit Android, etwa Qin F21 Pro, Sidephone SP-01 oder CAT S22 Flip. Der Installer erkennt das Telefon und spielt dort nur die Apps auf: nichts am System, kein Entsperren, alles wieder entfernbar. Geprüft im simulierten Telefon, auf echten Geräten noch nicht – wer es probiert, schreibt bitte ein Issue auf GitHub.</p>
   <div class="stufen">
     <div><h3>Stufe 1: Apps und Einstellungen</h3><p>Die Apps, die Einstellungen, schnellere Menüs, Lautlos mit Vibration und die Akku-Einstellungen. Das erledigt der Installer – auf einem entsperrten Telefon mit aufgehobener Installationssperre (<a href="https://github.com/remowashere/punkt-mp02-gen1-unlock" rel="noopener">Anleitung von remowashere</a>).</p></div>
     <div><h3>Stufe 2: System</h3><p>Erster Tastendruck, Tiefschlaf, Sensor und Uhr, Anrufliste, SMS-Bedienung. Nur mit entsperrtem Bootloader und einer eigenen Sicherung. Die Skripte ändern die Abbilder des eigenen Telefons; Punkt-Software verteile ich nicht.</p></div>
@@ -453,9 +454,6 @@ new IntersectionObserver(e=>{sicht=e[0].isIntersecting;los()}).observe(boot);
 document.addEventListener('visibilitychange',los);still.addEventListener('change',los);
 addEventListener('resize',()=>{if(still.matches)zeichne(N0+10)});
 los();
-// Antippen: Bild und Ruf beginnen gemeinsam von vorn (ohne Antippen bleibt die Seite stumm)
-const ton=new Audio('kuckuck.mp3');ton.preload='none';boot.style.cursor='pointer';
-boot.addEventListener('click',()=>{if(still.matches)return;t0=null;ton.currentTime=0;ton.play().catch(()=>{});los()});
 
 /* Fusszeile: die Taube fliegt einmal leise durchs Bild, wenn man unten ankommt */
 const flug=document.getElementById('flug'),fc=flug.getContext('2d');

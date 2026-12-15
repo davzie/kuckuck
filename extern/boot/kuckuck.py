@@ -1,17 +1,17 @@
 """Startbild von kuckuck fuer das MP02: Die Eule sitzt auf dem Ast, darunter steht "kuckuck". Mit dem ersten Bild
 beginnt der Ruf (zwei Toene, zweimal); zu jedem Ton hebt sie die Fluegel. Danach sieht sie sich um und zwinkert.
-Zeichnung, Schriftzug und der beiliegende Ton sind eigene Arbeit - nichts von Punkt, darf verteilt werden.
-Die Zeiten folgen Punkts Klingelton "Koko": sys/startbild.sh setzt beim Einbau diesen Ton vom EIGENEN Telefon ein
-(er liegt dort ohnehin); der eigene Ruf hier ist nur der Ersatz, falls das nicht geht.
+Zeichnung und Schriftzug sind eigene Arbeit - nichts von Punkt, darf verteilt werden. Ein Ton liegt NICHT bei:
+Die Zeiten folgen Punkts Klingelton "Koko"; sys/startbild.sh setzt beim Einbau diesen Ton vom EIGENEN Telefon ein
+(er liegt dort ohnehin).
 Rein weiss auf schwarz, 320x240, 30 Bilder pro Sekunde.
 
-part0: Ruf, Fluegelschlag, Umsehen, Zwinkern (4 s, einmal; der Ton liegt hier und startet mit dem ersten Bild)
+part0: Ruf, Fluegelschlag, Umsehen, Zwinkern (4 s, einmal; hierhin kommt der Ton, er startet mit dem ersten Bild)
 part1: Eule sitzt still und blinzelt (Schleife, bis Android bereit ist) - part2: Ausblenden.
 
 Aufruf: python3 kuckuck.py <ausgabeordner>   (optional 2. Argument: Kontaktbogen als PNG)
 Braucht: Python 3 mit pycairo oder cairocffi. Die Zeichnung steht gleichlautend in site/index.html (Canvas).
 """
-import math, os, sys, shutil, struct, wave, random
+import math, os, sys, shutil
 try:
     import cairocffi as cairo
 except ImportError:
@@ -121,32 +121,6 @@ def bild(c, f):
     eule(c); wort(c)
     c.set_source_rgba(*BG, weich((f + 1) / N2)); c.paint()
 
-# ---------- Ersatzton: eigener Kuckucksruf, zwei Toene (fallende kleine Terz), zweimal ----------
-RATE = 44100                           # wie Punkts Original: 44,1 kHz, 16 Bit, ein Kanal
-def ruf(pfad, dauer=2.6):
-    n = int(dauer * RATE); roh = [0.0] * n
-    rnd = random.Random(2); tief = 0.0
-    for i, (a, d, k) in enumerate(RUF):
-        hz = 659.26 if i % 2 == 0 else 554.37      # e'' - cis''
-        ph = 0.0
-        for j in range(int((d + 0.30) * RATE)):
-            tt = j / RATE
-            ph += 2 * PI * hz * (1 - 0.02 * math.exp(-tt / 0.025)) / RATE      # setzt eine Spur zu tief an
-            h = min(1.0, tt / 0.03) * (1.0 if tt < d else math.exp(-(tt - d) / 0.05)) * (0.85 + 0.15 * math.exp(-tt / 0.15))
-            tief += 0.2 * (rnd.uniform(-1, 1) - tief)                        # etwas Luft im Ton
-            m = int(a * RATE) + j
-            if m < n:
-                roh[m] += 0.55 * k * h * (sin(ph) + 0.10 * sin(2 * ph) + 0.08 * sin(3 * ph) + 0.04 * tief)
-    aus = roh[:]
-    for ms, g in ((43, 0.18), (71, 0.13), (113, 0.09), (167, 0.06)):          # leiser Nachhall
-        v = int(ms / 1000 * RATE)
-        for m in range(v, n):
-            aus[m] += g * roh[m - v]
-    spitze = max(abs(x) for x in aus)
-    with wave.open(pfad, "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
-        w.writeframes(b"".join(struct.pack("<h", int(x / spitze * 0.7 * 32767)) for x in aus))
-
 def speichern(s, teil, n):
     d = os.path.join(OUT, teil); os.makedirs(d, exist_ok=True)
     s.write_to_png(os.path.join(d, "%05d.png" % n))
@@ -158,7 +132,6 @@ if __name__ == "__main__":
         if f < N0: speichern(s, "part0", f)
         elif f < N0 + N1: speichern(s, "part1", f - N0)
         else: speichern(s, "part2", f - N0 - N1)
-    ruf(os.path.join(OUT, "part0", "audio.wav"))
     with open(os.path.join(OUT, "desc.txt"), "w") as f:
         f.write("320 240 30\nc 1 0 part0\nc 0 0 part1\nc 1 0 part2\n")
     if BOGEN:   # Kontaktbogen: jedes 8. Bild von part0, dazu Blinzeln und Ausblenden

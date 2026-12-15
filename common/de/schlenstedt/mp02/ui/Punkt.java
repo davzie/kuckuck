@@ -28,8 +28,70 @@ public final class Punkt {
     static {
         try {
             Context c = (Context) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
-            if (c != null) farben(c);
+            if (c != null) { farben(c); schrift(c); }
+            if (c instanceof android.app.Application) melden((android.app.Application) c);
         } catch (Throwable ignored) { }
+    }
+
+    // ---- Andere Telefone: Alle Apps sind fuer 320 Bildpunkte Breite gezeichnet (MP02). Auf einem Bildschirm mit anderer
+    // Breite wird der Inhalt jedes Fensters als Ganzes vergroessert oder verkleinert, sodass wieder 320 Punkte in der
+    // Breite Platz haben; in der Hoehe passen dann entsprechend mehr oder weniger Zeilen. Auf dem MP02 aendert sich nichts.
+    public static final int BREITE = 320;
+    private static boolean gemeldet;
+
+    private static synchronized void melden(android.app.Application app) {
+        if (gemeldet) return;
+        gemeldet = true;
+        app.registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {
+            public void onActivityCreated(android.app.Activity a, android.os.Bundle b) { }
+            public void onActivityStarted(android.app.Activity a) { anpassen(a); }
+            public void onActivityResumed(android.app.Activity a) { anpassen(a); }
+            public void onActivityPaused(android.app.Activity a) { }
+            public void onActivityStopped(android.app.Activity a) { }
+            public void onActivitySaveInstanceState(android.app.Activity a, android.os.Bundle b) { }
+            public void onActivityDestroyed(android.app.Activity a) { }
+        });
+    }
+
+    /** Passt den Fensterinhalt an die Bildschirmbreite an; darf beliebig oft aufgerufen werden. */
+    public static void anpassen(android.app.Activity a) {
+        if (a == null) return;
+        schrift(a.getApplicationContext());
+        melden(a.getApplication());
+        final android.view.ViewGroup inhalt = (android.view.ViewGroup) a.findViewById(android.R.id.content);
+        if (inhalt == null) return;
+        if (inhalt.getTag() == null) {
+            inhalt.setTag("kuckuck");
+            inhalt.getViewTreeObserver().addOnGlobalLayoutListener(() -> massstab(inhalt));
+        }
+        massstab(inhalt);
+    }
+
+    /** MP02 selbst: dort bleibt alles, wie es ist. */
+    public static final boolean MP02 = android.os.Build.MODEL != null && android.os.Build.MODEL.toUpperCase(java.util.Locale.ROOT).contains("MP02");
+
+    // Telefone mit Tasten UND Touchscreen: Nach einer Beruehrung verschluckt Android den ersten Tastendruck, wenn keine
+    // Ansicht den Fokus haelt. Deshalb duerfen unsere Ansichten den Fokus auch im Beruehrungsmodus behalten.
+    private static void tastenfokus(android.view.ViewGroup inhalt) {
+        ArrayList<View> l = new ArrayList<>();
+        inhalt.addFocusables(l, View.FOCUS_DOWN, View.FOCUSABLES_ALL);
+        for (View v : l) if (!v.isFocusableInTouchMode()) v.setFocusableInTouchMode(true);
+        if (inhalt.findFocus() == null && !l.isEmpty()) l.get(0).requestFocus();
+    }
+
+    private static void massstab(android.view.ViewGroup inhalt) {
+        int bw = inhalt.getWidth(), bh = inhalt.getHeight();
+        if (bw <= 0 || bh <= 0) return;
+        if (!MP02) tastenfokus(inhalt);
+        float f = bw / (float) BREITE;
+        if (Math.abs(f - 1f) < 0.02f) return;                      // MP02 und gleich breite Bildschirme: nichts tun
+        int w = BREITE, h = Math.round(bh / f);
+        for (int i = 0; i < inhalt.getChildCount(); i++) {
+            View v = inhalt.getChildAt(i);
+            android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
+            if (lp != null && (lp.width != w || lp.height != h)) { lp.width = w; lp.height = h; v.setLayoutParams(lp); }
+            v.setPivotX(0); v.setPivotY(0); v.setScaleX(f); v.setScaleY(f);
+        }
     }
 
     public static void farben(Context c) {
@@ -41,7 +103,28 @@ public final class Punkt {
         AKZENT = AKZENTE[a < 0 || a >= AKZENTE.length ? 0 : a];
     }
     public static final int HEAD = 84, FOCUS_H = 56, FOCUS_T = 40, FOCUS_X = 5, ROW_H = 32, ROW_T = 24, ROW_X = 30;
-    public static final Typeface FONT = Typeface.DEFAULT;
+    // Schrift: Auf dem MP02 ist die Systemschrift Noto Sans (so hat Punkt sie gewaehlt). Andere Telefone haben eine andere
+    // Systemschrift; dort kommt Noto Sans aus der App (common/assets), damit das Schriftbild dasselbe bleibt.
+    // Ohne Anfangswert: Der statische Block oben hat die Schrift schon gesetzt, ein Anfangswert hier wuerde sie ueberschreiben.
+    public static Typeface FONT;
+    private static boolean schriftDa;
+    public static void schrift(Context c) {
+        if (schriftDa || c == null) return;
+        schriftDa = true;
+        FONT = Typeface.DEFAULT;
+        if (android.os.Build.MODEL != null && android.os.Build.MODEL.toUpperCase(java.util.Locale.ROOT).contains("MP02")) return;
+        try { FONT = Typeface.createFromAsset(c.getAssets(), "noto_sans.ttf"); } catch (Exception ignored) { }
+    }
+
+    /**
+     * Ankerlinie der ausgewaehlten Zeile, in Punkten unter dem oberen Rand. MP02 (240 hoch): 84 – gut ein Drittel.
+     * Hoehere Bildschirme halten dieses Verhaeltnis und rasten auf das Zeilenraster (32) ein, damit ueber der Auswahl
+     * immer ganze Zeilen stehen: 427 hoch -> 148, 480 hoch -> 180. hoehe = Hoehe der Ansicht geteilt durch k.
+     */
+    public static int kopf(float hoehe) {
+        if (hoehe <= 260) return HEAD;
+        return HEAD + ROW_H * Math.round((hoehe * HEAD / 240f - HEAD) / ROW_H);
+    }
 
     private Punkt() { }
 
@@ -76,7 +159,7 @@ public final class Punkt {
 
     /** Hintergrund des Fensters auf die aktuelle Farbe setzen (nach farben(), z. B. in onResume). */
     public static void fenster(android.app.Activity a) {
-        farben(a);
+        farben(a); anpassen(a);
         a.getWindow().getDecorView().setBackgroundColor(BG);
         a.getWindow().getDecorView().invalidate();
     }
@@ -264,7 +347,7 @@ public final class Punkt {
         @Override protected void onDraw(Canvas c) {
             c.drawColor(BG);
             float w = getWidth();
-            float top = HEAD * k + shift * ROW_H * k;
+            float top = kopf(getHeight() / k) * k + shift * ROW_H * k;
             String zeile = zeile(this);
             boolean hasHint = zeile != null;
             c.save();
