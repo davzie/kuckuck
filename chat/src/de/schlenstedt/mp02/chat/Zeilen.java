@@ -63,7 +63,7 @@ final class Zeilen extends View {
             c.drawText("D", x - r - p.measureText("D") / 2, yMitte + p.getTextSize() * 0.36f, p);
             x -= d + 7 * k;
         }
-        if (it.neu > 0 && !Punkt.MP02) {   // andere Telefone: Anzahl im Kreis als Umriss, wie auf Punkts eigenen Bildern
+        if (it.neu > 0) {   // andere Telefone: Anzahl im Kreis als Umriss, wie auf Punkts eigenen Bildern
             String n = it.neu > 99 ? "99" : String.valueOf(it.neu);
             x -= Punkt.FOCUS_X;
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * k); p.setColor(fokus ? Punkt.FG : Punkt.DIM);
@@ -87,8 +87,8 @@ final class Zeilen extends View {
         c.drawColor(Punkt.BG);
         float w = getWidth(), top = Punkt.kopf(getHeight() / k) * k + shift * Punkt.ROW_H * k;
         Z cur = current();
-        float subExtra = cur != null && cur.sub != null && !cur.sub.isEmpty() ? 22 * k : 0;
-        boolean hoch = !Punkt.MP02;   // andere Telefone: Fusszeile mit Uhrzeit und Akku, Zeilen enden darueber
+        float subExtra = 0;   // wie bei Punkt: keine Vorschauzeile unter dem Namen
+        boolean hoch = false;   // andere Telefone: Fusszeile mit Uhrzeit und Akku, Zeilen enden darueber
         c.save();
         if (hoch) c.clipRect(0, 0, w, getHeight() - 22 * k);
         for (int i = 0; i < z.size(); i++) {

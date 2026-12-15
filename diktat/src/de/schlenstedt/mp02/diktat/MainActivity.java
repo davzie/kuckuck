@@ -222,8 +222,6 @@ public class MainActivity extends Activity {
                 p.setColor(Punkt.FG);
                 c.drawCircle(getWidth() - 24 * k, 142 * k, 6 * k, p); // weisser Punkt blinkt waehrend der Aufnahme
             }
-            p.setColor(Punkt.DIM); p.setTextSize(15 * k);
-            c.drawText(Punkt.fit(p, tasten, getWidth() - 10), 5, getHeight() - 5 * k, p);
         }
     }
 }

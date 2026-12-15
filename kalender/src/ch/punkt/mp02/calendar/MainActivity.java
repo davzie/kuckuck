@@ -323,10 +323,11 @@ public class MainActivity extends Activity {
     void statuszeile(Canvas cv, Paint p, float w, float h) {
         if (status.isEmpty()) return;
         p.setTextAlign(Paint.Align.LEFT);
-        p.setColor(Punkt.BG); cv.drawRect(0, h - 22 * k, w, h, p);
-        p.setTextSize(14 * k); p.setColor(Punkt.DIM);
-        String s = Punkt.fit(p, status, w - 10);
-        cv.drawText(s, Math.max(5, (w - p.measureText(s)) / 2), h - 5 * k, p);
+        // wie bei Punkt: eine Meldung steht kurz allein und mittig
+        p.setColor(Punkt.BG); cv.drawRect(0, 0, w, h, p);
+        p.setTextSize(24 * k); p.setColor(Punkt.FG);
+        String s = Punkt.fit(p, status, w - 20);
+        cv.drawText(s, Math.max(5, (w - p.measureText(s)) / 2), h / 2f + 8 * k, p);
     }
 
     static boolean same(Calendar a, Calendar b) {

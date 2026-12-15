@@ -238,8 +238,7 @@ public final class Punkt {
     public static final String HINWEISE = "mp02_tastenhilfe";
 
     public static boolean hinweiseAn(Context c) {
-        try { return android.provider.Settings.Global.getInt(c.getContentResolver(), HINWEISE, 0) == 1; }
-        catch (Exception e) { return false; }
+        return false;   // wie bei Punkt: keine Tastenhinweise auf dem Bildschirm
     }
 
     /** Hintergrund des Fensters auf die aktuelle Farbe setzen (nach farben(), z. B. in onResume). */

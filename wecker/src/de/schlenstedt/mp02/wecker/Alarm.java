@@ -239,8 +239,6 @@ public class Alarm extends Activity {
                 y += zh;
             }
             c.restore();
-            p.setColor(Punkt.DIM); p.setTextSize(15 * k);
-            c.drawText(Punkt.fit(p, getString(R.string.hint_0_back_off), getWidth() - 10), 5, getHeight() - 5 * k, p);
         }
     }
 }

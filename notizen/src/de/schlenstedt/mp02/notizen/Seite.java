@@ -102,7 +102,7 @@ final class Seite extends View {
             p.setColor(Punkt.FAINT);
             c.drawRect(getWidth() - 4 * k, y, getWidth() - 1, y + len, p);
         }
-        if (fuss != null && !fuss.isEmpty()) {
+        if (false && fuss != null) {   // wie bei Punkt: unten steht nichts
             p.setTextSize(14 * k); p.setColor(Punkt.DIM);
             String f = Punkt.fit(p, fuss, getWidth() - 10);
             c.drawText(f, Math.max(5, (getWidth() - p.measureText(f)) / 2), getHeight() - 5 * k, p);

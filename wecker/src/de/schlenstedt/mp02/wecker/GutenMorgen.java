@@ -162,8 +162,6 @@ public class GutenMorgen extends Activity {
                 if (y > getHeight() - 26 * k) break;
                 zeile(c, t, Punkt.ROW_X, y, 18, Punkt.FG); y += 22 * k;
             }
-            p.setTextSize(15 * k); p.setColor(Punkt.DIM);
-            c.drawText(Punkt.fit(p, akku, getWidth() - 10), Punkt.ROW_X, getHeight() - 6 * k, p);
         }
     }
 }

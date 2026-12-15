@@ -369,6 +369,10 @@ public class MainActivity extends Activity {
             p.setTextSize(15 * k); p.setColor(Punkt.DIM);
             String s = liste.zeile(this); // frische Meldung, sonst Tastenhinweis (nur mit Tastenhilfe)
             if (s == null) return;
+            if (!s.endsWith("…")) {   // wie bei Punkt: eine Meldung steht kurz allein und mittig
+                c.drawColor(Punkt.BG); p.setTextSize(24 * k); p.setColor(Punkt.FG);
+                s = Punkt.fit(p, s, w - 20); c.drawText(s, (w - p.measureText(s)) / 2, h / 2f + 8 * k, p); return;
+            }
             s = Punkt.fit(p, s, w - 10);
             c.drawText(s, Math.max(5, (w - p.measureText(s)) / 2), h - 5 * k, p);
         }
