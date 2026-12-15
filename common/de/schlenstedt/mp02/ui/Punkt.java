@@ -154,6 +154,8 @@ public final class Punkt {
     /** Fusszeile der anderen Telefone (sie haben bei uns keine Statusleiste): links und rechts je ein kleiner Text am unteren Rand.
      *  Zeichnet sich zur vollen Minute neu, solange die Ansicht sichtbar ist. */
     public static void fuss(Canvas c, View v, Paint p, float k, String links, String rechts) {
+        // Uhrzeit und Akku stehen bei Punkt nur auf dem Ruhebildschirm und im Statusmenue: keine staendige Fusszeile
+        if (links != null && rechts != null && links.equals(uhrzeit(v.getContext())) && rechts.equals(akku(v.getContext()))) return;
         p.setTextSize(15 * k); p.setColor(DIM);
         float y = v.getHeight() - 4 * k, w = v.getWidth();
         float rw = rechts == null ? 0 : p.measureText(rechts);
@@ -345,7 +347,8 @@ public final class Punkt {
                     return meldung;
                 }
             }
-            return zeigeHinweis(v, hint) ? hint : null;
+            // Wie bei Punkt: keine Tastenhinweise am unteren Rand. Nur ein laufender Vorgang („…“) zeigt den pulsierenden Punkt.
+            return hint != null && hint.endsWith("…") ? hint : null;
         }
 
         /** Hinweis erneut kurz einblenden (z. B. bei Tastendruck, der nichts bewirkt). */
@@ -382,17 +385,17 @@ public final class Punkt {
             Item cur = current();
             if (cur == null || cur.sub == null || cur.sub.isEmpty()) return 0;
             Paint q = new Paint(p);
-            q.setTextSize(ROW_T * 0.8f * k);
+            q.setTextSize(ROW_T * k);
             return zeilen(q, cur.sub, w - ROW_X - 6).length;
         }
 
         private void unterzeile(Canvas c, String sub, float w, float y) {
-            p.setTextSize(ROW_T * 0.8f * k); p.setColor(DIM);
+            p.setTextSize(ROW_T * k); p.setColor(DIM);   // wie bei Punkt: die zweite Zeile ist eine gewoehnliche Zeile, keine Kleinschrift
             float b = w - ROW_X - 6;
             String[] z = zeilen(p, sub, b);
-            c.drawText(z[0], ROW_X, y + 24 * k, p);
+            c.drawText(z[0], ROW_X, y + 40 * k, p);
             if (z.length < 2) return;
-            float y2 = y + 46 * k, tw = p.measureText(z[1]);
+            float y2 = y + 72 * k, tw = p.measureText(z[1]);
             if (tw <= b) { c.drawText(z[1], ROW_X, y2, p); return; }
             // zu lang auch fuer zwei Zeilen: zweite Zeile laeuft langsam nach links, zweimal, dann Ruhe am Anfang
             if (!sub.equals(laufText)) { laufText = sub; laufX = 0; laufRunden = 0; laufSeit = android.os.SystemClock.uptimeMillis() + LAUF_PAUSE; }
@@ -420,8 +423,16 @@ public final class Punkt {
             float w = getWidth();
             float top = kopf(getHeight() / k) * k + shift * ROW_H * k;
             String zeile = zeile(this);
+            if (zeile != null && !zeile.endsWith("…")) {
+                // Wie bei Punkt: eine Meldung steht kurz allein und mittig auf dem Bildschirm, nicht als Kleinschrift am Rand
+                p.setTextSize(ROW_T * k); p.setColor(FG);
+                String[] z = zeilen(p, zeile, w - 2 * ROW_X);
+                float y0 = getHeight() / 2f - (z.length - 1) * ROW_H * k / 2f + ROW_T * k * 0.35f;
+                for (int i = 0; i < z.length; i++) { String t = fit(p, z[i], w - 2 * FOCUS_X); c.drawText(t, (w - p.measureText(t)) / 2, y0 + i * ROW_H * k, p); }
+                return;
+            }
             boolean hasHint = zeile != null;
-            boolean hoch = !MP02;   // andere Telefone: unten immer eine Fusszeile (Uhrzeit, Akku)
+            boolean hoch = false;   // keine Fusszeile: Punkts Bildschirme sind unten leer
             c.save();
             // Mit Hinweiszeile enden die Listenzeilen sauber darueber (keine Ueberlappung am unteren Rand)
             if (hasHint || hoch) c.clipRect(0, 0, w, getHeight() - 22 * k);
@@ -435,7 +446,7 @@ public final class Punkt {
                     if (it.sub != null && !it.sub.isEmpty()) unterzeile(c, it.sub, w, y);
                     continue;
                 }
-                float subExtra = subZeilen(w) * 22 * k;
+                float subExtra = subZeilen(w) * ROW_H * k;
                 if (i < sel) y = top - (sel - i) * ROW_H * k + ROW_H * k * 0.72f;
                 else y = top + FOCUS_H * k + subExtra + (i - sel - 1) * ROW_H * k + ROW_H * k * 0.78f;
                 if (y < -ROW_H || y > getHeight() + ROW_H) continue;
@@ -445,7 +456,7 @@ public final class Punkt {
             }
             if (trenner > 0 && trenner <= items.size()) {
                 int t = trenner - 1; // Linie unter diesem Eintrag
-                float subExtra = subZeilen(w) * 22 * k, unten;
+                float subExtra = subZeilen(w) * ROW_H * k, unten;
                 if (t == sel) unten = top + FOCUS_H * k + subExtra;
                 else if (t < sel) unten = top - (sel - t - 1) * ROW_H * k;
                 else unten = top + FOCUS_H * k + subExtra + (t - sel) * ROW_H * k;

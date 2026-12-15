@@ -10,22 +10,23 @@ import android.view.View;
 import android.view.WindowManager;
 import de.schlenstedt.mp02.ui.Punkt;
 import java.math.BigDecimal;
+import java.math.MathContext;
 import java.math.RoundingMode;
-import java.text.DecimalFormatSymbols;
 
 /**
- * Rechner im Punkt-Stil. Die Zahl steht gross auf der Ankerlinie, darueber klein die laufende Rechnung,
- * darunter die Rechenarten als Liste.
- * Tasten: Ziffern tippen · * = Komma · # = Vorzeichen · hoch/runter waehlt die Rechenart · Punkt-Taste wendet sie an ·
- * Zurueck loescht eine Ziffer, bei leerer Zahl die Rechnung, dann schliesst der Rechner.
+ * Rechner, nach Punkts eigenem Rechner gebaut (dort ausgemessen, siehe ABGLEICH.md):
+ * die Rechnung steht rechtsbuendig und gross, darunter klein das Ergebnis, nach „=“ rueckt die Rechnung grau nach oben.
+ * Darunter drei Zeilen: Loeschen, Hilfe, Beenden.
+ * Tasten wie bei Punkt: Ziffern tippen · * wechselt durch + − × ÷ · # wechselt durch . ( ) % · Punkt-Taste rechnet aus ·
+ * runter fuehrt zu Loeschen/Hilfe/Beenden · Zurueck loescht ein Zeichen.
  */
 public class MainActivity extends Activity {
-    static final String[] ART = {"+", "−", "×", "÷", "="};
-    String ein = "";          // getippte Zahl, mit "." als Komma und "-" als Vorzeichen
-    BigDecimal acc;           // Zwischenergebnis
-    String op;                // gemerkte Rechenart
-    boolean frisch, fehler;   // frisch: ein ist ein Ergebnis, die naechste Ziffer beginnt neu
-    int sel;
+    static final String OPS = "+−×÷", ZEICHEN = ".()%";
+    String formel = "";       // laufende Rechnung
+    String letzte = "";       // Rechnung vor dem letzten „=“
+    char zuletztTaste;        // '*' oder '#', solange dieselbe Taste weiter durchwechselt
+    int zeile;                // 0 = Rechnung, 1 = Loeschen, 2 = Hilfe, 3 = Beenden
+    boolean hilfe;
     Anzeige anzeige;
 
     @Override protected void onCreate(Bundle b) {
@@ -38,107 +39,154 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() { super.onResume(); Punkt.fenster(this); anzeige.invalidate(); }
 
-    String[] namen() {
-        return Punkt.de() ? new String[]{"Plus", "Minus", "Mal", "Geteilt", "Ergebnis"} : new String[]{"Plus", "Minus", "Times", "Divided by", "Result"};
+    @Override public boolean onKeyDown(int code, KeyEvent e) {
+        if (hilfe) { hilfe = false; anzeige.invalidate(); return true; }
+        char vorher = zuletztTaste; zuletztTaste = 0;
+        if (code >= KeyEvent.KEYCODE_0 && code <= KeyEvent.KEYCODE_9) {
+            zeile = 0; formel += (char) ('0' + code - KeyEvent.KEYCODE_0);
+        } else if (code == KeyEvent.KEYCODE_STAR) {
+            zeile = 0; wechsle(OPS, vorher == '*'); zuletztTaste = '*';
+        } else if (code == KeyEvent.KEYCODE_POUND) {
+            zeile = 0; wechsle(ZEICHEN, vorher == '#'); zuletztTaste = '#';
+        } else if (code == KeyEvent.KEYCODE_DPAD_DOWN) {
+            if (zeile < 3) zeile++;
+        } else if (code == KeyEvent.KEYCODE_DPAD_UP) {
+            if (zeile > 0) zeile--;
+        } else if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_CALL) {
+            if (zeile == 0) gleich();
+            else if (zeile == 1) { formel = ""; letzte = ""; zeile = 0; }
+            else if (zeile == 2) hilfe = true;
+            else { finish(); return true; }
+        } else if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_DEL) {
+            if (zeile > 0) zeile = 0;
+            else if (!formel.isEmpty()) formel = formel.substring(0, formel.length() - 1);
+            else return super.onKeyDown(code, e);
+        } else return super.onKeyDown(code, e);
+        anzeige.invalidate();
+        return true;
     }
 
-    static BigDecimal rechne(BigDecimal a, String o, BigDecimal b) {
-        switch (o) {
-            case "+": return a.add(b);
-            case "−": return a.subtract(b);
-            case "×": return a.multiply(b);
-            default: return b.signum() == 0 ? null : a.divide(b, 10, RoundingMode.HALF_UP);
+    /** Dieselbe Taste noch einmal: das letzte Zeichen wird durch das naechste der Reihe ersetzt. */
+    void wechsle(String reihe, boolean weiter) {
+        int n = formel.length();
+        int i = n > 0 ? reihe.indexOf(formel.charAt(n - 1)) : -1;
+        if (weiter && i >= 0) formel = formel.substring(0, n - 1) + reihe.charAt((i + 1) % reihe.length());
+        else if (reihe == OPS && i >= 0) formel = formel.substring(0, n - 1) + reihe.charAt((i + 1) % reihe.length());
+        else formel += reihe.charAt(0);
+    }
+
+    void gleich() {
+        String e = ergebnis(formel);
+        if (e == null || !hatRechnung(formel)) return;
+        letzte = formel; formel = e;
+    }
+
+    static boolean hatRechnung(String f) {
+        for (int i = 1; i < f.length(); i++) if (OPS.indexOf(f.charAt(i)) >= 0 || f.charAt(i) == '%' || f.charAt(i) == '(') return true;
+        return f.startsWith("(");
+    }
+
+    // ---------- Rechnen: Punkt vor Strich, Klammern, Prozent ----------
+    String s; int pos;
+
+    String ergebnis(String f) {
+        if (f.isEmpty()) return null;
+        try {
+            s = f; pos = 0;
+            BigDecimal v = summe();
+            if (pos < s.length()) return null;
+            v = v.round(new MathContext(12, RoundingMode.HALF_UP)).stripTrailingZeros();
+            String t = v.toPlainString();
+            return t.length() > 16 ? v.toString() : t;
+        } catch (Exception e) { return null; }
+    }
+
+    BigDecimal summe() {
+        BigDecimal v = produkt();
+        while (pos < s.length() && (s.charAt(pos) == '+' || s.charAt(pos) == '−')) {
+            char o = s.charAt(pos++);
+            BigDecimal r = produkt();
+            v = o == '+' ? v.add(r) : v.subtract(r);
         }
+        return v;
     }
 
-    static String roh(BigDecimal x) {
-        x = x.setScale(Math.min(Math.max(x.scale(), 0), 10), RoundingMode.HALF_UP).stripTrailingZeros();
-        if (x.scale() < 0) x = x.setScale(0);
-        return x.toPlainString();
-    }
-
-    /** Fuer die Anzeige: Komma der Sprache, echtes Minuszeichen. */
-    static String schoen(String s) {
-        if (s.isEmpty()) return "0";
-        return s.replace('.', DecimalFormatSymbols.getInstance().getDecimalSeparator()).replace("-", "−");
-    }
-
-    void anwenden(String neu) {
-        fehler = false;
-        BigDecimal cur = ein.isEmpty() || ein.equals("-") ? null : new BigDecimal(ein);
-        if (acc != null && op != null && cur != null) {
-            BigDecimal r = rechne(acc, op, cur);
-            if (r == null) { fehler = true; acc = null; op = null; ein = ""; frisch = false; return; }
-            acc = r;
-        } else if (cur != null) acc = cur;
-        if (neu.equals("=")) {
-            if (acc != null) ein = roh(acc);
-            acc = null; op = null; frisch = true;
-        } else if (acc != null) { op = neu; ein = ""; frisch = false; }
-    }
-
-    @Override public boolean onKeyDown(int c, KeyEvent e) {
-        if (c >= KeyEvent.KEYCODE_0 && c <= KeyEvent.KEYCODE_9) {
-            if (frisch) { ein = ""; frisch = false; }
-            fehler = false;
-            if (ein.replace("-", "").replace(".", "").length() < 12) ein = (ein.equals("0") ? "" : ein.equals("-0") ? "-" : ein) + (char) ('0' + c - KeyEvent.KEYCODE_0);
-            anzeige.invalidate(); return true;
+    BigDecimal produkt() {
+        BigDecimal v = teil();
+        while (pos < s.length() && (s.charAt(pos) == '×' || s.charAt(pos) == '÷' || s.charAt(pos) == '(')) {
+            char o = s.charAt(pos);
+            if (o != '(') pos++;
+            BigDecimal r = teil();
+            v = o == '÷' ? v.divide(r, 20, RoundingMode.HALF_UP) : v.multiply(r);
         }
-        switch (c) {
-            case KeyEvent.KEYCODE_STAR:
-                if (frisch) { ein = ""; frisch = false; }
-                if (!ein.contains(".")) ein = (ein.isEmpty() || ein.equals("-") ? ein + "0" : ein) + ".";
-                anzeige.invalidate(); return true;
-            case KeyEvent.KEYCODE_POUND:
-                frisch = false;
-                ein = ein.startsWith("-") ? ein.substring(1) : "-" + ein;
-                anzeige.invalidate(); return true;
-            case KeyEvent.KEYCODE_DPAD_UP: sel = Math.max(0, sel - 1); anzeige.invalidate(); return true;
-            case KeyEvent.KEYCODE_DPAD_DOWN: sel = Math.min(ART.length - 1, sel + 1); anzeige.invalidate(); return true;
-            case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
-                anwenden(ART[sel]);
-                if (!ART[sel].equals("=")) sel = ART.length - 1;   // nach einer Rechenart liegt „Ergebnis“ am naechsten
-                else sel = 0;
-                anzeige.invalidate(); return true;
-            case KeyEvent.KEYCODE_BACK:
-                if (!ein.isEmpty() && !frisch) { ein = ein.substring(0, ein.length() - 1); anzeige.invalidate(); return true; }
-                if (!ein.isEmpty() || acc != null || op != null || fehler) { ein = ""; acc = null; op = null; frisch = false; fehler = false; sel = 0; anzeige.invalidate(); return true; }
-                finish(); return true;
-        }
-        return super.onKeyDown(c, e);
+        return v;
     }
 
-    final class Anzeige extends View {
+    BigDecimal teil() {
+        if (pos < s.length() && s.charAt(pos) == '−') { pos++; return teil().negate(); }
+        BigDecimal v;
+        if (pos < s.length() && s.charAt(pos) == '(') {
+            pos++; v = summe();
+            if (pos < s.length() && s.charAt(pos) == ')') pos++;
+        } else {
+            int a = pos;
+            while (pos < s.length() && (Character.isDigit(s.charAt(pos)) || s.charAt(pos) == '.')) pos++;
+            v = new BigDecimal(s.substring(a, pos));
+        }
+        while (pos < s.length() && s.charAt(pos) == '%') { pos++; v = v.movePointLeft(2); }
+        return v;
+    }
+
+    // ---------- Anzeige: Masse von Punkts Rechner (320 breit) ----------
+    class Anzeige extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final float k;
+        Anzeige(Context c) { super(c); k = Punkt.scale(c); p.setTypeface(Punkt.FONT); setFocusable(true); setFocusableInTouchMode(true); setDefaultFocusHighlightEnabled(false); }
 
-        Anzeige(Context c) { super(c); k = Punkt.scale(c); setFocusable(true); setDefaultFocusHighlightEnabled(false); p.setTypeface(Punkt.FONT); }
+        void rechts(Canvas c, String t, float rand, float y, float groesse, int farbe) {
+            p.setTextSize(groesse * k);
+            float w = getWidth(), platz = w - rand * k - Punkt.FOCUS_X;
+            while (t.length() > 1 && p.measureText(t) > platz) t = t.substring(1);   // zu lang: das Ende bleibt sichtbar
+            float x = w - rand * k - p.measureText(t);
+            for (int i = 0; i < t.length(); i++) {   // Rechenzeichen grau, wie bei Punkt
+                String z = t.substring(i, i + 1);
+                p.setColor(farbe == Punkt.FG && OPS.indexOf(z) >= 0 && i > 0 ? Punkt.DIM : farbe);
+                c.drawText(z, x, y, p); x += p.measureText(z);
+            }
+        }
 
         @Override protected void onDraw(Canvas c) {
-            c.drawColor(Punkt.BG);
-            float w = getWidth(), h = getHeight(), B = Punkt.grund(this, k);
-            // laufende Rechnung, klein
-            String oben = fehler ? (Punkt.de() ? "Durch null geht nicht" : "Cannot divide by zero") : acc != null && op != null ? schoen(roh(acc)) + " " + op : "";
-            if (!oben.isEmpty()) Punkt.zustandszeile(c, this, p, k, oben, false);
-            // die Zahl, gross; lange Zahlen werden kleiner
-            String z = schoen(ein);
-            float g = Punkt.FOCUS_T * k, platz = w - 2 * Punkt.FOCUS_X;
-            p.setTextSize(g);
-            while (g > 20 * k && p.measureText(z) > platz) { g -= 2; p.setTextSize(g); }
-            p.setColor(ein.isEmpty() ? Punkt.DIM : Punkt.FG);
-            c.drawText(z, Punkt.FOCUS_X, B, p);
-            // Rechenarten: die gewaehlte weiss auf der linken Kante
-            String[] n = namen();
-            float y0 = B + 56 * k, unten = h - (Punkt.MP02 ? 0 : 22 * k);
-            int passt = Math.max(1, (int) ((unten - 7 * k - y0) / (Punkt.ROW_H * k)) + 1);
-            int erste = Math.max(0, Math.min(sel - passt + 1, n.length - passt));
-            p.setTextSize(Punkt.ROW_T * k);
-            for (int i = erste; i < n.length && i < erste + passt; i++) {
-                boolean f = i == sel;
-                p.setColor(f ? Punkt.FG : Punkt.DIM);
-                c.drawText(n[i], f ? Punkt.FOCUS_X : Punkt.ROW_X, y0 + (i - erste) * Punkt.ROW_H * k, p);
+            float w = getWidth();
+            if (hilfe) {
+                c.drawColor(0xff343434);
+                p.setTextSize(Punkt.ROW_T * k); p.setColor(0x93ffffff);
+                String[] z = getString(R.string.help_tips).split("\n");
+                float y = 98 * k + Punkt.tiefer(this, k);
+                for (String t : z) { t = t.trim(); c.drawText(t, (w - p.measureText(t)) / 2, y, p); y += 28 * k; }
+                return;
             }
-            if (!Punkt.MP02) Punkt.fuss(c, this, p, k, Punkt.uhrzeit(getContext()), Punkt.akku(getContext()));
+            c.drawColor(Punkt.BG);
+            c.translate(0, Punkt.tiefer(this, k));   // andere Telefone: derselbe Aufbau, auf der Ankerlinie (MP02: 0)
+            String[] zeilen = {getString(R.string.clear), getString(R.string.help), getString(R.string.quit)};
+            if (zeile == 0) {
+                if (!letzte.isEmpty()) rechts(c, letzte, 34, 74 * k, Punkt.ROW_T, Punkt.DIM);
+                rechts(c, formel, 9, 114 * k, Punkt.FOCUS_T, Punkt.FG);
+                String e = letzte.isEmpty() || hatRechnung(formel) ? ergebnis(formel) : null;
+                if (e != null && hatRechnung(formel)) rechts(c, "=" + e, 7, 149 * k, Punkt.ROW_T, Punkt.FG);
+                p.setTextSize(Punkt.ROW_T * k); p.setColor(Punkt.DIM);
+                c.drawText(zeilen[0], Punkt.ROW_X, 205 * k, p);
+                c.drawText(zeilen[1], Punkt.ROW_X, 254 * k, p);
+                c.drawText(zeilen[2], Punkt.ROW_X, 286 * k, p);
+                return;
+            }
+            // Loeschen / Hilfe / Beenden: Auswahl gross auf Punkts Linie, die anderen grau darueber und darunter
+            int f = zeile - 1;
+            for (int i = 0; i < 3; i++) {
+                if (i == f) { p.setTextSize(Punkt.FOCUS_T * k); p.setColor(Punkt.FG); c.drawText(zeilen[i], Punkt.FOCUS_X, 111 * k, p); continue; }
+                float y = i < f ? (66 - (f - i - 1) * Punkt.ROW_H) * k : (160 + (i - f - 1) * Punkt.ROW_H) * k;
+                p.setTextSize(Punkt.ROW_T * k); p.setColor(Punkt.DIM);
+                c.drawText(zeilen[i], Punkt.ROW_X, y, p);
+            }
         }
     }
 }
