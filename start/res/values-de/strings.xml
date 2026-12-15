@@ -74,4 +74,6 @@
     <string name="no_sim">Keine SIM</string>
     <string name="no_service">Kein Dienst</string>
     <string name="no_signal">Kein Signal</string>
+    <string name="new_version">kuckuck %s ist da</string>
+    <string name="new_version_how">Am Computer aufspielen</string>
 </resources>

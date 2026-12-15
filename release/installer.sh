@@ -160,18 +160,19 @@ if adb shell pm list packages "$P.kalender" </dev/null | tr -d '\r' | grep -q "p
   unset zu zp zurl
 fi
 
+[ -f VERSION ] && adb shell settings put global mp02_version "$(cat VERSION)" </dev/null >/dev/null 2>&1
 echo; echo "${G}  $(tx "Fertig." "Done.")${A}"
 if [ "$MP02_SPRACHE" = de ]; then cat <<'TXT'
   Jetzt am Telefon: Die Ersteinrichtung folgt automatisch (Uhrzeit, WLAN, Zuhause,
   Kalender, Kurzwahl …). Spaeter jederzeit: Menue › Ersteinrichtung.
-  Tipp: Helfer › Tastenhilfe einschalten, solange du die Tasten lernst.
+  Neue Versionen meldet das Telefon im Statusmenue (Taste hoch).
   Sicherheit: Wenn alles laeuft, USB-Debugging wieder ausschalten.
   Rueckgaengig: deinstallieren.sh
 TXT
 else cat <<'TXT'
   Now on the phone: first-time setup follows automatically (time, Wi-Fi, home,
   calendar, speed dial …). Later any time: menu › First-time setup.
-  Tip: turn on Helper › Key help while you learn the keys.
+  The phone shows new versions in the status menu (up key).
   Security: once everything works, turn USB debugging off again.
   Undo: deinstallieren.sh
 TXT

@@ -294,6 +294,9 @@ public class Start extends Activity {
     void status(boolean anfang) {
         final String AN = getString(R.string.turn_on), AUS = getString(R.string.turn_off);
         List<Punkt.Item> it = new ArrayList<>();
+        String neu = Neu.version(this);
+        if (neu != null) it.add(new Punkt.Item(getString(R.string.new_version, neu), getString(R.string.new_version_how), "neu"));
+        Neu.pruefe(this);
         if (usb) it.add(new Punkt.Item(getString(R.string.usb_connection), getString(usbSync() ? R.string.sync_mode : R.string.charge_only), "usb"));
         if (tetheringErlaubt()) {
             boolean t = hotspot();
@@ -850,7 +853,10 @@ public class Start extends Activity {
             if (y < 20 * k) return;
             Date d = new Date();
             p.setTextSize(Punkt.ROW_T * k); p.setColor(Punkt.DIM);
-            c.drawText(Punkt.fit(p, zeit(d) + "   " + wochentag(d) + " " + datum(d), getWidth() - Punkt.ROW_X - 4), Punkt.ROW_X, y, p);
+            // wie bei Punkt: links die Uhrzeit, rechts das Datum
+            c.drawText(zeit(d), Punkt.ROW_X, y, p);
+            String r = datum(d);
+            c.drawText(r, getWidth() - 6 * k - p.measureText(r), y, p);
         }
     }
 }

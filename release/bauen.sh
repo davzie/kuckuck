@@ -21,6 +21,7 @@ else echo "Hinweis: TT9_APK nicht gesetzt – Paket ohne TT9 (dann Punkts eigene
 # apps.txt im Paket: nur die Apps, die drin sind (der Assistent und deinstallieren.sh lesen sie)
 awk '/^[[:space:]]*#/ || NF<5 || $5=="release"' apps.txt > "$D/apps.txt"
 cp release/installer.sh release/deinstallieren.sh release/gemeinsam.sh release/ANLEITUNG-SYSTEM.md ANLEITUNG.md "$D/"
+echo "$V" > "$D/VERSION"   # der Assistent schreibt sie ins Telefon, damit es neue Versionen erkennt
 cp sys/startbild.sh extern/boot/bootanimation.zip "$D/"   # Startbild von kuckuck (eigene Arbeit), fuer Schritt 4
 cp "release/MP02 einrichten.command" "release/Zugang eingeben.command" "release/Am Mac tippen.command" "$D/"
 if [ -n "${LK2ND:-}" ]; then cp "$LK2ND" "$D/lk2nd.img"; fi
