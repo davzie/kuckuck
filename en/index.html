@@ -116,7 +116,7 @@ footer p{margin:0 0 .5em;max-width:60em}
     <p>An extended firmware for your Punkt. MP02 OG – let’s get the dove flying again.</p>
     <a class="btn p" href="#installation">Install</a><a class="btn" href="#fehler">Fixes</a>
   </div>
-  <canvas class="boot" id="boot" role="img" aria-label="Start screen: the owl sits on its branch above the word kuckuck. It calls twice, lifting its wings. Tap to hear the call."></canvas>
+  <canvas class="boot" id="boot" role="img" aria-label="Start screen: the owl sits on its branch above the word kuckuck and lifts its wings twice to the cuckoo call."></canvas>
 </div></header>
 
 <section id="warum" class="essay"><div class="w">
@@ -172,6 +172,7 @@ sudo apt install adb                   # Linux</code></pre></div></li>
     <li><div><h3>Start the installer</h3><p>Unpack the package and start it in the terminal.</p><pre><button class="cp" type="button">Copy</button><code>cd mp02-rebirth-0.1 && bash installer.sh</code></pre></div></li>
     <li><div><h3>Afterwards</h3><p>The first-time setup starts on the phone by itself: time, Wi-Fi, home, weather, calendar, speed dial, alarms – all with the keys, every step can be skipped. To learn the keys, turn on Settings › More › Key help. Once everything runs, turn USB debugging off again.</p></div></li>
   </ol>
+  <p class="t dim" style="margin-top:28px">No MP02? As a preview, kuckuck also runs on other Android keypad phones such as the Qin F21 Pro, Sidephone SP-01 or CAT S22 Flip. The installer recognises the phone and installs the apps only: nothing in the system, no unlocking, everything removable. Checked in an emulated phone, not yet on real devices – if you try it, please open an issue on GitHub.</p>
   <div class="stufen">
     <div><h3>Stage 1: Apps and settings</h3><p>The apps, the settings, faster menus, silent with vibration and the battery settings. The installer takes care of this – on an unlocked phone with the install gate patched (<a href="https://github.com/remowashere/punkt-mp02-gen1-unlock" rel="noopener">guide by remowashere</a>).</p></div>
     <div><h3>Stage 2: System</h3><p>First key press, deep sleep, sensor and clock, call log, SMS editing. Only with an unlocked bootloader and your own backup. The scripts modify the images of your own phone; I don’t distribute Punkt software.</p></div>
@@ -454,9 +455,6 @@ new IntersectionObserver(e=>{sicht=e[0].isIntersecting;los()}).observe(boot);
 document.addEventListener('visibilitychange',los);still.addEventListener('change',los);
 addEventListener('resize',()=>{if(still.matches)zeichne(N0+10)});
 los();
-// Antippen: Bild und Ruf beginnen gemeinsam von vorn (ohne Antippen bleibt die Seite stumm)
-const ton=new Audio('../kuckuck.mp3');ton.preload='none';boot.style.cursor='pointer';
-boot.addEventListener('click',()=>{if(still.matches)return;t0=null;ton.currentTime=0;ton.play().catch(()=>{});los()});
 
 /* Fusszeile: die Taube fliegt einmal leise durchs Bild, wenn man unten ankommt */
 const flug=document.getElementById('flug'),fc=flug.getContext('2d');
