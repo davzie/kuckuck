@@ -235,8 +235,13 @@ public class MainActivity extends Activity {
             for (Eintrag e : eintraege) {
                 String wer = e.name != null ? e.name : e.nummer.isEmpty() ? getString(R.string.unknown) : e.nummer;
                 boolean verpasst = e.typ == CallLog.Calls.MISSED_TYPE;
-                it.add(new Punkt.Item((verpasst ? "! " : "") + wer + (e.anrufe.size() > 1 ? " (" + e.anrufe.size() + ")" : ""),
-                    art(e.typ) + ", " + wann(e.anrufe.get(0)[2]), e));
+                // wie Punkts Anrufliste: Pfeil und Nummer, rechts die Uhrzeit; gewaehlt steht der Zeitpunkt mit Anzahl darueber
+                Punkt.Item z = new Punkt.Item(wer, null, e);
+                long t = e.anrufe.get(0)[2];
+                z.pfeil = verpasst || e.typ == CallLog.Calls.REJECTED_TYPE ? 3 : e.typ == CallLog.Calls.OUTGOING_TYPE ? 2 : 1;
+                z.ueber = wann(t); z.kreis = e.anrufe.size();
+                z.rechts = android.text.format.DateFormat.getTimeFormat(this).format(new Date(t));
+                it.add(z);
             }
             if (eintraege.isEmpty()) it.add(new Punkt.Item(getString(nurVerpasst ? R.string.no_missed_calls : R.string.call_log_empty), null, null));
             sel = selListe >= 0 ? selListe : kopf; // wie im Original: Fokus auf dem neuesten Anruf, das Menue liegt darueber

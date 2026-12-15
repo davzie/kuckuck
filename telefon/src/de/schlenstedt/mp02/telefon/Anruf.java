@@ -159,6 +159,7 @@ public class Anruf extends Activity {
         zuletzt = schluessel;
         tafel.punkte(p, sel);
         tafel.zustand = zustand(s);
+        tafel.pfeil = s == Call.STATE_RINGING ? 1 : s == Call.STATE_DIALING || s == Call.STATE_CONNECTING ? 2 : 0;
         for (Call x : Dienst.anrufe) if (x != h) { tafel.zustand += " · " + zustand(x.getState()) + ": " + wer(x); break; }
         tafel.links = wer(h);
         long seit = h.getDetails().getConnectTimeMillis();

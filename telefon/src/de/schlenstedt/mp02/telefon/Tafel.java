@@ -9,33 +9,48 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Bildschirm wie im Punkt-Waehlfeld und Gespraech: oben eine grosse Zeile (Nummer oder Name) mit kleiner Zeile darunter,
- * darunter die Auswahl (gewaehlt 40 px weiss, sonst 24 px gedimmt), ganz unten Zustand und Dauer.
- * sel = -1: die grosse Zeile hat den Fokus (weiss), die Auswahl ist ganz gedimmt.
+ * Waehlfeld und Anruf, nach Punkts Telefon gebaut (dort ausgemessen und im Simulator daneben gelegt, siehe ABGLEICH.md).
+ *
+ * Waehlfeld: Nummer 40 gross auf Grundlinie 72, darunter die Handlungen als graue Zeilen (ab 107, Schritt 33).
+ *   Mit „runter“ wird die Nummer zur grauen Zeile und die gewaehlte Handlung steht gross auf Grundlinie 116.
+ * Anruf: Zustandszeile (Pfeil, „Eingehender Anruf“, rechts die Dauer) auf Grundlinie 72, Name oder Nummer gross auf 116,
+ *   Handlungen grau darunter. Nach „runter“: oben eine schmale Zeile mit Name und Dauer, die gewaehlte Handlung gross.
+ * Keine Fusszeilen, keine Kleinschrift.
  */
 final class Tafel extends View {
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final float k;
-    String gross = "", klein, zustand, links, rechts, meldung; // links/rechts: unterste Zeile (Name/Zustand und Dauer)
+    String gross = "", klein, zustand, links, rechts, meldung; // Anruf: links = Name/Nummer, rechts = Dauer, meldung ersetzt kurz den Zustand
     String leer; // Platzhalter, wenn gross leer ist
+    int pfeil;   // Anruf: 1 = eingehend, 2 = ausgehend, 0 = keiner
     /** Anzeigetext je Auswahlpunkt: die Punkte selbst sind feste (deutsche) Schluessel, gezeigt wird die Uebersetzung. */
     final java.util.Map<String, String> namen = new java.util.HashMap<>();
     String name(String s) { String n = namen.get(s); return n == null ? s : n; }
     final List<String> punkte = new ArrayList<>();
     int sel = -1;
-    boolean grossOben = true; // false: Auswahl oben, Zeilen unten (Gespraech)
+    boolean grossOben = true; // true: Waehlfeld · false: Anruf
+    private boolean bewegt;   // Anruf: erst nach „runter/hoch“ steht eine Handlung gross
+
+    static final float ZUSTAND = 72, FOKUS = 116, DRUEBER = 63, DRUNTER = 152, SCHRITT = 33;
 
     Tafel(Context c) { super(c); k = Punkt.scale(c); p.setTypeface(Punkt.FONT); setFocusable(true); setDefaultFocusHighlightEnabled(false); }
 
-    void punkte(List<String> l, int s) { punkte.clear(); punkte.addAll(l); sel = Math.min(s, punkte.size() - 1); invalidate(); }
+    void punkte(List<String> l, int s) {
+        if (!punkte.equals(l)) bewegt = false;
+        punkte.clear(); punkte.addAll(l); sel = Math.min(s, punkte.size() - 1); invalidate();
+    }
 
     /** Auswahl bewegen; von der grossen Zeile (-1) nach unten in die Auswahl und zurueck. */
     boolean bewege(int d, boolean grossWaehlbar) {
         int n = Math.max(grossWaehlbar ? -1 : 0, Math.min(punkte.size() - 1, sel + d));
+        if (!grossOben && !bewegt) {   // Anruf: der erste Druck nach unten oeffnet die Handlungen auf der ersten
+            if (d < 0 || punkte.isEmpty()) return false;
+            bewegt = true; sel = Math.max(sel, 0); invalidate(); return true;
+        }
+        if (!grossOben && d < 0 && sel == 0) { bewegt = false; invalidate(); return true; }   // zurueck zum Namen
         if (n == sel) return false;
         sel = n; invalidate(); return true;
     }
-
     String gewaehlt() { return sel >= 0 && sel < punkte.size() ? punkte.get(sel) : null; }
 
     private float text(Canvas c, String s, float x, float y, float size, int farbe, float breite) {
@@ -45,88 +60,73 @@ final class Tafel extends View {
         return p.measureText(s);
     }
 
-    /** Andere Telefone, Anruf und Gespraech: Zustand klein mit Punkt, Name oder Nummer gross auf der Ankerlinie,
-     *  Handlungen darunter (die gewaehlte weiss auf der linken Kante), Dauer und Meldung in der Fusszeile. */
-    private void hoch(Canvas c) {
-        float w = getWidth(), h = getHeight(), B = Punkt.grund(this, k);
-        if (zustand != null) Punkt.zustandszeile(c, this, p, k, zustand, true);
-        String g = links != null ? links : "";
-        float gs = Punkt.FOCUS_T * k, platz = w - 2 * Punkt.FOCUS_X;
-        p.setTextSize(gs);
-        while (gs > 24 * k && p.measureText(g) > platz) { gs -= 2; p.setTextSize(gs); }
-        text(c, g, Punkt.FOCUS_X, B, gs, Punkt.FG, platz);
-        float y0 = B + 56 * k, unten = h - 22 * k;
-        int passt = Math.max(1, (int) ((unten - 7 * k - y0) / (Punkt.ROW_H * k)) + 1);
-        int erste = Math.max(0, Math.min(sel - passt + 1, punkte.size() - passt));
-        for (int i = erste; i < punkte.size() && i < erste + passt; i++) {
-            boolean f = i == sel;
-            text(c, name(punkte.get(i)), f ? Punkt.FOCUS_X : Punkt.ROW_X, y0 + (i - erste) * Punkt.ROW_H * k, Punkt.ROW_T * k, f ? Punkt.FG : Punkt.DIM, w - Punkt.ROW_X - Punkt.FOCUS_X);
+    /** Grosse Zeile: 40, bei Platzmangel kleiner; lange Nummern vorne gekuerzt, das Ende bleibt sichtbar. */
+    private void grosseZeile(Canvas c, String s, float y, int farbe, boolean nummer) {
+        float g = Punkt.FOCUS_T * k, platz = getWidth() - 2 * Punkt.FOCUS_X;
+        p.setTextSize(g);
+        while (g > 28 * k && p.measureText(s) > platz) { g -= 2; p.setTextSize(g); }
+        if (nummer && p.measureText(s) > platz) {
+            while (s.length() > 1 && p.measureText("…" + s) > platz) s = s.substring(1);
+            s = "…" + s;
         }
-        Punkt.fuss(c, this, p, k, meldung != null && !meldung.isEmpty() ? meldung : Punkt.uhrzeit(getContext()), rechts != null ? rechts : Punkt.akku(getContext()));
+        text(c, s, Punkt.FOCUS_X, y, g, farbe, platz);
+    }
+
+    private void zeile(Canvas c, String s, float y) {
+        if (y - Punkt.ROW_T * k > getHeight() || y < 0) return;
+        text(c, s, Punkt.ROW_X, y, Punkt.ROW_T * k, Punkt.DIM, getWidth() - Punkt.ROW_X - 6);
+    }
+
+    /** Liste um die grosse Zeile auf Grundlinie FOKUS: zeilen[f] gross, die anderen grau darueber und darunter. */
+    private void liste(Canvas c, List<String> zeilen, int f, float obenFrei) {
+        for (int i = 0; i < zeilen.size(); i++) {
+            if (i == f) { grosseZeile(c, zeilen.get(i), FOKUS * k, Punkt.FG, false); continue; }
+            float y = i < f ? (DRUEBER - (f - i - 1) * SCHRITT) * k : (DRUNTER + (i - f - 1) * SCHRITT) * k;
+            if (i < f && y - Punkt.ROW_T * k < obenFrei * k) continue;
+            zeile(c, zeilen.get(i), y);
+        }
     }
 
     @Override protected void onDraw(Canvas c) {
         c.drawColor(Punkt.BG);
-        if (!Punkt.MP02 && !grossOben) { hoch(c); return; }
-        float w = getWidth(), h = getHeight();
-        float fuss = (links != null || rechts != null) ? Punkt.ROW_H * k + 6 * k : 0;
-        if (meldung != null && !meldung.isEmpty()) fuss += 20 * k;
-        if (zustand != null) fuss += Punkt.ROW_H * k;
-        float oben, unten;
-        float tiefer = Punkt.tiefer(this, k);   // andere Telefone: auf die Ankerlinie (MP02: 0)
-        if (!Punkt.MP02 && grossOben) tiefer += (Punkt.HEAD + Punkt.FOCUS_H * 0.74f - 58) * k;   // grosse Zeile auf die Grundlinie der Auswahl
-        c.save(); c.translate(0, tiefer);
+        float w = getWidth();
+        c.translate(0, Punkt.tiefer(this, k));   // andere Telefone: derselbe Aufbau, auf der Ankerlinie (MP02: 0)
+        List<String> z = new ArrayList<>();
         if (grossOben) {
-            // grosse Zeile: 56 px, bei langen Nummern kleiner, vorne gekuerzt
-            String s = gross.isEmpty() && leer != null ? leer : gross;
-            float g = (gross.isEmpty() ? Punkt.ROW_T : Punkt.MP02 ? 56 : Punkt.FOCUS_T) * k;   // andere Telefone: so gross wie jede Auswahl
-            p.setTextSize(g);
-            float platz = w - 2 * Punkt.FOCUS_X;
-            while (g > 28 * k && p.measureText(s) > platz) { g -= 2; p.setTextSize(g); }
-            if (p.measureText(s) > platz) { // lange Nummern: vorne kuerzen, das Ende bleibt sichtbar
-                while (s.length() > 1 && p.measureText("…" + s) > platz) s = s.substring(1);
-                s = "…" + s;
+            // ---------- Waehlfeld ----------
+            if (sel < 0) {
+                if (gross.isEmpty()) { if (leer != null) text(c, leer, Punkt.ROW_X, ZUSTAND * k, Punkt.ROW_T * k, Punkt.DIM, w - Punkt.ROW_X - 6); }
+                else grosseZeile(c, gross, ZUSTAND * k, Punkt.FG, true);
+                if (klein != null && !klein.isEmpty()) zeile(c, klein, 34 * k);
+                for (int i = 0; i < punkte.size(); i++) zeile(c, name(punkte.get(i)), (107 + i * SCHRITT) * k);
+                return;
             }
-            p.setColor(sel < 0 && !gross.isEmpty() ? Punkt.FG : Punkt.DIM);
-            c.drawText(s, Punkt.FOCUS_X, 58 * k, p);
-            float y = 58 * k;
-            if (klein != null && !klein.isEmpty()) { y += 28 * k; text(c, klein, Punkt.ROW_X, y, Punkt.ROW_T * k, Punkt.DIM, w - Punkt.ROW_X - 6); }
-            oben = y + 10 * k; unten = h - fuss - tiefer;
-        } else { oben = 0; unten = h - fuss - tiefer; }
-        // Auswahl
-        c.save();
-        c.clipRect(0, oben, w, unten);
-        int s0 = Math.max(sel, 0);
-        float anker = grossOben ? oben + (sel < 0 ? 0 : (sel > 0 ? Punkt.ROW_H * k : 0))
-            : Punkt.MP02 ? oben + Math.min(Punkt.HEAD * k * 0.6f, (unten - oben - Punkt.FOCUS_H * k) / 2) : Punkt.HEAD * k;
-        for (int i = 0; i < punkte.size(); i++) {
-            float y;
-            if (sel >= 0 && i == sel) {
-                text(c, name(punkte.get(i)), Punkt.FOCUS_X, anker + Punkt.FOCUS_H * k * 0.74f, Punkt.FOCUS_T * k, Punkt.FG, w - Punkt.FOCUS_X - 6);
-                continue;
-            }
-            if (sel < 0) y = anker + i * Punkt.ROW_H * k + Punkt.ROW_H * k * 0.78f;
-            else if (i < s0) y = anker - (s0 - i) * Punkt.ROW_H * k + Punkt.ROW_H * k * 0.72f;
-            else y = anker + Punkt.FOCUS_H * k + (i - s0 - 1) * Punkt.ROW_H * k + Punkt.ROW_H * k * 0.78f;
-            if (y - Punkt.ROW_T * k * 0.75f < oben || y + 7 * k > unten) continue; // halb abgeschnittene Zeilen oben/unten weglassen (wie Punkt.Liste)
-            text(c, name(punkte.get(i)), Punkt.ROW_X, y, Punkt.ROW_T * k, Punkt.DIM, w - Punkt.ROW_X - 6);
+            if (!gross.isEmpty()) z.add(gross);
+            for (String s : punkte) z.add(name(s));
+            liste(c, z, sel + (gross.isEmpty() ? 0 : 1), 0);
+            return;
         }
-        c.restore();
-        c.restore();   // Ende der Verschiebung; die Fusszeilen stehen am unteren Rand
-        // Fusszeilen: Zustand/Name links, Dauer rechts; darunter eine kurze Meldung
-        float y = h - (meldung != null && !meldung.isEmpty() ? 26 * k : 8 * k);
-        if (rechts != null) {
-            p.setTextSize(Punkt.ROW_T * k);
-            float rw = p.measureText(rechts);
-            text(c, rechts, w - rw - Punkt.FOCUS_X, y, Punkt.ROW_T * k, Punkt.FG, rw + 1);
-            if (links != null) text(c, links, Punkt.FOCUS_X, y, Punkt.ROW_T * k, Punkt.FG, w - rw - 3 * Punkt.FOCUS_X - 8);
-        } else if (links != null) text(c, links, Punkt.FOCUS_X, y, Punkt.ROW_T * k, Punkt.FG, w - 2 * Punkt.FOCUS_X);
-        if (zustand != null) text(c, zustand, Punkt.FOCUS_X, y - Punkt.ROW_H * k, Punkt.ROW_T * k, Punkt.DIM, w - 2 * Punkt.FOCUS_X);
-        if (!Punkt.MP02 && links == null && rechts == null && (meldung == null || meldung.isEmpty())) Punkt.fuss(c, this, p, k, Punkt.uhrzeit(getContext()), Punkt.akku(getContext()));
-        if (meldung != null && !meldung.isEmpty()) {
-            p.setTextSize(14 * k);
-            float mw = p.measureText(meldung);
-            text(c, meldung, Math.max(5, (w - mw) / 2), h - 5 * k, 14 * k, Punkt.DIM, w - 10);
+        // ---------- Anruf ----------
+        String wer = links != null ? links : "";
+        boolean menue = bewegt && sel >= 0 && !punkte.isEmpty();
+        float rw = 0;
+        if (rechts != null) { p.setTextSize(Punkt.ROW_T * k); rw = p.measureText(rechts); }
+        if (!menue) {
+            String zs = meldung != null && !meldung.isEmpty() ? meldung : zustand;
+            float x = Punkt.FOCUS_X;
+            if (pfeil != 0) { p.setColor(Punkt.FG); Punkt.pfeil(c, p, x + 2 * k, ZUSTAND * k - 2 * k, 14 * k, k, pfeil); x = Punkt.ROW_X; }
+            if (rechts != null) text(c, rechts, w - rw - 4 * k, ZUSTAND * k, Punkt.ROW_T * k, Punkt.FG, rw + 1);
+            if (zs != null) text(c, zs, x, ZUSTAND * k, Punkt.ROW_T * k, Punkt.FG, w - x - rw - 12 * k);
+            grosseZeile(c, wer, FOKUS * k, Punkt.FG, true);
+            for (int i = 0; i < punkte.size(); i++) zeile(c, name(punkte.get(i)), (DRUNTER + i * SCHRITT) * k);
+            return;
         }
+        // Handlungen gewaehlt: oben schmal Name und Dauer, die Handlung gross
+        float x = Punkt.ROW_X;
+        if (pfeil != 0) { p.setColor(Punkt.DIM); Punkt.pfeil(c, p, Punkt.FOCUS_X + 2 * k, 24 * k, 14 * k, k, pfeil); }
+        if (rechts != null) text(c, rechts, w - rw - 5 * k, 26 * k, Punkt.ROW_T * k, Punkt.DIM, rw + 1);
+        text(c, wer, x, 26 * k, Punkt.ROW_T * k, Punkt.DIM, w - x - rw - 12 * k);
+        for (String s : punkte) z.add(name(s));
+        liste(c, z, sel, 30);
     }
 }

@@ -69,7 +69,8 @@ public final class Punkt {
     }
 
     /** MP02 selbst: dort bleibt alles, wie es ist. */
-    public static final boolean MP02 = android.os.Build.MODEL != null && android.os.Build.MODEL.toUpperCase(java.util.Locale.ROOT).contains("MP02");
+    public static final boolean MP02 = android.os.Build.MODEL != null && android.os.Build.MODEL.toUpperCase(java.util.Locale.ROOT).contains("MP02")
+        || new java.io.File("/data/local/tmp/mp02_satz").exists();   // Pruefschalter: im Simulator den MP02-Satz zeigen (Vergleich mit Punkts Originalen)
 
     // Telefone mit Tasten UND Touchscreen: Nach einer Beruehrung verschluckt Android den ersten Tastendruck, wenn keine
     // Ansicht den Fokus haelt. Deshalb duerfen unsere Ansichten den Fokus auch im Beruehrungsmodus behalten.
@@ -133,6 +134,18 @@ public final class Punkt {
         c.drawText(fit(p, text, v.getWidth() - x - FOCUS_X), x, y, p);
     }
 
+    /** Kleiner Pfeil vor einer Zustandszeile, selbst gezeichnet (Punkt benutzt hier eigene Bilder):
+     *  1 = eingehend (nach rechts unten), 2 = ausgehend (nach rechts oben), 3 = verpasst (Knick). Kasten s x s, Unterkante = Grundlinie. */
+    public static void pfeil(Canvas c, Paint p, float x, float grund, float s, float k, int art) {
+        Paint.Style st = p.getStyle(); float sw = p.getStrokeWidth();
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.7f * k); p.setStrokeCap(Paint.Cap.SQUARE);
+        float o = grund - s, u = grund - 1 * k, r = x + s, h = s * 0.5f;
+        if (art == 1) { c.drawLine(x, o, r, u, p); c.drawLine(r, u, r - h, u, p); c.drawLine(r, u, r, u - h, p); }
+        else if (art == 2) { c.drawLine(x, u, r, o, p); c.drawLine(r, o, r - h, o, p); c.drawLine(r, o, r, o + h, p); }
+        else { float m = x + s * 0.45f; c.drawLine(x, o + s * 0.25f, m, u - s * 0.1f, p); c.drawLine(m, u - s * 0.1f, r, o, p); c.drawLine(r, o, r - h * 0.9f, o, p); c.drawLine(r, o, r, o + h * 0.9f, p); }
+        p.setStyle(st); p.setStrokeWidth(sw);
+    }
+
     public static String uhrzeit(Context c) {
         return new java.text.SimpleDateFormat(android.text.format.DateFormat.is24HourFormat(c) ? "H:mm" : "h:mm", java.util.Locale.getDefault()).format(new java.util.Date());
     }
@@ -183,7 +196,7 @@ public final class Punkt {
         schriftDa = true;
         FONT = Typeface.DEFAULT;
         if (android.os.Build.MODEL != null && android.os.Build.MODEL.toUpperCase(java.util.Locale.ROOT).contains("MP02")) return;
-        try { FONT = Typeface.createFromAsset(c.getAssets(), "noto_sans.ttf"); } catch (Exception ignored) { }
+        try { FONT = Typeface.createFromAsset(c.getAssets(), "noto_sans_display.ttf"); } catch (Exception ignored) { }
     }
 
     /**
@@ -248,6 +261,10 @@ public final class Punkt {
     public static final class Item {
         public final String text, sub;
         public final Object tag;
+        // Wie in Punkts Anrufliste: Pfeil vor der Zeile (siehe pfeil()), rechts die Uhrzeit; ist die Zeile gewaehlt,
+        // steht ueber ihr eine weisse Zeile (Pfeil, „Heute um 19:56“, Anzahl im Kreis).
+        public String ueber, rechts;
+        public int pfeil, kreis;
         public Item(String text, String sub, Object tag) { this.text = text; this.sub = sub; this.tag = tag; }
         public Item(String text) { this(text, null, null); }
     }
@@ -389,6 +406,19 @@ public final class Punkt {
             return zeilen(q, cur.sub, w - ROW_X - 6).length;
         }
 
+        private void kopfzeile(Canvas c, Item it, float w, float y) {
+            p.setTextSize(ROW_T * k); p.setColor(FG);
+            float x = FOCUS_X + 3 * k;
+            if (it.pfeil != 0) { pfeil(c, p, x, y, 12 * k, k, it.pfeil); x += 22 * k; }
+            String t = fit(p, it.ueber, w - x - 40 * k);
+            c.drawText(t, x, y, p); x += p.measureText(t) + 8 * k;
+            if (it.kreis > 1) {
+                String n = String.valueOf(Math.min(99, it.kreis)); float r = 10 * k;
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f * k); c.drawCircle(x + r, y - 8 * k, r, p); p.setStyle(Paint.Style.FILL);
+                p.setTextSize(14 * k); c.drawText(n, x + r - p.measureText(n) / 2, y - 3 * k, p);
+            }
+        }
+
         private void unterzeile(Canvas c, String sub, float w, float y) {
             p.setTextSize(ROW_T * k); p.setColor(DIM);   // wie bei Punkt: die zweite Zeile ist eine gewoehnliche Zeile, keine Kleinschrift
             float b = w - ROW_X - 6;
@@ -436,6 +466,8 @@ public final class Punkt {
             c.save();
             // Mit Hinweiszeile enden die Listenzeilen sauber darueber (keine Ueberlappung am unteren Rand)
             if (hasHint || hoch) c.clipRect(0, 0, w, getHeight() - 22 * k);
+            Item gew = current();
+            float hochUeber = gew != null && gew.ueber != null ? ROW_H * k : 0;   // Platz fuer die Zeile ueber der Auswahl
             for (int i = 0; i < items.size(); i++) {
                 Item it = items.get(i);
                 float y;
@@ -444,21 +476,25 @@ public final class Punkt {
                     p.setTextSize(FOCUS_T * k); p.setColor(FG);
                     c.drawText(fit(p, it.text, w - FOCUS_X - 6), FOCUS_X, y, p);
                     if (it.sub != null && !it.sub.isEmpty()) unterzeile(c, it.sub, w, y);
+                    if (it.ueber != null) kopfzeile(c, it, w, y - 47 * k);
                     continue;
                 }
                 float subExtra = subZeilen(w) * ROW_H * k;
-                if (i < sel) y = top - (sel - i) * ROW_H * k + ROW_H * k * 0.72f;
+                if (i < sel) y = top - hochUeber - (sel - i) * ROW_H * k + ROW_H * k * 0.72f;
                 else y = top + FOCUS_H * k + subExtra + (i - sel - 1) * ROW_H * k + ROW_H * k * 0.78f;
                 if (y < -ROW_H || y > getHeight() + ROW_H) continue;
                 if (y + 7 * k > getHeight() - (hasHint || hoch ? 22 * k : 0)) continue; // halb abgeschnittene Zeile am unteren Rand weglassen
                 p.setTextSize(ROW_T * k); p.setColor(DIM);
-                c.drawText(fit(p, it.text, w - ROW_X - 6), ROW_X, y, p);
+                float x0 = ROW_X, platz = w - ROW_X - 6;
+                if (it.pfeil != 0) { pfeil(c, p, ROW_X, y, 12 * k, k, it.pfeil); x0 += 20 * k; platz -= 20 * k; }
+                if (it.rechts != null) { float rw = p.measureText(it.rechts); c.drawText(it.rechts, w - 6 * k - rw, y, p); platz -= rw + 12 * k; }
+                c.drawText(fit(p, it.text, platz), x0, y, p);
             }
             if (trenner > 0 && trenner <= items.size()) {
                 int t = trenner - 1; // Linie unter diesem Eintrag
                 float subExtra = subZeilen(w) * ROW_H * k, unten;
                 if (t == sel) unten = top + FOCUS_H * k + subExtra;
-                else if (t < sel) unten = top - (sel - t - 1) * ROW_H * k;
+                else if (t < sel) unten = top - hochUeber - (sel - t - 1) * ROW_H * k;
                 else unten = top + FOCUS_H * k + subExtra + (t - sel) * ROW_H * k;
                 p.setColor(FAINT);
                 c.drawRect(ROW_X, unten, w - ROW_X, unten + Math.max(1, k), p);

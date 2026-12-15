@@ -27,9 +27,9 @@ lk2nd.img (falls im Paket enthalten)
   von remowashere, Lizenz: MIT. Danke für die ganze Entsperr-Anleitung.
   SHA-256 von lk2nd.img: 2566be7d3c6a624f8bb9c876a01676c415141852d7626614c7967920679938f7
 
-Schrift in den Apps Fokus und Hören (assets/noto_sans.ttf)
-  Noto Sans 1.04, (c) 2012 Google Inc.
-  Lizenz: Apache License, Version 2.0 (spätere Noto-Versionen: SIL Open Font License 1.1)
+Schrift in allen Apps auf anderen Telefonen (assets/noto_sans_display.ttf)
+  Noto Sans Display Regular, (c) Google – dieselbe Schrift, die das MP02 als Systemschrift benutzt
+  Lizenz: SIL Open Font License 1.1
 
 Alles Übrige in diesem Paket gehört zu MP02 Rebirth (inoffiziell, nicht von Punkt),
 Lizenz: GNU General Public License, Version 3 oder später.
