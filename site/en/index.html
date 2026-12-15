@@ -408,7 +408,7 @@ const W=320,H=240,FPS=30,N0=120,N1=90,N2=10,LANG=N0+2*N1+N2;
 const RUF=[[.06,.16,1],[.34,.2,1],[1.56,.16,.85],[1.84,.2,.85]],KOPF0=Math.atan2(-15.58/34,32/36);
 // Eule: das Zeichen von kuckuck (wie kuckuck.svg). fl Fluegel 0..1, blick -1..1, zr/zl Auge zu 0..1
 function eule(c,fl,blick,zr,zl){
-  c.save();c.translate(90.4,52.5);c.scale(.58,.58);c.lineWidth=3;c.lineCap=c.lineJoin='round';c.strokeStyle='#fff';
+  c.save();c.translate(90.4,34.6);c.scale(.58,.58);c.lineWidth=3;c.lineCap=c.lineJoin='round';c.strokeStyle='#fff';
   const fs=()=>{c.fillStyle='#000';c.fill();c.stroke()};
   c.beginPath();c.moveTo(52,196);c.lineTo(188,196);c.moveTo(108,186);c.lineTo(108,196);c.moveTo(132,186);c.lineTo(132,196);c.stroke();
   c.beginPath();c.ellipse(120,138,42,50,0,0,2*PI);fs();
@@ -424,7 +424,7 @@ function eule(c,fl,blick,zr,zl){
   c.restore()}
 // Schriftzug "kuckuck": eigene Strichbuchstaben, kleingeschrieben
 function wort(c){
-  const X=11,A=X*1.55,luft=X*.42,y=207,br={k:X*.62,u:X*.72,c:X/2*(1+cos(48*PI/180))},text='kuckuck';
+  const X=10.53,A=X*1.55,luft=X*.42,y=185.4,br={k:X*.62,u:X*.72,c:X/2*(1+cos(48*PI/180))},text='kuckuck';
   let x=W/2-([...text].reduce((s,b)=>s+br[b],0)+luft*(text.length-1))/2;
   c.beginPath();
   for(const b of text){const w=br[b];

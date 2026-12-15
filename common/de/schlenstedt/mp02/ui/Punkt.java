@@ -117,13 +117,15 @@ public final class Punkt {
     }
 
     /**
-     * Ankerlinie der ausgewaehlten Zeile, in Punkten unter dem oberen Rand. MP02 (240 hoch): 84 – gut ein Drittel.
-     * Hoehere Bildschirme halten dieses Verhaeltnis und rasten auf das Zeilenraster (32) ein, damit ueber der Auswahl
-     * immer ganze Zeilen stehen: 427 hoch -> 148, 480 hoch -> 180. hoehe = Hoehe der Ansicht geteilt durch k.
+     * Ankerlinie der ausgewaehlten Zeile, in Punkten unter dem oberen Rand.
+     * Auf dem MP02 (240 hoch) beginnt die ausgewaehlte Zeile bei 84; der Goldene Schnitt der Hoehe (240 x 0,382 = 92)
+     * laeuft damit durch diese Zeile. Hoehere Bildschirme behalten genau das bei: Die Zeile wandert mit dem Goldenen
+     * Schnitt nach unten und rastet auf das Zeilenraster (32) ein, damit ueber ihr immer ganze Zeilen stehen.
+     * 427 hoch -> 148, 480 hoch -> 180. hoehe = Hoehe der Ansicht geteilt durch k.
      */
     public static int kopf(float hoehe) {
         if (hoehe <= 260) return HEAD;
-        return HEAD + ROW_H * Math.round((hoehe * HEAD / 240f - HEAD) / ROW_H);
+        return HEAD + ROW_H * Math.round((hoehe - 240f) * 0.382f / ROW_H);
     }
 
     private Punkt() { }

@@ -35,8 +35,13 @@ def weich(u):  # sanftes An- und Auslaufen, 0..1
     return u * u * (3 - 2 * u)
 
 
+# Satz (Goldener Schnitt, phi = 1,618):
+#  - Der Ast, die staerkste Waagerechte, liegt auf dem Goldenen Schnitt der Bildhoehe: 240 / phi = 148.
+#  - Der Abstand vom Ast zur Oberkante des Schriftzugs ist die Eulenhoehe (88) geteilt durch phi^3 = 21.
+#  - Der Schriftzug ist genau so breit wie der Ast und steht buendig darunter (eine linke, eine rechte Kante).
+#  - Oben bleiben 60, unten 54 Punkte frei: nichts steht am Rand.
 # ---------- Eule: das Zeichen von kuckuck (gleichlautend mit kuckuck.svg, dort im 240er-Raster) ----------
-ES, EX, EY = 0.58, 90.4, 52.5          # Massstab und Ursprung des 240er-Rasters auf dem Bildschirm
+ES, EX, EY = 0.58, 90.4, 34.6          # Massstab und Ursprung des 240er-Rasters auf dem Bildschirm
 KOPF0 = math.atan2(-15.58 / 34, 32 / 36)   # Beginn des Kopfbogens (Ellipse 36 x 34 um 120 / 81,58)
 
 def eule(c, fl=0.0, blick=0.0, zu_r=0.0, zu_l=0.0):
@@ -69,7 +74,7 @@ def eule(c, fl=0.0, blick=0.0, zu_r=0.0, zu_l=0.0):
     c.restore()
 
 # ---------- Schriftzug "kuckuck": eigene Strichbuchstaben (k, u, c), kleingeschrieben, in der Linie der Eule ----------
-WX, WY, WS = 11.0, 207.0, 1.7          # x-Hoehe, Grundlinie, Strichstaerke
+WX, WY, WS = 10.53, 185.4, 1.7          # x-Hoehe, Grundlinie, Strichstaerke
 def wort(c):
     X = WX; A = X * 1.55; luft = X * 0.42
     breite = {"k": X * 0.62, "u": X * 0.72, "c": X / 2 * (1 + cos(48 * PI / 180))}
