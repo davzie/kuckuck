@@ -23,6 +23,7 @@ phone's language (see [Languages](#languages)).
 | `nachrichten/` | Nachrichten | Default SMS app: drafts, templates, line-by-line editing (MMS only notified) |
 | `wecker/` | Wecker | Alarms (fade-in, pre-alarm, snooze), timer, stopwatch, bedtime, "Guten Morgen" |
 | `notizen/` | Notizen | Plain .txt notes in `/sdcard/Notizen` |
+| `rechner/` | Rechner | Calculator, keys only (other phones: replaces Punkt's own) |
 | `kalender/` | Kalender | CalDAV (iCloud) calendar with reminders |
 | `karte/` | Karten | Maps and departures in one app: dark map, search for places and stops, walking routes, journeys by bus and train on the map (Transitous, real-time), departure boards |
 | `wetter/` | Wetter | Weather via Open-Meteo |

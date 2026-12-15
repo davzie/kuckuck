@@ -205,9 +205,7 @@ public class Alarm extends Activity {
         /** Andere Telefone: Ereignis-Bildschirm – Zustand klein mit Punkt, die Uhrzeit gross auf der Ankerlinie, Handlungen darunter. */
         void hoch(Canvas c) {
             float B = Punkt.grund(this, k);
-            Punkt.zustand(c, p, Punkt.FOCUS_X, B - 60 * k, 15 * k, k);
-            p.setColor(Punkt.DIM); p.setTextSize(15 * k);
-            c.drawText(getString("timer".equals(art) ? R.string.timer_done : "aufwachen".equals(art) ? R.string.wake_up : R.string.alarm), Punkt.ROW_X, B - 60 * k, p);
+            Punkt.zustandszeile(c, this, p, k, getString("timer".equals(art) ? R.string.timer_done : "aufwachen".equals(art) ? R.string.wake_up : R.string.alarm), true);
             p.setColor(Punkt.FG); p.setTextSize(Punkt.FOCUS_T * k);
             c.drawText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()), Punkt.FOCUS_X, B, p);
             String[] w = wahl();

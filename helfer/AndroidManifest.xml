@@ -27,6 +27,7 @@
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
         <!-- Ersteinrichtung am Telefon: eigener Eintrag im Menue; der Startbildschirm zeigt sie einmal von selbst -->
+        <activity android:name=".Geraet" android:theme="@style/Schwarz" android:screenOrientation="nosensor" />
         <activity android:name=".Ersteinrichtung" android:label="@string/setup_name" android:theme="@style/Schwarz" android:screenOrientation="nosensor">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>

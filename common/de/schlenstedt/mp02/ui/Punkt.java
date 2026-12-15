@@ -109,6 +109,10 @@ public final class Punkt {
      */
     public static float tiefer(View v, float k) { return (kopf(v.getHeight() / k) - HEAD) * k; }
 
+    /** Steht das Telefon auf Deutsch? Fuer die wenigen Texte, die nicht in den Ressourcen einer App liegen. */
+    public static boolean de() { return "de".equals(java.util.Locale.getDefault().getLanguage()); }
+    public static String t(String deutsch, String englisch) { return de() ? deutsch : englisch; }
+
     /** Grundlinie der Ankerzeile: hier steht in Listen die Auswahl und in Ereignis-Bildschirmen das Relevante (Nummer, Uhrzeit). */
     public static float grund(View v, float k) { return (kopf(v.getHeight() / k) + FOCUS_H * 0.74f) * k; }
 
@@ -118,6 +122,15 @@ public final class Punkt {
         p.setStyle(Paint.Style.FILL); p.setColor(AKZENT);
         c.drawCircle(x + 4.5f * k, grundlinie - size * 0.27f, 4.5f * k, p);
         p.setColor(alt); p.setStyle(st);
+    }
+
+    /** Zustandszeile ueber der grossen Zeile, wie bei Punkt („Incoming call“, „Wi-Fi tethering is Off“): Zeilengroesse, weiss,
+     *  auf der linken Kante. Mit punkt = true steht davor der Punkt in der Signalfarbe (bei Punkt ein kleiner Pfeil). */
+    public static void zustandszeile(Canvas c, View v, Paint p, float k, String text, boolean punkt) {
+        float y = grund(v, k) - 44 * k, x = FOCUS_X;
+        if (punkt) { zustand(c, p, x, y, ROW_T * k, k); x += 15 * k; }
+        p.setTextSize(ROW_T * k); p.setColor(FG);
+        c.drawText(fit(p, text, v.getWidth() - x - FOCUS_X), x, y, p);
     }
 
     public static String uhrzeit(Context c) {

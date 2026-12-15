@@ -746,24 +746,26 @@ public class Start extends Activity {
 
         Uhr(Context c) { super(c); k = Punkt.scale(c); setFocusable(true); setDefaultFocusHighlightEnabled(false); p.setTypeface(Punkt.FONT); }
 
-        /** Andere Telefone: Uhrzeit gross auf der Ankerlinie, Datum in einer Zeile darunter, dann die Meldungen (mit Punkt, wenn etwas wartet). */
+        /** Andere Telefone: derselbe Aufbau wie bei Punkt (Uhrzeit gross, Wochentag und Datum zweizeilig rechts daneben,
+         *  Meldungen darunter), nur auf der Ankerlinie; vor der ersten Meldung der Punkt in der Signalfarbe, wenn etwas wartet. */
         void hoch(Canvas c) {
             float B = Punkt.grund(this, k);
             Date jetzt = new Date();
             boolean gestellt = jetzt.getTime() > 1704067200000L;
             String t = gestellt ? zeit(jetzt) : "--:--";
-            p.setColor(Punkt.FG); p.setTextSize(88 * k);
-            c.drawText(t, Punkt.FOCUS_X - 3 * k, B, p);
+            p.setColor(Punkt.FG); p.setTextSize(77 * k);
+            c.drawText(t, Punkt.FOCUS_X, B, p);
+            float rechts = Punkt.FOCUS_X + p.measureText(t);
             if (!DateFormat.is24HourFormat(getContext())) {
-                float r = Punkt.FOCUS_X - 3 * k + p.measureText(t);
-                p.setTextSize(15 * k);
-                c.drawText(Calendar.getInstance().get(Calendar.AM_PM) == Calendar.AM ? "AM" : "PM", r + 3 * k, B, p);
+                p.setTextSize(16 * k);
+                c.drawText(Calendar.getInstance().get(Calendar.AM_PM) == Calendar.AM ? "AM" : "PM", rechts + 2 * k, B, p);
+                rechts += 2 * k + p.measureText("PM");
             }
-            float y = B + 44 * k;
             p.setTextSize(Punkt.ROW_T * k);
-            if (gestellt) c.drawText(Punkt.fit(p, new SimpleDateFormat(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), Locale.getDefault()).format(jetzt), getWidth() - 2 * Punkt.FOCUS_X), Punkt.FOCUS_X, y, p);
+            float dx = Math.max(225 * k, rechts + 12 * k);
+            if (gestellt) { c.drawText(wochentag(jetzt), dx, B - 33 * k, p); c.drawText(datum(jetzt), dx, B - 1 * k, p); }
             p.setColor(Punkt.DIM);
-            y += 46 * k;
+            float y = B + 42 * k;
             boolean wartet = verpassteAnrufe > 0 || ungeleseneSms > 0;
             for (String s : zeilen()) {
                 if (y > getHeight() - 4 * k) break;

@@ -49,10 +49,7 @@ final class Tafel extends View {
      *  Handlungen darunter (die gewaehlte weiss auf der linken Kante), Dauer und Meldung in der Fusszeile. */
     private void hoch(Canvas c) {
         float w = getWidth(), h = getHeight(), B = Punkt.grund(this, k);
-        if (zustand != null) {
-            Punkt.zustand(c, p, Punkt.FOCUS_X, B - 60 * k, 15 * k, k);
-            text(c, zustand, Punkt.ROW_X, B - 60 * k, 15 * k, Punkt.DIM, w - Punkt.ROW_X - Punkt.FOCUS_X);
-        }
+        if (zustand != null) Punkt.zustandszeile(c, this, p, k, zustand, true);
         String g = links != null ? links : "";
         float gs = Punkt.FOCUS_T * k, platz = w - 2 * Punkt.FOCUS_X;
         p.setTextSize(gs);

@@ -132,6 +132,20 @@ public class Einstellungen extends Activity {
         try { android.provider.Settings.System.putInt(getContentResolver(), k, v); } catch (Exception ex) { liste.status(getString(R.string.no_permission)); }
     }
 
+    /** Andere Telefone: Was auf dem MP02 Punkts Einstellungen oeffnet, fuehrt hier auf die eigenen Seiten (Geraet)
+     *  oder, wo eine App nichts schalten darf, auf die passende Seite des Telefons. */
+    void fremd(String punktSeite) {
+        String seite = punktSeite.contains("Network") ? "netz" : punktSeite.contains("Datetime") ? "zeit" : punktSeite.contains("Sound") ? "ton" : punktSeite.contains("About") ? "info" : null;
+        try {
+            if (seite != null) { startActivity(new android.content.Intent(this, Geraet.class).putExtra("seite", seite)); return; }
+            String a = punktSeite.contains("Applications") ? android.provider.Settings.ACTION_APPLICATION_SETTINGS
+                : punktSeite.contains("Security") ? android.provider.Settings.ACTION_SECURITY_SETTINGS
+                : punktSeite.contains("Development") ? android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS
+                : android.provider.Settings.ACTION_SETTINGS;
+            startActivity(new android.content.Intent(a));
+        } catch (Exception e) { try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception ignored) { } }
+    }
+
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         Punkt.Item cur = liste.current();
         if ((c == KeyEvent.KEYCODE_DPAD_LEFT || c == KeyEvent.KEYCODE_DPAD_RIGHT) && cur != null && "hell".equals(cur.tag)) {
@@ -149,6 +163,7 @@ public class Einstellungen extends Activity {
                 if (k.equals("info")) return true;
                 if (seite == AUSWAHL && k.startsWith("w")) { waehle(Integer.parseInt(k.substring(1))); seite = wahlVon; fill(wahlMerk); return true; }
                 if (wahl(k)) return true;
+                if (k.startsWith("og:") && !Punkt.MP02) { fremd(k.substring(3)); return true; }   // andere Telefone: eigene Seiten im Punkt-Stil
                 if (k.startsWith("og:")) { try { startActivity(new android.content.Intent().setClassName("com.android.settings", "com.android.settings." + k.substring(3))); } catch (Exception ignored) { liste.status(getString(R.string.setup_cannot_open)); } return true; }
                 if (k.equals("sys")) { try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception ignored) { } return true; }
                 if (k.equals("s3")) { merk = liste.selected(); seite = KUERZEL; fill(0); return true; }

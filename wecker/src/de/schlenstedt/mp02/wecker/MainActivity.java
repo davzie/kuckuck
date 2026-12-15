@@ -538,6 +538,7 @@ public class MainActivity extends Activity {
                         else { long d = Plan.sp(this).getLong("timerDauer", 300000) / 1000; stellen.start(getString(R.string.timer), new int[]{(int) (d / 3600), (int) (d / 60 % 60), (int) (d % 60)}, new int[]{23, 59, 59}, new String[]{getString(R.string.unit_h), getString(R.string.unit_min), getString(R.string.unit_s)}, 77, 2); }
                     } else if ("schlaf".equals(it.tag)) schlafenszeit(0);
                     else if ("einst".equals(it.tag)) einstellungen(0);
+                    else if ("welt".equals(it.tag) && !Punkt.MP02) startActivity(new Intent(this, Welt.class));   // andere Telefone: eigene Weltuhr
                     else if ("welt".equals(it.tag)) { try { startActivity(new Intent().setClassName("com.android.deskclock", "com.android.deskclock.worldclock.WorldClockActivity")); } catch (Exception ex) { Punkt.toast(this, getString(R.string.world_clock)); } }
                     else { uhrZeigen = true; zeige(GROSS); }
                 } else if (modus == WECKER) {

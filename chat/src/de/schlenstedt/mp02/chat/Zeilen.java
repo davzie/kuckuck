@@ -63,10 +63,15 @@ final class Zeilen extends View {
             c.drawText("D", x - r - p.measureText("D") / 2, yMitte + p.getTextSize() * 0.36f, p);
             x -= d + 7 * k;
         }
-        if (it.neu > 0 && !Punkt.MP02) {   // andere Telefone: ungelesen = Punkt in der Signalfarbe statt Zahl im Kreis
-            p.setColor(Punkt.AKZENT);
-            c.drawCircle(getWidth() - Punkt.FOCUS_X - 4.5f * k, yMitte, 4.5f * k, p);
-            x -= 9 * k + 7 * k + Punkt.FOCUS_X;
+        if (it.neu > 0 && !Punkt.MP02) {   // andere Telefone: Anzahl im Kreis als Umriss, wie auf Punkts eigenen Bildern
+            String n = it.neu > 99 ? "99" : String.valueOf(it.neu);
+            x -= Punkt.FOCUS_X;
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * k); p.setColor(fokus ? Punkt.FG : Punkt.DIM);
+            c.drawCircle(x - r, yMitte, r - k, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setTextSize((fokus ? 20 : 14) * k);
+            c.drawText(n, x - r - p.measureText(n) / 2, yMitte + p.getTextSize() * 0.36f, p);
+            x -= d + 7 * k;
         } else if (it.neu > 0) {
             String n = it.neu > 99 ? "99" : String.valueOf(it.neu);
             p.setColor(fokus ? Punkt.FG : Punkt.DIM);
