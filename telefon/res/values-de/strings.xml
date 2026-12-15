@@ -8,7 +8,6 @@
     <string name="common_not_mapped">Ort hier nicht kartiert</string>
     <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
     <string name="common_no_connection">Keine Verbindung</string>
-    <string name="common_no_server">Kein Server eingerichtet (MP02/server.txt)</string>
     <string name="common_home">Zuhause</string>
     <string name="answer">Annehmen</string>
     <string name="decline">Ablehnen</string>
@@ -70,4 +69,5 @@
     <string name="delete_entry">Eintrag löschen</string>
     <string name="deleted_from_log">Aus Anrufliste gelöscht</string>
     <string name="delete_not_allowed">Löschen nicht erlaubt</string>
+    <string name="yes">Ja</string>
 </resources>

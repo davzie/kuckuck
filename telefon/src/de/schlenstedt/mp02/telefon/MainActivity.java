@@ -257,13 +257,14 @@ public class MainActivity extends Activity {
             liste.hint = "";
         } else if (m == FRAGE) {
             it.add(new Punkt.Item(text(NEIN), null, NEIN));
-            it.add(new Punkt.Item(getString(frageAlle ? (nurVerpasst ? R.string.delete_missed : R.string.delete_all_calls) : R.string.delete_entry), null, LOESCHEN));
+            it.add(new Punkt.Item(getString(R.string.yes), null, LOESCHEN));
         } else if (m == SICHERN) {
             it.add(new Punkt.Item(text(NEU), null, NEU));
             it.add(new Punkt.Item(text(VORHANDEN), null, VORHANDEN));
         }
         liste.set(it, sel);
         if (m == LISTE) liste.trenner = trennerListe;
+        if (m == FRAGE) liste.frage = getString(frageAlle ? (nurVerpasst ? R.string.delete_missed : R.string.delete_all_calls) : R.string.delete_entry) + "?";
     }
 
     void loeschen() {

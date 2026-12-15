@@ -13,6 +13,17 @@ phone's language (see [Languages](#languages)).
 > messages, alarm clock, notes) have **never run on a real MP02**. Please only try this if you can recover your
 > phone yourself, and report what you find (see [CONTRIBUTING.md](CONTRIBUTING.md) and [TESTING.md](TESTING.md)).
 
+## Follow along
+
+- **New versions:** from 1.5 on, the phone looks for a new release once a week and tells you in the status menu
+  (key up on the idle screen): “kuckuck 1.6 is out”. Installing still happens from a computer. Until then:
+  on GitHub choose **Watch → Custom → Releases**.
+- **How it should look:** [DESIGN.md](DESIGN.md) – the rules every screen follows, taken from a side-by-side
+  comparison with the original software.
+- **No MP02?** kuckuck also runs as a set of apps on other Android keypad phones – see
+  [Other Android keypad phones](#other-android-keypad-phones-preview).
+- **Tell me what breaks:** open an issue; [TESTING.md](TESTING.md) says what is most useful.
+
 ## What it is
 
 | Folder | App | Purpose |

@@ -314,8 +314,12 @@ public final class Punkt {
         /** Wie bei Punkt: duenne Linie zwischen den Menuepunkten oben und dem Inhalt (Index des ersten Inhalts, -1 = keine).
          *  Nach set() setzen; set() loescht sie. */
         public int trenner = -1;
+        /** Rueckfrage wie bei Punkt: grauer Grund, die Frage klein und weiss ueber der Auswahl („Alle loeschen?“ / Nein / Ja).
+         *  Nach set() setzen; set() loescht sie. */
+        public String frage;
 
         public void set(List<Item> list, int select) {
+            frage = null;
             trenner = -1;
             items.clear();
             items.addAll(list);
@@ -448,7 +452,7 @@ public final class Punkt {
         @Override protected void onDetachedFromWindow() { removeCallbacks(lauf); super.onDetachedFromWindow(); }
 
         @Override protected void onDraw(Canvas c) {
-            c.drawColor(BG);
+            c.drawColor(frage != null ? 0xff343434 : BG);
             float w = getWidth();
             float top = kopf(getHeight() / k) * k + shift * ROW_H * k;
             String zeile = zeile(this);
@@ -476,13 +480,15 @@ public final class Punkt {
                     c.drawText(fit(p, it.text, w - FOCUS_X - 6), FOCUS_X, y, p);
                     if (it.sub != null && !it.sub.isEmpty()) unterzeile(c, it.sub, w, y);
                     if (it.ueber != null) kopfzeile(c, it, w, y - 47 * k);
+                    if (frage != null) { p.setTextSize(ROW_T * k); p.setColor(FG); c.drawText(fit(p, frage, w - 2 * FOCUS_X - 3 * k), FOCUS_X + 3 * k, y - 47 * k, p); }
                     continue;
                 }
                 float subExtra = subZeilen(w) * ROW_H * k;
+                if (frage != null && i < sel) continue;   // ueber der Auswahl steht die Frage
                 if (i < sel) y = top - hochUeber - (sel - i) * ROW_H * k + ROW_H * k * 0.72f;
                 else y = top + FOCUS_H * k + subExtra + (i - sel - 1) * ROW_H * k + ROW_H * k * 0.78f;
                 if (y < -ROW_H || y > getHeight() + ROW_H) continue;
-                if (y + 7 * k > getHeight() - (hasHint || hoch ? 22 * k : 0)) continue; // halb abgeschnittene Zeile am unteren Rand weglassen
+                if (hasHint && y + 7 * k > getHeight() - 22 * k) continue;   // wie bei Punkt: Zeilen laufen am unteren Rand angeschnitten aus
                 p.setTextSize(ROW_T * k); p.setColor(DIM);
                 float x0 = ROW_X, platz = w - ROW_X - 6;
                 if (it.pfeil != 0) { pfeil(c, p, ROW_X, y, 12 * k, k, it.pfeil); x0 += 20 * k; platz -= 20 * k; }
