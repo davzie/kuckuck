@@ -1,5 +1,5 @@
 #!/bin/bash
-# MP02 Rebirth – Einrichtungsassistent (macOS/Linux). Inoffiziell, nicht von Punkt.
+# Kuckuck – Einrichtungsassistent (macOS/Linux). Inoffiziell, nicht von Punkt.
 # Fuehrt Schritt fuer Schritt durch alles; jeder Schritt fragt vorher. Abbrechen jederzeit mit Strg+C,
 # erneut starten setzt fort (fertige Apps werden einfach erneut eingespielt).
 # Meldungen auf Deutsch, wenn der Rechner auf Deutsch steht, sonst Englisch (tx in gemeinsam.sh).
@@ -16,7 +16,7 @@ PAUSE=${PAUSE:-120}
 clear
 if [ "$MP02_SPRACHE" = de ]; then cat <<'TXT'
 
-   MP02 Rebirth – Einrichtung
+   Kuckuck – Einrichtung
 
    Dauer: etwa 45 Minuten. Das Telefon bleibt am Kabel, du musst es nicht bedienen,
    ausser wenn der Assistent darum bittet. Apps kommen einzeln mit Pausen aufs
@@ -25,7 +25,7 @@ if [ "$MP02_SPRACHE" = de ]; then cat <<'TXT'
 TXT
 else cat <<'TXT'
 
-   MP02 Rebirth – Setup
+   Kuckuck – Setup
 
    Takes about 45 minutes. The phone stays on the cable; you don't need to touch it
    unless the assistant asks. Apps go onto the phone one at a time with pauses,
@@ -117,7 +117,7 @@ einstellungen_setzen
 echo "  ok"
 
 schritt "8/8  $(tx "Neue Startseite, Telefon und Nachrichten als Standard" "New home screen, phone and messages as default")"
-if frage "$(tx "Startbildschirm, Telefon und Nachrichten von MP02 Rebirth verwenden?" "Use the MP02 Rebirth home screen, phone and messages?")"; then
+if frage "$(tx "Startbildschirm, Telefon und Nachrichten von Kuckuck verwenden?" "Use the Kuckuck home screen, phone and messages?")"; then
   standard_setzen
   if frage "$(tx "Punkts alte Apps (Startbildschirm, Telefon, SMS, Kontakte, Uhr, Notizen, Kalender) ausblenden? Rueckgaengig mit deinstallieren.sh" "Hide Punkt's old apps (home screen, phone, SMS, contacts, clock, notes, calendar)? Undo with deinstallieren.sh")"; then
     punkt_ausblenden

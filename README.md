@@ -1,4 +1,8 @@
-# MP02 Rebirth
+<img src="kuckuck.svg" width="120" alt="Kuckuck">
+
+# Kuckuck
+
+Extended firmware for the Punkt MP02 (first generation). Formerly “MP02 Rebirth”.
 
 Replacement apps and fixes for the **Punkt MP02** (1st generation, Android 8.1) keypad phone.
 The goal: keep Punkt's design (layout, sounds, the dove), replace the buggy stock apps with lean ones,
@@ -123,7 +127,7 @@ items in lists), then run `python3 tools/check_strings.py` until it prints `OK`.
 
 ## Disclaimer
 
-MP02 Rebirth is an independent hobby project. It is **not affiliated with, endorsed by or supported by Punkt Tronics AG**.
+Kuckuck is an independent hobby project. It is **not affiliated with, endorsed by or supported by Punkt Tronics AG**.
 "Punkt" and "MP02" are used only to describe the device this software runs on.
 **No Punkt software is distributed here**: the repository contains only original source code. Scripts that change
 system components work on files read from *your own* device, and those files must not be published.

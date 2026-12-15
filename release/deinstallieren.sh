@@ -1,5 +1,5 @@
 #!/bin/bash
-# Entfernt MP02 Rebirth (Stufe 1) und stellt Punkts Ausgangszustand wieder her.
+# Entfernt Kuckuck (Stufe 1) und stellt Punkts Ausgangszustand wieder her.
 # Vorher im Helfer „Farben“ auf „Punkt-Grün“ stellen: Nur so kommt Punkts gesichertes Hintergrundbild zurück.
 cd "$(dirname "$0")"
 . ./gemeinsam.sh   # App-Liste (apps.txt) und Punkts ersetzte Apps

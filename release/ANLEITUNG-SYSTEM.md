@@ -45,7 +45,7 @@ Zwischenstände bleiben lokal und dürfen nicht veröffentlicht werden (sie enth
 
 ## Sprache · Language
 
-Die eigenen Apps von MP02 Rebirth folgen der Sprache des Telefons: Deutsch, wenn das Telefon auf Deutsch steht,
+Die eigenen Apps von Kuckuck folgen der Sprache des Telefons: Deutsch, wenn das Telefon auf Deutsch steht,
 sonst Englisch. Dafür ist kein Eingriff ins System nötig.
 
 Punkts eigene Apps (Einstellungen, Kamera, Musik usw.) sind dagegen nur teilweise übersetzt. Die deutschen Texte
@@ -54,6 +54,6 @@ Dieses Overlay wirkt **nur auf Telefonen, die auf Deutsch stehen** – auf engli
 Apps englisch, das Overlay ist dort überflüssig. Der Assistent (installer.sh) spielt es nicht auf; es gehört zu
 den optionalen System-Reparaturen dieser Anleitung.
 
-*English:* the MP02 Rebirth apps follow the phone's language (German or English) without any system change.
+*English:* the Kuckuck apps follow the phone's language (German or English) without any system change.
 The German translation overlay for Punkt's own apps (`overlay/vendor_build.sh`, vendor image) only matters on
 phones set to German; on English phones it is not needed. The installer does not flash it.

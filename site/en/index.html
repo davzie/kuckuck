@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MP02 Rebirth</title>
+<title>Kuckuck – für das Punkt MP02</title><link rel="icon" type="image/svg+xml" href="../kuckuck.svg">
 <meta name="description" content="An extended firmware for the first-generation Punkt MP02: fixed bugs, new apps, key guide and installation.">
 <meta name="theme-color" content="#000e00">
 <link rel="alternate" hreflang="de" href="../">
@@ -107,10 +107,11 @@ footer p{margin:0 0 .5em;max-width:60em}
 </head>
 <body>
 
-<nav><div class="w"><b>MP02 Rebirth</b><a href="#warum">Why</a><a href="#fehler">Fixes</a><a href="#apps">Apps</a><a href="#anleitung">Keys</a><a href="#installation">Install</a><a href="#spenden">Donate</a><a href="https://github.com/moschle/mp02-rebirth" rel="noopener">GitHub</a><span class="lang"><a href="../" lang="de" hreflang="de">DE</a> · <a href="./" lang="en" hreflang="en" aria-current="page">EN</a></span></div></nav>
+<nav><div class="w"><b><img src="../kuckuck.svg" alt="" width="30" height="30" style="vertical-align:middle;margin-right:8px">Kuckuck</b><a href="#warum">Why</a><a href="#fehler">Fixes</a><a href="#apps">Apps</a><a href="#anleitung">Keys</a><a href="#installation">Install</a><a href="#spenden">Donate</a><a href="https://github.com/moschle/mp02-rebirth" rel="noopener">GitHub</a><span class="lang"><a href="../" lang="de" hreflang="de">DE</a> · <a href="./" lang="en" hreflang="en" aria-current="page">EN</a></span></div></nav>
 
 <header><div class="w">
   <div>
+    <img src="../kuckuck.svg" alt="Kuckuck" width="120" height="120" style="display:block;margin:0 0 20px -14px">
     <h1>Rebirth of an icon</h1>
     <p>An extended firmware for your Punkt. MP02 OG – let’s get the dove flying again.</p>
     <a class="btn p" href="#installation">Install</a><a class="btn" href="#fehler">Fixes</a>
@@ -161,7 +162,7 @@ footer p{margin:0 0 .5em;max-width:60em}
 <section id="installation"><div class="w">
   <h2>Installation</h2>
   <p class="t dim">You need a Mac or Linux computer, a USB-C cable and half an hour. The script walks you through it, and the apps can be removed again. You need an unlocked phone: Punkt’s stock firmware does not accept your own apps.</p>
-  <a class="btn p" href="https://github.com/moschle/mp02-rebirth/releases/latest/download/mp02-rebirth.zip">Download MP02 Rebirth</a>
+  <a class="btn p" href="../download/mp02-rebirth.zip">Download Kuckuck</a>
   <ol class="steps">
     <li><div><h3>Unlock the phone</h3><p>Punkt’s firmware refuses to install your own apps (<code>INSTALL_FAILED_NOT_SUPPORT</code>, a gate in <code>services.jar</code>). So first: unlock the bootloader, boot lk2nd and patch out the install gate. remowashere documented the whole chain: <a href="https://github.com/remowashere/punkt-mp02-gen1-unlock" rel="noopener">punkt-mp02-gen1-unlock</a> (MIT). Thank you! The installer checks for the gate right at the start and stops if it is still active.</p></div></li>
     <li><div><h3>Charge the battery</h3><p>At least 60 percent. Older batteries collapse under load, so the installer puts each app on one at a time with a pause and stops if the phone restarts.</p></div></li>
@@ -195,7 +196,7 @@ sudo apt install adb                   # Linux</code></pre></div></li>
 <footer>
   <canvas class="flug" id="flug" aria-hidden="true"></canvas>
   <div class="w">
-  <p>MP02 Rebirth is an independent project with no connection to Punkt Tronics or BlackBerry. “Punkt” and “MP02” are trademarks of their owners and are named only to describe the device. The screens above are recreated, their content made up.</p>
+  <p>Kuckuck is an independent project with no connection to Punkt Tronics or BlackBerry. “Punkt” and “MP02” are trademarks of their owners and are named only to describe the device. The screens above are recreated, their content made up.</p>
   <p>Map data in the app: Esri, HERE, Garmin, © OpenStreetMap contributors. Use at your own risk.</p>
   <p>Source: <a href="https://github.com/moschle/mp02-rebirth" rel="noopener">github.com/moschle/mp02-rebirth</a> · <a href="https://github.com/moschle/mp02-rebirth/issues" rel="noopener">Report a bug</a> · <a href="../" lang="de" hreflang="de">Deutsch</a></p>
 </div></footer>

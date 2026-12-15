@@ -1,4 +1,4 @@
-# MP02 Rebirth – Prüfliste am Gerät (TESTING)
+# Kuckuck – Prüfliste am Gerät (TESTING)
 
 Diese Liste ist die Grundlage für Gerätetests. Bitte beim Melden (Issue-Vorlage „Gerätetest“) die
 **Überschrift der App und den Wortlaut des Prüfpunkts** angeben, dazu Firmware-Version und Akkustand.
