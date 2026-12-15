@@ -52,6 +52,9 @@ final class Tafel extends View {
         if (meldung != null && !meldung.isEmpty()) fuss += 20 * k;
         if (zustand != null) fuss += Punkt.ROW_H * k;
         float oben, unten;
+        float tiefer = Punkt.tiefer(this, k);   // andere Telefone: auf die Ankerlinie (MP02: 0)
+        if (!Punkt.MP02 && grossOben) tiefer += (Punkt.HEAD + Punkt.FOCUS_H * 0.74f - 58) * k;   // grosse Zeile auf die Grundlinie der Auswahl
+        c.save(); c.translate(0, tiefer);
         if (grossOben) {
             // grosse Zeile: 56 px, bei langen Nummern kleiner, vorne gekuerzt
             String s = gross.isEmpty() && leer != null ? leer : gross;
@@ -67,13 +70,14 @@ final class Tafel extends View {
             c.drawText(s, Punkt.FOCUS_X, 58 * k, p);
             float y = 58 * k;
             if (klein != null && !klein.isEmpty()) { y += 28 * k; text(c, klein, Punkt.ROW_X, y, Punkt.ROW_T * k, Punkt.DIM, w - Punkt.ROW_X - 6); }
-            oben = y + 10 * k; unten = h - fuss;
-        } else { oben = 0; unten = h - fuss; }
+            oben = y + 10 * k; unten = h - fuss - tiefer;
+        } else { oben = 0; unten = h - fuss - tiefer; }
         // Auswahl
         c.save();
         c.clipRect(0, oben, w, unten);
         int s0 = Math.max(sel, 0);
-        float anker = grossOben ? oben + (sel < 0 ? 0 : (sel > 0 ? Punkt.ROW_H * k : 0)) : oben + Math.min(Punkt.HEAD * k * 0.6f, (unten - oben - Punkt.FOCUS_H * k) / 2);
+        float anker = grossOben ? oben + (sel < 0 ? 0 : (sel > 0 ? Punkt.ROW_H * k : 0))
+            : Punkt.MP02 ? oben + Math.min(Punkt.HEAD * k * 0.6f, (unten - oben - Punkt.FOCUS_H * k) / 2) : Punkt.HEAD * k;
         for (int i = 0; i < punkte.size(); i++) {
             float y;
             if (sel >= 0 && i == sel) {
@@ -87,6 +91,7 @@ final class Tafel extends View {
             text(c, name(punkte.get(i)), Punkt.ROW_X, y, Punkt.ROW_T * k, Punkt.DIM, w - Punkt.ROW_X - 6);
         }
         c.restore();
+        c.restore();   // Ende der Verschiebung; die Fusszeilen stehen am unteren Rand
         // Fusszeilen: Zustand/Name links, Dauer rechts; darunter eine kurze Meldung
         float y = h - (meldung != null && !meldung.isEmpty() ? 26 * k : 8 * k);
         if (rechts != null) {

@@ -204,6 +204,7 @@ public class Alarm extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             c.drawColor(Punkt.BG);
+            c.save(); c.translate(0, Punkt.tiefer(this, k));   // andere Telefone: Auswahl auf die Ankerlinie (MP02: 0)
             p.setColor(Punkt.FG); p.setTextSize(Punkt.ROW_T * k);
             c.drawText(getString("timer".equals(art) ? R.string.timer_done : "aufwachen".equals(art) ? R.string.wake_up : R.string.alarm), Punkt.FOCUS_X, 30 * k, p);
             p.setColor(Punkt.DIM);
@@ -218,6 +219,7 @@ public class Alarm extends Activity {
                 c.drawText(w[i], f ? Punkt.FOCUS_X : Punkt.ROW_X, y + zh * 0.74f, p);
                 y += zh;
             }
+            c.restore();
             p.setColor(Punkt.DIM); p.setTextSize(15 * k);
             c.drawText(Punkt.fit(p, getString(R.string.hint_0_back_off), getWidth() - 10), 5, getHeight() - 5 * k, p);
         }

@@ -62,6 +62,7 @@ public final class Punkt {
         if (inhalt == null) return;
         if (inhalt.getTag() == null) {
             inhalt.setTag("kuckuck");
+            if (!MP02) a.getWindow().getDecorView().setBackgroundColor(BG);
             inhalt.getViewTreeObserver().addOnGlobalLayoutListener(() -> massstab(inhalt));
         }
         massstab(inhalt);
@@ -79,20 +80,34 @@ public final class Punkt {
         if (inhalt.findFocus() == null && !l.isEmpty()) l.get(0).requestFocus();
     }
 
+    // ---- Satz fuer ANDERE Telefone (auf dem MP02 gilt Punkts Satz unveraendert: 320 x 240, Text ab 5 vom Rand) ----
+    // Rand: Bildschirmbreite / phi^6 (rund 5,6 %) an allen vier Seiten; der Inhalt (320 Punkte breit) fuellt den Rest.
+    // So steht nichts am Rand: Die ausgewaehlte Zeile beginnt bei Rand + 5, alles andere bei Rand + 30, rechts und
+    // unten endet jeder Text am Rand. 480 breit: Rand 27, Massstab 1,33 – die Schrift ist damit so gross wie auf dem MP02.
+    public static final float RAND_TEIL = 0.0557f;   // 1 / phi^6
+
     private static void massstab(android.view.ViewGroup inhalt) {
+        if (MP02) return;                                          // MP02: Punkts Satz, nichts anfassen
         int bw = inhalt.getWidth(), bh = inhalt.getHeight();
         if (bw <= 0 || bh <= 0) return;
-        if (!MP02) tastenfokus(inhalt);
-        float f = bw / (float) BREITE;
-        if (Math.abs(f - 1f) < 0.02f) return;                      // MP02 und gleich breite Bildschirme: nichts tun
-        int w = BREITE, h = Math.round(bh / f);
+        tastenfokus(inhalt);
+        float rand = Math.round(bw * RAND_TEIL);
+        float f = (bw - 2 * rand) / (float) BREITE;
+        int w = BREITE, h = Math.round((bh - 2 * rand) / f);
         for (int i = 0; i < inhalt.getChildCount(); i++) {
             View v = inhalt.getChildAt(i);
             android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
             if (lp != null && (lp.width != w || lp.height != h)) { lp.width = w; lp.height = h; v.setLayoutParams(lp); }
             v.setPivotX(0); v.setPivotY(0); v.setScaleX(f); v.setScaleY(f);
+            v.setTranslationX(rand); v.setTranslationY(rand);
         }
     }
+
+    /**
+     * Sonderansichten (Anruf, Wecker, Waehlfeld, Uhr), die auf dem MP02 von oben her gesetzt sind: auf hoeheren
+     * Bildschirmen um so viel tiefer, dass ihre Auswahl auf derselben Ankerlinie steht wie in den Listen. MP02: 0.
+     */
+    public static float tiefer(View v, float k) { return (kopf(v.getHeight() / k) - HEAD) * k; }
 
     public static void farben(Context c) {
         int f = 0;

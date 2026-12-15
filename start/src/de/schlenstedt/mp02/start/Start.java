@@ -748,7 +748,8 @@ public class Start extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             c.drawColor(Punkt.BG);
-            float tiefer = (Punkt.kopf(getHeight() / k) - Punkt.HEAD) * k;   // hoehere Bildschirme: Uhr auf derselben Ankerlinie wie die Listen
+            float tiefer = Punkt.tiefer(this, k);   // andere Telefone: Uhr auf derselben Ankerlinie wie die Listen (MP02: 0)
+            if (!Punkt.MP02) tiefer += (Punkt.HEAD + Punkt.FOCUS_H * 0.74f - 120) * k;   // Grundlinie der Uhr = Grundlinie der Auswahl
             c.translate(0, tiefer);
             Date jetzt = new Date();
             p.setColor(Punkt.FG);
