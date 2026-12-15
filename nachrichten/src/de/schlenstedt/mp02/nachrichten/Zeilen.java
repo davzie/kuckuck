@@ -63,7 +63,11 @@ final class Zeilen extends View {
             c.drawText("D", x - r - p.measureText("D") / 2, yMitte + p.getTextSize() * 0.36f, p);
             x -= d + 7 * k;
         }
-        if (it.neu > 0) {
+        if (it.neu > 0 && !Punkt.MP02) {   // andere Telefone: ungelesen = Punkt in der Signalfarbe statt Zahl im Kreis
+            p.setColor(Punkt.AKZENT);
+            c.drawCircle(getWidth() - Punkt.FOCUS_X - 4.5f * k, yMitte, 4.5f * k, p);
+            x -= 9 * k + 7 * k + Punkt.FOCUS_X;
+        } else if (it.neu > 0) {
             String n = it.neu > 99 ? "99" : String.valueOf(it.neu);
             p.setColor(fokus ? Punkt.FG : Punkt.DIM);
             c.drawCircle(x - r, yMitte, r, p);
@@ -79,6 +83,9 @@ final class Zeilen extends View {
         float w = getWidth(), top = Punkt.kopf(getHeight() / k) * k + shift * Punkt.ROW_H * k;
         Z cur = current();
         float subExtra = cur != null && cur.sub != null && !cur.sub.isEmpty() ? 22 * k : 0;
+        boolean hoch = !Punkt.MP02;   // andere Telefone: Fusszeile mit Uhrzeit und Akku, Zeilen enden darueber
+        c.save();
+        if (hoch) c.clipRect(0, 0, w, getHeight() - 22 * k);
         for (int i = 0; i < z.size(); i++) {
             Z it = z.get(i);
             float y, rand;
@@ -95,6 +102,7 @@ final class Zeilen extends View {
                 if (i < sel) y = top - (sel - i) * Punkt.ROW_H * k + Punkt.ROW_H * k * 0.72f;
                 else y = top + Punkt.FOCUS_H * k + subExtra + (i - sel - 1) * Punkt.ROW_H * k + Punkt.ROW_H * k * 0.78f;
                 if (y < -Punkt.ROW_H * k || y - 7 * k > getHeight()) continue;
+                if (hoch && y + 7 * k > getHeight() - 22 * k) continue;
                 rand = marken(c, it, y - 8 * k, 24 * k, false);
                 p.setTextSize(Punkt.ROW_T * k); p.setColor(Punkt.DIM);
                 c.drawText(Punkt.fit(p, it.text, w - Punkt.ROW_X - rand - 6), Punkt.ROW_X, y, p);
@@ -105,5 +113,7 @@ final class Zeilen extends View {
                 c.drawRect(Punkt.ROW_X, ly, w - Punkt.ROW_X * k, ly + Math.max(1, k), p); // wie Punkt: Linie endet mit Rand
             }
         }
+        c.restore();
+        if (hoch) Punkt.fuss(c, this, p, k, Punkt.uhrzeit(getContext()), Punkt.akku(getContext()));
     }
 }

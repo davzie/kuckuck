@@ -45,8 +45,32 @@ final class Tafel extends View {
         return p.measureText(s);
     }
 
+    /** Andere Telefone, Anruf und Gespraech: Zustand klein mit Punkt, Name oder Nummer gross auf der Ankerlinie,
+     *  Handlungen darunter (die gewaehlte weiss auf der linken Kante), Dauer und Meldung in der Fusszeile. */
+    private void hoch(Canvas c) {
+        float w = getWidth(), h = getHeight(), B = Punkt.grund(this, k);
+        if (zustand != null) {
+            Punkt.zustand(c, p, Punkt.FOCUS_X, B - 60 * k, 15 * k, k);
+            text(c, zustand, Punkt.ROW_X, B - 60 * k, 15 * k, Punkt.DIM, w - Punkt.ROW_X - Punkt.FOCUS_X);
+        }
+        String g = links != null ? links : "";
+        float gs = Punkt.FOCUS_T * k, platz = w - 2 * Punkt.FOCUS_X;
+        p.setTextSize(gs);
+        while (gs > 24 * k && p.measureText(g) > platz) { gs -= 2; p.setTextSize(gs); }
+        text(c, g, Punkt.FOCUS_X, B, gs, Punkt.FG, platz);
+        float y0 = B + 56 * k, unten = h - 22 * k;
+        int passt = Math.max(1, (int) ((unten - 7 * k - y0) / (Punkt.ROW_H * k)) + 1);
+        int erste = Math.max(0, Math.min(sel - passt + 1, punkte.size() - passt));
+        for (int i = erste; i < punkte.size() && i < erste + passt; i++) {
+            boolean f = i == sel;
+            text(c, name(punkte.get(i)), f ? Punkt.FOCUS_X : Punkt.ROW_X, y0 + (i - erste) * Punkt.ROW_H * k, Punkt.ROW_T * k, f ? Punkt.FG : Punkt.DIM, w - Punkt.ROW_X - Punkt.FOCUS_X);
+        }
+        Punkt.fuss(c, this, p, k, meldung != null && !meldung.isEmpty() ? meldung : Punkt.uhrzeit(getContext()), rechts != null ? rechts : Punkt.akku(getContext()));
+    }
+
     @Override protected void onDraw(Canvas c) {
         c.drawColor(Punkt.BG);
+        if (!Punkt.MP02 && !grossOben) { hoch(c); return; }
         float w = getWidth(), h = getHeight();
         float fuss = (links != null || rechts != null) ? Punkt.ROW_H * k + 6 * k : 0;
         if (meldung != null && !meldung.isEmpty()) fuss += 20 * k;
@@ -58,7 +82,7 @@ final class Tafel extends View {
         if (grossOben) {
             // grosse Zeile: 56 px, bei langen Nummern kleiner, vorne gekuerzt
             String s = gross.isEmpty() && leer != null ? leer : gross;
-            float g = (gross.isEmpty() ? Punkt.ROW_T : 56) * k;
+            float g = (gross.isEmpty() ? Punkt.ROW_T : Punkt.MP02 ? 56 : Punkt.FOCUS_T) * k;   // andere Telefone: so gross wie jede Auswahl
             p.setTextSize(g);
             float platz = w - 2 * Punkt.FOCUS_X;
             while (g > 28 * k && p.measureText(s) > platz) { g -= 2; p.setTextSize(g); }
@@ -101,6 +125,7 @@ final class Tafel extends View {
             if (links != null) text(c, links, Punkt.FOCUS_X, y, Punkt.ROW_T * k, Punkt.FG, w - rw - 3 * Punkt.FOCUS_X - 8);
         } else if (links != null) text(c, links, Punkt.FOCUS_X, y, Punkt.ROW_T * k, Punkt.FG, w - 2 * Punkt.FOCUS_X);
         if (zustand != null) text(c, zustand, Punkt.FOCUS_X, y - Punkt.ROW_H * k, Punkt.ROW_T * k, Punkt.DIM, w - 2 * Punkt.FOCUS_X);
+        if (!Punkt.MP02 && links == null && rechts == null && (meldung == null || meldung.isEmpty())) Punkt.fuss(c, this, p, k, Punkt.uhrzeit(getContext()), Punkt.akku(getContext()));
         if (meldung != null && !meldung.isEmpty()) {
             p.setTextSize(14 * k);
             float mw = p.measureText(meldung);

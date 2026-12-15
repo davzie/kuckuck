@@ -84,7 +84,7 @@ public final class Punkt {
     // Rand: Bildschirmbreite / phi^6 (rund 5,6 %) an allen vier Seiten; der Inhalt (320 Punkte breit) fuellt den Rest.
     // So steht nichts am Rand: Die ausgewaehlte Zeile beginnt bei Rand + 5, alles andere bei Rand + 30, rechts und
     // unten endet jeder Text am Rand. 480 breit: Rand 27, Massstab 1,33 – die Schrift ist damit so gross wie auf dem MP02.
-    public static final float RAND_TEIL = 0.0557f;   // 1 / phi^6
+    public static final float RAND_TEIL = 0.0699f;   // so steht die Auswahl 40 von 480 vom Rand (Entwurf „Satz fuers Hochformat“)
 
     private static void massstab(android.view.ViewGroup inhalt) {
         if (MP02) return;                                          // MP02: Punkts Satz, nichts anfassen
@@ -108,6 +108,46 @@ public final class Punkt {
      * Bildschirmen um so viel tiefer, dass ihre Auswahl auf derselben Ankerlinie steht wie in den Listen. MP02: 0.
      */
     public static float tiefer(View v, float k) { return (kopf(v.getHeight() / k) - HEAD) * k; }
+
+    /** Grundlinie der Ankerzeile: hier steht in Listen die Auswahl und in Ereignis-Bildschirmen das Relevante (Nummer, Uhrzeit). */
+    public static float grund(View v, float k) { return (kopf(v.getHeight() / k) + FOCUS_H * 0.74f) * k; }
+
+    /** Zustandspunkt in der Signalfarbe (ungelesen, klingelt, laedt), links neben einer Zeile der Schriftgroesse size. */
+    public static void zustand(Canvas c, Paint p, float x, float grundlinie, float size, float k) {
+        int alt = p.getColor(); Paint.Style st = p.getStyle();
+        p.setStyle(Paint.Style.FILL); p.setColor(AKZENT);
+        c.drawCircle(x + 4.5f * k, grundlinie - size * 0.27f, 4.5f * k, p);
+        p.setColor(alt); p.setStyle(st);
+    }
+
+    public static String uhrzeit(Context c) {
+        return new java.text.SimpleDateFormat(android.text.format.DateFormat.is24HourFormat(c) ? "H:mm" : "h:mm", java.util.Locale.getDefault()).format(new java.util.Date());
+    }
+
+    private static long akkuSeit; private static String akkuText = "";
+    public static String akku(Context c) {
+        long jetzt = android.os.SystemClock.uptimeMillis();
+        if (akkuText.isEmpty() || jetzt - akkuSeit > 30000) {
+            try {
+                android.content.Intent i = c.getApplicationContext().registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+                int l = i.getIntExtra("level", -1), m = i.getIntExtra("scale", 100);
+                if (l >= 0 && m > 0) akkuText = (l * 100 / m) + " %";
+            } catch (Exception ignored) { }
+            akkuSeit = jetzt;
+        }
+        return akkuText;
+    }
+
+    /** Fusszeile der anderen Telefone (sie haben bei uns keine Statusleiste): links und rechts je ein kleiner Text am unteren Rand.
+     *  Zeichnet sich zur vollen Minute neu, solange die Ansicht sichtbar ist. */
+    public static void fuss(Canvas c, View v, Paint p, float k, String links, String rechts) {
+        p.setTextSize(15 * k); p.setColor(DIM);
+        float y = v.getHeight() - 4 * k, w = v.getWidth();
+        float rw = rechts == null ? 0 : p.measureText(rechts);
+        if (links != null) c.drawText(fit(p, links, w - 2 * FOCUS_X - rw - 12 * k), FOCUS_X, y, p);
+        if (rechts != null) c.drawText(rechts, w - FOCUS_X - rw, y, p);
+        v.postInvalidateDelayed(60050 - System.currentTimeMillis() % 60000);
+    }
 
     public static void farben(Context c) {
         int f = 0;
@@ -140,7 +180,7 @@ public final class Punkt {
      */
     public static int kopf(float hoehe) {
         if (hoehe <= 260) return HEAD;
-        return HEAD + ROW_H * Math.round((hoehe - 240f) * 0.382f / ROW_H);
+        return HEAD + ROW_H * Math.max(0, Math.round((hoehe * 0.382f - FOCUS_H * 0.74f - HEAD) / ROW_H));   // Grundlinie der Auswahl auf dem Goldenen Schnitt
     }
 
     private Punkt() { }
@@ -184,8 +224,9 @@ public final class Punkt {
     public static String fit(Paint p, String s, float w) {
         if (s == null) return "";
         if (p.measureText(s) <= w) return s;
-        int n = p.breakText(s, true, Math.max(0, w - p.measureText("..")), null);
-        return s.substring(0, n) + "..";
+        String e = MP02 ? ".." : "…";
+        int n = p.breakText(s, true, Math.max(0, w - p.measureText(e)), null);
+        return s.substring(0, n).trim() + e;
     }
 
     /** Eintrag: Text, optional eine zweite Zeile, die nur bei der ausgewaehlten Zeile erscheint. */
@@ -367,9 +408,10 @@ public final class Punkt {
             float top = kopf(getHeight() / k) * k + shift * ROW_H * k;
             String zeile = zeile(this);
             boolean hasHint = zeile != null;
+            boolean hoch = !MP02;   // andere Telefone: unten immer eine Fusszeile (Uhrzeit, Akku)
             c.save();
             // Mit Hinweiszeile enden die Listenzeilen sauber darueber (keine Ueberlappung am unteren Rand)
-            if (hasHint) c.clipRect(0, 0, w, getHeight() - 22 * k);
+            if (hasHint || hoch) c.clipRect(0, 0, w, getHeight() - 22 * k);
             for (int i = 0; i < items.size(); i++) {
                 Item it = items.get(i);
                 float y;
@@ -384,7 +426,7 @@ public final class Punkt {
                 if (i < sel) y = top - (sel - i) * ROW_H * k + ROW_H * k * 0.72f;
                 else y = top + FOCUS_H * k + subExtra + (i - sel - 1) * ROW_H * k + ROW_H * k * 0.78f;
                 if (y < -ROW_H || y > getHeight() + ROW_H) continue;
-                if (y + 7 * k > getHeight() - (hasHint ? 22 * k : 0)) continue; // halb abgeschnittene Zeile am unteren Rand weglassen
+                if (y + 7 * k > getHeight() - (hasHint || hoch ? 22 * k : 0)) continue; // halb abgeschnittene Zeile am unteren Rand weglassen
                 p.setTextSize(ROW_T * k); p.setColor(DIM);
                 c.drawText(fit(p, it.text, w - ROW_X - 6), ROW_X, y, p);
             }
@@ -405,8 +447,8 @@ public final class Punkt {
             } else if (hasHint) {
                 p.setTextSize(14 * k); p.setColor(DIM);
                 float hw = p.measureText(zeile);
-                c.drawText(fit(p, zeile, w - 10), Math.max(5, (w - hw) / 2), getHeight() - 5 * k, p);
-            }
+                c.drawText(fit(p, zeile, w - 10), hoch ? FOCUS_X : Math.max(5, (w - hw) / 2), getHeight() - 5 * k, p);
+            } else if (hoch) fuss(c, this, p, k, uhrzeit(getContext()), akku(getContext()));
         }
     }
 

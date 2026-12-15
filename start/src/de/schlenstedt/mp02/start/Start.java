@@ -746,8 +746,36 @@ public class Start extends Activity {
 
         Uhr(Context c) { super(c); k = Punkt.scale(c); setFocusable(true); setDefaultFocusHighlightEnabled(false); p.setTypeface(Punkt.FONT); }
 
+        /** Andere Telefone: Uhrzeit gross auf der Ankerlinie, Datum in einer Zeile darunter, dann die Meldungen (mit Punkt, wenn etwas wartet). */
+        void hoch(Canvas c) {
+            float B = Punkt.grund(this, k);
+            Date jetzt = new Date();
+            boolean gestellt = jetzt.getTime() > 1704067200000L;
+            String t = gestellt ? zeit(jetzt) : "--:--";
+            p.setColor(Punkt.FG); p.setTextSize(88 * k);
+            c.drawText(t, Punkt.FOCUS_X - 3 * k, B, p);
+            if (!DateFormat.is24HourFormat(getContext())) {
+                float r = Punkt.FOCUS_X - 3 * k + p.measureText(t);
+                p.setTextSize(15 * k);
+                c.drawText(Calendar.getInstance().get(Calendar.AM_PM) == Calendar.AM ? "AM" : "PM", r + 3 * k, B, p);
+            }
+            float y = B + 44 * k;
+            p.setTextSize(Punkt.ROW_T * k);
+            if (gestellt) c.drawText(Punkt.fit(p, new SimpleDateFormat(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), Locale.getDefault()).format(jetzt), getWidth() - 2 * Punkt.FOCUS_X), Punkt.FOCUS_X, y, p);
+            p.setColor(Punkt.DIM);
+            y += 46 * k;
+            boolean wartet = verpassteAnrufe > 0 || ungeleseneSms > 0;
+            for (String s : zeilen()) {
+                if (y > getHeight() - 4 * k) break;
+                if (wartet) { Punkt.zustand(c, p, Punkt.FOCUS_X, y, Punkt.ROW_T * k, k); wartet = false; }
+                c.drawText(Punkt.fit(p, s, getWidth() - Punkt.ROW_X - Punkt.FOCUS_X), Punkt.ROW_X, y, p);
+                y += Punkt.ROW_H * k;
+            }
+        }
+
         @Override protected void onDraw(Canvas c) {
             c.drawColor(Punkt.BG);
+            if (!Punkt.MP02) { hoch(c); return; }
             float tiefer = Punkt.tiefer(this, k);   // andere Telefone: Uhr auf derselben Ankerlinie wie die Listen (MP02: 0)
             if (!Punkt.MP02) tiefer += (Punkt.HEAD + Punkt.FOCUS_H * 0.74f - 120) * k;   // Grundlinie der Uhr = Grundlinie der Auswahl
             c.translate(0, tiefer);

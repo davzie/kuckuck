@@ -202,8 +202,29 @@ public class Alarm extends Activity {
 
         Anzeige(Context c) { super(c); k = Punkt.scale(c); setFocusable(true); setDefaultFocusHighlightEnabled(false); p.setTypeface(Punkt.FONT); }
 
+        /** Andere Telefone: Ereignis-Bildschirm – Zustand klein mit Punkt, die Uhrzeit gross auf der Ankerlinie, Handlungen darunter. */
+        void hoch(Canvas c) {
+            float B = Punkt.grund(this, k);
+            Punkt.zustand(c, p, Punkt.FOCUS_X, B - 60 * k, 15 * k, k);
+            p.setColor(Punkt.DIM); p.setTextSize(15 * k);
+            c.drawText(getString("timer".equals(art) ? R.string.timer_done : "aufwachen".equals(art) ? R.string.wake_up : R.string.alarm), Punkt.ROW_X, B - 60 * k, p);
+            p.setColor(Punkt.FG); p.setTextSize(Punkt.FOCUS_T * k);
+            c.drawText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()), Punkt.FOCUS_X, B, p);
+            String[] w = wahl();
+            float y = B + 56 * k;
+            p.setTextSize(Punkt.ROW_T * k);
+            for (int i = 0; i < w.length; i++) {
+                boolean f = i == gewaehlt;
+                p.setColor(f ? Punkt.FG : Punkt.DIM);
+                c.drawText(w[i], f ? Punkt.FOCUS_X : Punkt.ROW_X, y, p);
+                y += Punkt.ROW_H * k;
+            }
+            Punkt.fuss(c, this, p, k, new SimpleDateFormat("EEEE", Locale.getDefault()).format(new Date()), getString(R.string.hint_0_back_off));
+        }
+
         @Override protected void onDraw(Canvas c) {
             c.drawColor(Punkt.BG);
+            if (!Punkt.MP02) { hoch(c); return; }
             c.save(); c.translate(0, Punkt.tiefer(this, k));   // andere Telefone: Auswahl auf die Ankerlinie (MP02: 0)
             p.setColor(Punkt.FG); p.setTextSize(Punkt.ROW_T * k);
             c.drawText(getString("timer".equals(art) ? R.string.timer_done : "aufwachen".equals(art) ? R.string.wake_up : R.string.alarm), Punkt.FOCUS_X, 30 * k, p);
