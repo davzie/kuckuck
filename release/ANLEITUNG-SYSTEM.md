@@ -25,8 +25,19 @@ Danach den Assistenten starten. Die folgenden Reparaturen (Stufe 2) sind weiterh
 
 ## Stufe 2: Reparaturen
 
-**Risiko:** Ein Fehler kann einen Neustart-Kreis auslösen. Rückweg: die eigene Sicherung genauso aufspielen.
-Vorher Akku über 60 %, Telefon am Kabel.
+**Nur für Fortgeschrittene.** Ein Fehler kann eine Neustartschleife auslösen. Beim MP02 ist **keine
+Tastenkombination für Fastboot bekannt**: Der Bootloader fragt beim Einschalten nur Ein/Aus und den Leiser-Eingang
+des Stromchips ab, nicht das Tastenfeld. Startet Android nicht mehr, kommt man ohne Werkstatt kaum zurück.
+
+Darum flasht der Assistent nur, wenn alles für den Rückweg bereitliegt:
+- Ordner `sicherung/` neben dem Assistenten mit `system.img`, `vendor.img`, `boot.img` vom unveränderten Telefon
+  und `pruefsummen.txt` (gleich nach dem Sichern anlegen: `shasum -a 256 system.img vendor.img boot.img > pruefsummen.txt`)
+- Akku mindestens 50 %, Telefon am Kabel
+- „OEM-Entsperrung“ an (Entwickleroptionen; nach einem Werksreset steht sie wieder auf aus)
+
+**Rückweg nur mit `zurueck.sh`.** Es spielt boot, system und vendor aus `sicherung/` zurück und löscht in derselben
+Fastboot-Sitzung userdata und cache. Nur system/vendor zurückzuspielen und die Daten zu behalten, kann genau die
+Neustartschleife auslösen, aus der man nicht mehr herauskommt.
 
 | Reparatur | Wirkung | Skript |
 |---|---|---|

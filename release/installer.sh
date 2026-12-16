@@ -98,7 +98,14 @@ if ! ist_mp02; then
   tx "  Uebersprungen (nur fuer das MP02)." "  Skipped (MP02 only)."
 elif [ -f system.img ] && [ -f lk2nd.img ]; then
   tx "  system.img gefunden. Voraussetzung: entsperrter Bootloader und eine eigene Sicherung." "  system.img found. Requires an unlocked bootloader and your own backup."
+  tx "  Achtung: Startet Android danach nicht mehr, kommt ein MP02 ohne bekannte Tastenkombination nicht zurueck in Fastboot." \
+     "  Warning: if Android no longer starts afterwards, an MP02 cannot get back into fastboot (no known key combination)."
+  tx "  Rueckweg nur mit zurueck.sh (spielt die Sicherung zurueck und loescht die Daten in einem Durchgang)." \
+     "  Way back only with zurueck.sh (restores the backup and erases the data in one go)."
   if frage "$(tx "System jetzt aufspielen? (Telefon startet dabei neu)" "Flash the system now? (the phone restarts)")"; then
+    . ./sicher.sh
+    sicherung_pruefen; akku_pruefen; oem_pruefen_android
+    cmp -s system.img "$SICHERUNG/system.img" && stopp "$(tx "system.img ist die unveraenderte Sicherung, nichts zu tun." "system.img is the unchanged backup, nothing to do.")"
     if [ -f startbild.sh ] && [ -f bootanimation.zip ]; then   # Startbild von kuckuck (Eule, Schriftzug, Ruf) ins Abbild
       bash startbild.sh system.img bootanimation.zip >/dev/null; case $? in
         0) tx "  Startbild eingesetzt" "  Start screen added" ;;
@@ -106,9 +113,9 @@ elif [ -f system.img ] && [ -f lk2nd.img ]; then
         *) stopp "$(tx "Startbild liess sich nicht einsetzen. Nichts aufgespielt – system.img neu aus der Sicherung kopieren." "Could not add the start screen. Nothing was flashed – copy system.img from your backup again.")" ;;
       esac
     fi
-    adb reboot bootloader </dev/null; sleep 8
-    fastboot boot lk2nd.img; sleep 12
-    fastboot flash system system.img || stopp "$(tx "Aufspielen fehlgeschlagen – eigene Sicherung genauso zurueckspielen." "Flashing failed – restore your own backup the same way.")"
+    adb reboot bootloader </dev/null; fastboot_warten
+    bootloader_vorbereiten
+    fastboot flash system system.img || stopp "$(tx "Aufspielen fehlgeschlagen. Telefon NICHT neu starten, Kabel stecken lassen, zurueck.sh starten." "Flashing failed. Do NOT restart the phone, keep the cable in, run zurueck.sh.")"
     fastboot reboot
     tx "  Warte auf den Neustart …" "  Waiting for the restart …"; adb wait-for-device </dev/null
     adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' </dev/null
