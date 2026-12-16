@@ -23,6 +23,14 @@ Den ganzen Weg hat **remowashere** herausgefunden und aufgeschrieben (MIT-Lizenz
    `2566be7d3c6a624f8bb9c876a01676c415141852d7626614c7967920679938f7`
 3. Die Installationssperre in `services.jar` aufheben, wie in der Anleitung beschrieben.
 
+**Eingebaut (experimentell):** `entsperren.sh` (der Assistent bietet es an, wenn die Sperre aktiv ist) geht genau diese Schritte
+mit Prüfung nach jedem Schritt: OEM-Entsperrung prüfen → `fastboot flashing unlock` (löscht alle Daten) → Vollsicherung
+per lk2nd (`sicherung/`: boot, recovery, system, vendor + Prüfsummen) → Sperre in der **Kopie** deines system patchen
+(remowasheres Skripte aus dem Fork `moschle/punkt-mp02-gen1-unlock`, Ordner `unlock/`) → aufspielen → Probe-Installation.
+Am Rechner nötig: e2fsprogs (`brew install e2fsprogs`), python3; `vdexExtractor` liegt für Macs mit Apple-Chip bei.
+Getestet mit Attrappen und der Sicherung eines echten MP02 (Ergebnis Byte für Byte gleich dem am Gerät gelaufenen
+Patch); an einem noch gesperrten MP02 ist der ganze Ablauf noch nicht gelaufen.
+
 Danach den Assistenten starten. Die folgenden Reparaturen (Stufe 2) sind weiterhin freiwillig.
 
 ## Stufe 2: Reparaturen

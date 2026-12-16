@@ -15,9 +15,11 @@ cp extern/variant-abi-AnkiDroid-2.25.3-armeabi-v7a.apk "$D/apps/0_ankidroid.apk"
 cp apks/tt9-punkt.apk "$D/apps/0_tt9.apk"   # Traditional T9 (Apache-2.0) im Punkt-Look, Quelle: ~/Projects/tt9-punkt
 # apps.txt im Paket: nur die Apps, die drin sind (der Assistent und deinstallieren.sh lesen sie)
 awk '/^[[:space:]]*#/ || NF<5 || $5=="release"' apps.txt > "$D/apps.txt"
-cp release/installer.sh release/deinstallieren.sh release/zurueck.sh release/sicher.sh release/gemeinsam.sh release/ANLEITUNG-SYSTEM.md release/SYSTEM-GUIDE.md ANLEITUNG.md GUIDE.md "$D/"
+cp release/installer.sh release/deinstallieren.sh release/zurueck.sh release/entsperren.sh release/sicher.sh release/gemeinsam.sh release/ANLEITUNG-SYSTEM.md release/SYSTEM-GUIDE.md ANLEITUNG.md GUIDE.md "$D/"
 echo "$V" > "$D/VERSION"   # der Assistent schreibt sie ins Telefon, damit es neue Versionen erkennt
 cp sys/startbild.sh extern/boot/bootanimation.zip "$D/"   # Startbild von kuckuck (eigene Arbeit), fuer Schritt 4
+mkdir -p "$D/unlock/scripts" && cp release/unlock/LICENSE release/unlock/README.md "$D/unlock/" && cp release/unlock/scripts/*.py release/unlock/scripts/*.sh "$D/unlock/scripts/"   # Fork moschle/punkt-mp02-gen1-unlock (MIT, remowashere)
+mkdir -p "$D/tools" && cp vdexExtractor/bin/vdexExtractor vdexExtractor/LICENSE "$D/tools/" && mv "$D/tools/LICENSE" "$D/tools/LICENSE-vdexExtractor.txt"   # Apache-2.0, nur Mac mit Apple-Chip
 cp "release/MP02 einrichten.command" "$D/"; cp lk2nd-mp02.img "$D/lk2nd.img"; cp "release/Zugang eingeben.command" "release/Am Mac tippen.command" "$D/"
 # Selbstpruefung: jede App der Liste liegt im Paket
 for a in $(namen release); do [ -s "$D/apps/$a.apk" ] || { echo "FEHLT im Paket: $a"; exit 1; }; done

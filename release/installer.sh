@@ -152,7 +152,13 @@ if [ -n "$probe" ]; then
   tx "  Probe: $(basename "$probe" .apk) …" "  Test install: $(basename "$probe" .apk) …"
   sperre_pruefen "$probe"
   case $? in
-    1) echo; stopp "$(tx "Abbruch: erst das Telefon entsperren (Anleitung oben), dann den Assistenten erneut starten." "Stopped: unlock the phone first (guide above), then start the assistant again.")" ;;
+    1) echo
+       if ist_mp02 && [ -f entsperren.sh ] && frage "$(tx "Jetzt entsperren? EXPERIMENTELL – an einem gesperrten MP02 noch ungetestet; loescht alle Daten" "Unlock now? EXPERIMENTAL – not yet tested on a locked MP02; erases all data")"; then
+         bash entsperren.sh || exit 1
+         sperre_pruefen "$probe" || stopp "$(tx "Sperre weiterhin aktiv." "Gate still active.")"
+       else
+         stopp "$(tx "Abbruch: erst das Telefon entsperren (Anleitung oben oder entsperren.sh), dann den Assistenten erneut starten." "Stopped: unlock the phone first (guide above or entsperren.sh), then start the assistant again.")"
+       fi ;;
     2) echo "$SPERRE_AUSGABE" | tail -1 | sed 's/^/  /' ;;
   esac
 fi

@@ -23,6 +23,14 @@ The whole way was found and written up by **remowashere** (MIT licence) – many
    `2566be7d3c6a624f8bb9c876a01676c415141852d7626614c7967920679938f7`
 3. Remove the install gate in `services.jar` as described in the guide.
 
+**Built in (experimental):** `entsperren.sh` (the assistant offers it when the gate is active) runs exactly these steps, checked one
+by one: check OEM unlocking → `fastboot flashing unlock` (erases all data) → full backup via lk2nd (`sicherung/`: boot,
+recovery, system, vendor + checksums) → patch the gate in the **copy** of your system (remowashere's scripts from the fork
+`moschle/punkt-mp02-gen1-unlock`, folder `unlock/`) → flash → test install.
+Needed on the computer: e2fsprogs (`brew install e2fsprogs`), python3; `vdexExtractor` is bundled for Apple-silicon Macs.
+Tested with stand-ins and the backup of a real MP02 (result byte-identical to the patch that ran on the device); the
+whole flow has not yet run on a still-locked MP02.
+
 Then start the assistant. The following repairs (level 2) remain optional.
 
 ## Level 2: repairs

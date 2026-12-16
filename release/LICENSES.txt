@@ -33,3 +33,8 @@ Landumrisse für Weltuhr und Zeitzone (wecker/assets/land.bin)
   Natural Earth, 1:50 Mio. (gemeinfrei), umgewandelt aus dem npm-Paket world-atlas (ISC-Lizenz, Copyright 2013-2019 Michael Bostock)
 Zeitzonengrenzen für die Zeitzonen-Karte (wecker/assets/zonen.bin)
   timezone-boundary-builder 2026f, Open Database License (ODbL) 1.0 (https://opendatacommons.org/licenses/odbl/1-0/), Daten © OpenStreetMap-Mitwirkende; vereinfacht und nach Zeitzone zusammengefasst
+
+unlock/ – scripts from punkt-mp02-gen1-unlock by remowashere (MIT licence, see unlock/LICENSE),
+  included via the fork github.com/moschle/punkt-mp02-gen1-unlock. Used by entsperren.sh.
+tools/vdexExtractor – by Anestis Bechtsoudis, Apache License 2.0 (see tools/LICENSE-vdexExtractor.txt),
+  github.com/anestisb/vdexExtractor. Built for Macs with Apple silicon.

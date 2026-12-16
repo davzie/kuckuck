@@ -1,0 +1,3 @@
+[submodule "release/unlock"]
+	path = release/unlock
+	url = https://github.com/moschle/punkt-mp02-gen1-unlock.git

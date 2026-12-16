@@ -95,7 +95,7 @@ einstellungen_setzen() {
 }
 
 # Anleitung zum Entsperren (Bootloader, lk2nd, Installationssperre in services.jar) – von remowashere, MIT
-ENTSPERREN_URL="https://github.com/remowashere/punkt-mp02-gen1-unlock"
+ENTSPERREN_URL="https://github.com/moschle/punkt-mp02-gen1-unlock"   # Fork von remowashere/punkt-mp02-gen1-unlock (MIT)
 
 # Punkts Firmware (ro.build.type=user) verweigert „adb install“ mit INSTALL_FAILED_NOT_SUPPORT – eine Sperre in
 # PackageManagerShellCommand.isAllowed() (services.jar). Probe mit einer kleinen App, bevor alle anderen folgen.
