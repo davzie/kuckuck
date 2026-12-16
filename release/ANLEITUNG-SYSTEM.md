@@ -29,7 +29,9 @@ per lk2nd (`sicherung/`: boot, recovery, system, vendor + Prüfsummen) → Sperr
 (remowasheres Skripte aus dem Fork `moschle/punkt-mp02-gen1-unlock`, Ordner `unlock/`) → aufspielen → Probe-Installation.
 Am Rechner nötig: e2fsprogs (`brew install e2fsprogs`), python3; `vdexExtractor` liegt für Macs mit Apple-Chip bei.
 Getestet mit Attrappen und der Sicherung eines echten MP02 (Ergebnis Byte für Byte gleich dem am Gerät gelaufenen
-Patch); an einem noch gesperrten MP02 ist der ganze Ablauf noch nicht gelaufen.
+Patch); neu ist nur der automatische Ablauf, bitte berichten. Vor dem Aufspielen prüft es zusätzlich: Firmware passt zur
+Sicherung, nur services.jar geändert (1 Byte Code), Akku ≥ 70 %, lk2nd-Prüfsumme. Fällt beim Aufspielen von system Strom
+oder Kabel aus oder startet Android nicht, gibt es beim MP02 keine bekannte Fastboot-Taste – nur den Notfallmodus über die Platine.
 
 Danach den Assistenten starten. Die folgenden Reparaturen (Stufe 2) sind weiterhin freiwillig.
 

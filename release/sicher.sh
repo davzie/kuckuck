@@ -27,7 +27,8 @@ sicherung_pruefen() {
 akku_pruefen() {
   local l; l=$(adb shell dumpsys battery </dev/null 2>/dev/null | tr -d '\r' | awk -F': ' '/^ *level:/{print $2; exit}')
   case "$l" in ''|*[!0-9]*) stopp "$(tx "Akkustand nicht lesbar." "Cannot read the battery level.")" ;; esac
-  [ "$l" -ge 50 ] || stopp "$(tx "Akku bei $l %. Erst ueber 50 % laden, dann erneut starten." "Battery at $l %. Charge above 50 %, then start again.")"
+  local m=${AKKU_MIN:-50}
+  [ "$l" -ge "$m" ] || stopp "$(tx "Akku bei $l %. Erst ueber $m % laden, dann erneut starten." "Battery at $l %. Charge above $m %, then start again.")"
   tx "  ok: Akku $l %" "  ok: battery $l %"
 }
 
@@ -52,6 +53,8 @@ bootloader_vorbereiten() {
     stopp "$(tx "Der Bootloader erlaubt kein Flashen („OEM-Entsperrung“ aus?). Telefon startet neu, nichts aufgespielt." \
                 "The bootloader does not allow flashing (“OEM unlocking” off?). Restarting, nothing was flashed.")"
   }
+  [ "$(_sha lk2nd.img | cut -d' ' -f1)" = 2566be7d3c6a624f8bb9c876a01676c415141852d7626614c7967920679938f7 ] || {
+    fastboot reboot >/dev/null 2>&1; stopp "$(tx "lk2nd.img ist nicht die gepruefte Fassung. Nichts aufgespielt." "lk2nd.img is not the checked version. Nothing was flashed.")"; }
   fastboot boot lk2nd.img >/dev/null 2>&1
   local i; for i in $(seq 1 40); do fastboot getvar product 2>&1 | grep -q lk2nd && { tx "  ok: lk2nd laeuft" "  ok: lk2nd running"; return 0; }; sleep 1; done
   fastboot reboot >/dev/null 2>&1

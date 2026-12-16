@@ -153,7 +153,7 @@ if [ -n "$probe" ]; then
   sperre_pruefen "$probe"
   case $? in
     1) echo
-       if ist_mp02 && [ -f entsperren.sh ] && frage "$(tx "Jetzt entsperren? EXPERIMENTELL – an einem gesperrten MP02 noch ungetestet; loescht alle Daten" "Unlock now? EXPERIMENTAL – not yet tested on a locked MP02; erases all data")"; then
+       if ist_mp02 && [ -f entsperren.sh ] && frage "$(tx "Jetzt entsperren? (gleiche Schritte wie am echten MP02, jetzt automatisch; loescht alle Daten)" "Unlock now? (same steps as done on a real MP02, now automatic; erases all data)")"; then
          bash entsperren.sh || exit 1
          sperre_pruefen "$probe" || stopp "$(tx "Sperre weiterhin aktiv." "Gate still active.")"
        else

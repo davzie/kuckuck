@@ -64,8 +64,9 @@ https://github.com/remowashere/punkt-mp02-gen1-unlock – unser `lk2nd.img` ist 
 (SHA-256 `2566be7d3c6a624f8bb9c876a01676c415141852d7626614c7967920679938f7`). Installer und Assistent probieren
 die Sperre mit der kleinsten App und halten sonst mit Verweis auf die Anleitung an.
 **Experimentell seit 2.0.3:** Der Assistent kann das Entsperren selbst erledigen (`release/entsperren.sh`, Skripte aus dem Fork
-[moschle/punkt-mp02-gen1-unlock](https://github.com/moschle/punkt-mp02-gen1-unlock) von remowasheres Arbeit). An einem noch
-gesperrten MP02 ungetestet; löscht alle Daten, und für das MP02 ist keine Fastboot-Tastenkombination bekannt.
+[moschle/punkt-mp02-gen1-unlock](https://github.com/moschle/punkt-mp02-gen1-unlock) von remowasheres Arbeit). Es sind dieselben
+Schritte, die am echten MP02 geklappt haben; neu ist nur, dass der Assistent sie selbst ausführt – bitte berichten, wie es lief.
+Löscht alle Daten, und für das MP02 ist keine Fastboot-Tastenkombination bekannt.
 
 - `services.jar`: Installationssperre aufgehoben (1 Byte).
 - Vendor-Abbild: Übersetzungs-Overlays (`overlay/vendor_build.sh`).

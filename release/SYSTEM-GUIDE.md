@@ -29,7 +29,9 @@ recovery, system, vendor + checksums) → patch the gate in the **copy** of your
 `moschle/punkt-mp02-gen1-unlock`, folder `unlock/`) → flash → test install.
 Needed on the computer: e2fsprogs (`brew install e2fsprogs`), python3; `vdexExtractor` is bundled for Apple-silicon Macs.
 Tested with stand-ins and the backup of a real MP02 (result byte-identical to the patch that ran on the device); the
-whole flow has not yet run on a still-locked MP02.
+automated run is new, so please report how it goes. Before flashing it also checks: firmware matches the backup, only
+services.jar changed (1 byte of code), battery ≥ 70 %, lk2nd checksum. If power or the cable fails while system is being
+flashed, or Android does not start, there is no known fastboot key on the MP02 – only emergency mode via the board.
 
 Then start the assistant. The following repairs (level 2) remain optional.
 

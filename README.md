@@ -68,8 +68,9 @@ Needs a local `sdk/` (android-27, build-tools 34) and `sdk/lambdastub/out`.
 `lk2nd.img` is byte-identical (SHA-256 `2566be7d3c6a624f8bb9c876a01676c415141852d7626614c7967920679938f7`).
 Details and warnings: [release/SYSTEM-GUIDE.md](release/SYSTEM-GUIDE.md).
 **Experimental since 2.0.3:** the assistant can do the unlocking itself (`release/entsperren.sh`, scripts from the fork
-[moschle/punkt-mp02-gen1-unlock](https://github.com/moschle/punkt-mp02-gen1-unlock) of remowashere's work). Not yet tested
-on a still-locked MP02; it erases all data, and no fastboot key combination is known for the MP02.
+[moschle/punkt-mp02-gen1-unlock](https://github.com/moschle/punkt-mp02-gen1-unlock) of remowashere's work). It uses the same steps that
+were done successfully on a real MP02; what's new is that the assistant runs them itself, so please report how it goes.
+It erases all data, and no fastboot key combination is known for the MP02.
 
 - `services.jar`: install gate removed (1 byte).
 - Vendor image: translation overlays (`overlay/vendor_build.sh`).
