@@ -1,5 +1,7 @@
 # MP02 – Tastenkürzel
 
+*English: [GUIDE.md](GUIDE.md)*
+
 Auch auf dem Telefon: App **Helfer › Tastenkürzel**. Gilt für die eigenen Apps von kuckuck (Startbildschirm, Telefon, Kontakte, Nachrichten, Wecker, Notizen ersetzen Punkts Apps).
 
 **Überall gleich:** Punkt = öffnen/bestätigen bzw. Menü · Zurück = eine Ebene hoch · # = neu bzw. suchen · * = neu laden/abgleichen · Löschen: 0 zweimal, in Nachrichten/Notizen/Kontakten/Wecker 0 bzw. Menü „Löschen“ mit Rückfrage (Nein steht zuerst).

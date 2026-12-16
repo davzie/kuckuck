@@ -341,8 +341,8 @@ public class MainActivity extends Activity {
                     if (typ == Telephony.Sms.MESSAGE_TYPE_DRAFT) continue;
                     boolean ich = typ != Telephony.Sms.MESSAGE_TYPE_INBOX;
                     String kopf = wann(q.getLong(3));
-                    if (typ == Telephony.Sms.MESSAGE_TYPE_FAILED) kopf += " · Nachricht nicht gesendet";
-                    else if (typ == Telephony.Sms.MESSAGE_TYPE_OUTBOX || typ == Telephony.Sms.MESSAGE_TYPE_QUEUED) kopf += " · Wird gesendet...";
+                    if (typ == Telephony.Sms.MESSAGE_TYPE_FAILED) kopf += " · " + getString(R.string.not_sent);
+                    else if (typ == Telephony.Sms.MESSAGE_TYPE_OUTBOX || typ == Telephony.Sms.MESSAGE_TYPE_QUEUED) kopf += " · " + getString(R.string.sending);
                     if (neu < 0 && !ich && q.getInt(4) == 0) neu = l.size();
                     l.add(new Faden.B(q.getLong(0), q.getString(1), kopf, ich, typ));
                 }

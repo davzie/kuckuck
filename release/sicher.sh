@@ -12,7 +12,7 @@ sicherung_pruefen() {
   local f
   for f in system.img vendor.img boot.img pruefsummen.txt; do
     [ -s "$SICHERUNG/$f" ] || stopp "$(tx "Sicherung unvollstaendig: $SICHERUNG/$f fehlt. Ohne vollstaendige Sicherung wird nichts aufgespielt (ANLEITUNG-SYSTEM.md)." \
-                                           "Backup incomplete: $SICHERUNG/$f is missing. Nothing is flashed without a complete backup (ANLEITUNG-SYSTEM.md).")"
+                                           "Backup incomplete: $SICHERUNG/$f is missing. Nothing is flashed without a complete backup (SYSTEM-GUIDE.md).")"
   done
   for f in system.img vendor.img boot.img; do
     grep -q " \*\{0,1\}$f\$" "$SICHERUNG/pruefsummen.txt" || stopp "$(tx "pruefsummen.txt nennt $f nicht." "pruefsummen.txt does not list $f.")"

@@ -1,68 +1,73 @@
-# kuckuck – eigene Software für das Punkt MP02 (1. Generation)
+# kuckuck – own software for the Punkt MP02 (1st generation)
 
-Ziel: die Gestaltung von Punkt behalten (Aufbau, Töne, Taube), Punkts fehlerhafte Apps durch eigene, sparsame ersetzen und neue ergänzen („kuckuck“, früher „MP02 Rebirth“).
-Leitregel: so wenig Akkuverbrauch wie möglich – nichts läuft im Hintergrund, was nicht muss.
+*Deutsch: [README.de.md](README.de.md)*
+
+Goal: keep Punkt's design (layout, sounds, dove), replace Punkt's buggy apps with our own lean ones and add new
+ones ("kuckuck", formerly "MP02 Rebirth"). Guiding rule: as little battery use as possible – nothing runs in the
+background that doesn't have to. Also runs as a plain app package on other Android keypad phones (preview).
+
+**Download and website:** https://moschle.github.io/mp02-rebirth/ · releases: https://github.com/moschle/mp02-rebirth/releases
+The apps follow the phone's language (English, or German if the phone is set to German); the setup assistant
+follows the computer's language. Key shortcuts: [GUIDE.md](GUIDE.md).
 
 ## Apps
-Die eine Liste aller Apps ist `apps.txt` (Ordner, Paketname, Bau, Umfang); alle Skripte lesen sie.
-Stand: alle Apps bauen; am Gerät gelaufen sind bisher nur die älteren (siehe `VOR_ORT.md`, Abschnitt „Ungetestet am Gerät“).
+The single list of all apps is `apps.txt` (folder, package name, build, scope); all scripts read it.
 
-| Ordner | App | Zweck |
+| Folder | App | Purpose |
 |---|---|---|
-| `start/` | Startbildschirm | Uhr, Menü, Statusmenü, Benachrichtigungen wie bei Punkt – ohne Dauer-Sensor; eigene Apps vor Punkts Apps |
-| `telefon/` | Telefon | Standard-Telefon-App: Wählfeld, Anrufliste, Gespräch (hoch/runter = Lautstärke) |
-| `kontakte/` | Kontakte | T9-Suche, Favoriten, Kurzwahl 2–9 (gilt auch am Startbildschirm und im Wählfeld) |
-| `nachrichten/` | Nachrichten | Standard-SMS-App: Sprechblasen, Entwürfe, Vorlagen; MMS werden nur gemeldet |
-| `wecker/` | Wecker | Wecker (Anschwellen, Vorwecken, Schlummern), Timer, Stoppuhr, Schlafenszeit, „Guten Morgen“ |
-| `notizen/` | Notizen | einfache .txt-Dateien in `/sdcard/Notizen` |
-| `rechner/` | Rechner | Taschenrechner nur mit Tasten (für andere Telefone, ersetzt dort Punkts eigenen) |
-| `kalender/` | Kalender | iCloud per CalDAV, Erinnerungen; im Termin `#` = Verbindung dorthin, `5` = Ort auf der Karte |
-| `karte/` | Karten | Dunkle Karte, Suche nach Orten und Haltestellen, Fußwege, Verbindungen mit Bus und Bahn auf der Karte (Transitous, Echtzeit), Abfahrtstafeln; GPS nur, solange sie offen ist |
-| `wetter/` | Wetter | Jetzt, 24 Stunden, 7 Tage; `0` = Wetter hier |
-| `hoeren/` | Hören | Hörbücher (Ordner „Hörbücher“) und Podcasts (`Podcasts/feeds.txt`); Wiedergabe über den Audiochip; neue Folgen nur im WLAN beim Laden |
-| `fokus/` | Fokus | Atmen, Meditation, Pomodoro, Klangräume (`/sdcard/Klangraeume`, Schlaf-Timer) – Wartezeit über den Systemwecker |
-| `diktat/` | Diktat | Sprachnotizen als .m4a in „Sprachnotizen“ |
-| `karten/` | Anki | Karteikarten über AnkiDroid im Hintergrund |
-| `tickets/` | Tickets | Wallet-Tickets offline zeigen (braucht libs/zxing-core.jar, liegt nicht im Repo) |
-| `codes/` | Codes | Zwei-Faktor-Codes, ohne Internet |
-| `listen/` | Listen | Einkauf, Erledigen – Abgleich über den eigenen Server (nicht im Release-Paket) |
-| `frage/` | Claude | Fragen an Claude über den eigenen Server (nicht im Release-Paket) |
-| `helfer/` | Helfer | Licht, Ruhe, Lautlos, Farben, Tastenhilfe, Anleitung; Tasten nur beim Klingeln und im Gespräch; **Ersteinrichtung** (eigener Menüeintrag) |
-| `common/` | – | gemeinsame Oberfläche (`Punkt`), Eingabe, Netz, Ortung, `Apps` (eigene App zuerst) |
-| `overlay/` | Übersetzungen | Deutsche Texte für die Punkt-Apps als feste Overlays im Vendor-Abbild |
+| `start/` | Home screen | clock, menu, status menu, notifications like Punkt's – no constant sensor; own apps before Punkt's |
+| `telefon/` | Phone | default phone app: dial pad, call log, in-call screen (up/down = volume) |
+| `kontakte/` | Contacts | T9 search, favourites, speed dial 2–9 (also on the home screen and in the dial pad) |
+| `nachrichten/` | Messages | default SMS app: bubbles, drafts, templates; MMS are only announced |
+| `wecker/` | Alarms | alarms (fade in, pre-alarm, snooze), timer, stopwatch, world clock, bedtime, "Good morning" |
+| `notizen/` | Notes | plain .txt files in `/sdcard/Notizen` |
+| `rechner/` | Calculator | keys-only calculator (for other phones, replaces their own) |
+| `kalender/` | Calendar | iCloud via CalDAV, reminders; in an event `#` = connection there, `5` = place on the map |
+| `karte/` | Maps | dark map, search for places and stops, walking routes, public transport on the map (Transitous, real time), departure boards; GPS only while open |
+| `wetter/` | Weather | places list, 24 hours with rain, 10 days; `0` = weather here |
+| `hoeren/` | Listen | audiobooks (folder "Hörbücher") and podcasts (`Podcasts/feeds.txt`); new episodes only on Wi-Fi while charging |
+| `fokus/` | Focus | breathing, meditation, pomodoro, soundscapes (`/sdcard/Klangraeume`, sleep timer) |
+| `diktat/` | Dictation | voice notes as .m4a in "Sprachnotizen" |
+| `karten/` | Anki | flashcards via AnkiDroid in the background |
+| `tickets/` | Tickets | show wallet tickets offline (needs libs/zxing-core.jar, not in the repo) |
+| `codes/` | Codes | two-factor codes, without internet |
+| `listen/` | Lists | shopping, to-dos – synced via your own server (not in the release package) |
+| `frage/` | Claude | questions to Claude via your own server (not in the release package) |
+| `helfer/` | Helper | light, quiet, silent, colours, key help, guide; keys only while ringing and in calls; **first-time setup** |
+| `common/` | – | shared UI (`Punkt`), input, network, location, `Apps` (own app first) |
+| `overlay/` | Translations | German texts for Punkt's apps as fixed overlays in the vendor image |
 
-## Wie die Apps zusammenarbeiten
-- **Telefon ↔ Kontakte ↔ Nachrichten:** „Nachricht senden“, „Nummer speichern“, „Kontakt anzeigen“, „Anrufen“ gehen immer zuerst an die eigene App (`common/…/Apps.java`), sonst an Punkts.
-- **Kurzwahl:** Kontakte schreibt `Settings.Global mp02_kurz2…9`; Startbildschirm und Wählfeld lesen sie.
-- **Gemeinsame Dateien unter `/sdcard/MP02/`:** `wetter.txt` (schreibt Wetter beim Laden), `heute.txt` (schreibt Kalender beim Abgleich) – beide liest „Guten Morgen“ im Wecker; `ort.txt` (letzte Position, schreiben und lesen Karten und Wetter); `zuhause.txt` (Heimatadresse: Karten speichert sie aus dem Menü eines Treffers und führt mit 0 nach Hause).
-- **Schlafenszeit (Wecker):** Nicht stören setzt der Wecker selbst; Funk aus und Bildschirm dunkel/warm erledigt der Helfer (Empfänger `Schlafenszeit`, nur für Apps mit derselben Signatur); „Einschlafen mit …“ startet Fokus (Klangraum) oder Hören (Hörbuch) mit Schlaf-Timer.
-- **Ersteinrichtung (Helfer):** Der Startbildschirm öffnet sie einmal von selbst, solange `/sdcard/MP02/eingerichtet.txt` fehlt. Jeder Schritt öffnet die vorhandene Stelle: Datum/Uhrzeit und WLAN (Android-Einstellungen), Karten mit Extra `zuhause` (Suche offen, 0 speichert), Wetter, Kalender mit Extra `einrichten` (Anmeldung), DAVx5, Kontakte mit Extra `seite=kurzwahl`, Wecker, AnkiDroid-Anmeldung; zuletzt Tastenhilfe und Farben. Fehlende Apps entfallen; Zurück = später.
-- **Kalender → Karten:** Ort des Termins als Ziel einer Verbindung (Ankunft vor Beginn) bzw. als Suche.
+## How the apps work together
+- **Phone ↔ Contacts ↔ Messages:** "Send message", "Save number", "Show contact", "Call" always go to our own app first (`common/…/Apps.java`), otherwise to Punkt's.
+- **Speed dial:** Contacts writes `Settings.Global mp02_kurz2…9`; home screen and dial pad read them.
+- **Shared files in `/sdcard/MP02/`:** `wetter.txt` (written by Weather), `heute.txt` (written by Calendar) – both read by "Good morning" in Alarms; `ort.txt` (last position, Maps and Weather); `zuhause.txt` (home address: Maps saves it from a result's menu and goes home with 0).
+- **Bedtime (Alarms):** Alarms sets Do not disturb itself; radios off and screen dim/warm is done by the Helper (receiver `Schlafenszeit`, only for apps with the same signature); "Fall asleep with …" starts Focus (soundscape) or Listen (audiobook) with a sleep timer.
+- **First-time setup (Helper):** the home screen opens it once by itself while `/sdcard/MP02/eingerichtet.txt` is missing. Each step opens the existing place; missing apps are skipped; Back = later.
+- **Calendar → Maps:** the event's place as the destination of a connection (arrival before the start) or as a search.
 
-## Bauen und Aufspielen
-Ohne Gradle: `bash <app>/build.sh` (aapt2 → javac → d8 → zipalign → apksigner).
-Benötigt lokal `sdk/` (android-27, build-tools 34) und `sdk/lambdastub/out`.
+## Build and install
+No Gradle: `bash <app>/build.sh` (aapt2 → javac → d8 → zipalign → apksigner).
+Needs a local `sdk/` (android-27, build-tools 34) and `sdk/lambdastub/out`.
 
-| Skript | Zweck |
+| Script | Purpose |
 |---|---|
-| `einrichten.sh` | alle Apps aus `apps.txt` aufspielen, Rechte, Einstellungen (`STANDARD=1`: auch Standard-Apps setzen und Punkts Apps ausblenden) |
-| `installieren.sh`, `langsam.sh` | nur neu aufspielen (schnell bzw. mit 90 s Pause je App) |
-| `pruefen.sh` | alle Apps bauen, Compiler-Warnungen und SpotBugs → `pruefung.txt` |
-| `release/bauen.sh` | Paket für andere: `release/dist/mp02-rebirth-<version>.zip` |
-| `release/installer.sh` | geführter Einrichtungsassistent im Paket |
-| `release/deinstallieren.sh` | alles entfernen, Punkts Apps wieder einschalten |
-| `release/gemeinsam.sh` | App-Liste lesen, Rechte, Einstellungen – von allen Skripten eingebunden |
+| `einrichten.sh` | install all apps from `apps.txt`, permissions, settings (`STANDARD=1`: also set default apps and hide Punkt's apps) |
+| `installieren.sh`, `langsam.sh` | reinstall only (fast, or with a 90 s pause per app) |
+| `pruefen.sh` | build all apps, compiler warnings and SpotBugs → `pruefung.txt` |
+| `release/bauen.sh` | package for others: `release/dist/mp02-rebirth-<version>.zip` |
+| `release/installer.sh` | guided setup assistant in the package |
+| `release/deinstallieren.sh` | remove everything, switch Punkt's apps back on |
+| `release/zurueck.sh` | way back to Punkt's system from your own backup (restores and erases data in one go) |
+| `release/gemeinsam.sh`, `release/sicher.sh` | app list, permissions, settings; safety checks before flashing |
 
-## Systemänderungen
-**Entsperren ist Pflicht, auch für die Apps.** Punkts Firmware (`ro.build.type=user`) verweigert `adb install` mit
-`INSTALL_FAILED_NOT_SUPPORT` – eine Sperre in `PackageManagerShellCommand.isAllowed()` (`services.jar`). Die frühere
-Aussage „Stufe 1 braucht kein Entsperren“ war falsch. Den ganzen Weg (Bootloader entsperren, lk2nd 23.1 fürs MP02 über
-`scripts/patch_lk2nd_dtb.py`, Sperre in `services.jar` aufheben) hat remowashere dokumentiert (MIT):
-https://github.com/remowashere/punkt-mp02-gen1-unlock – unser `lk2nd.img` ist damit Byte für Byte identisch
-(SHA-256 `2566be7d3c6a624f8bb9c876a01676c415141852d7626614c7967920679938f7`). Installer und Assistent probieren
-die Sperre mit der kleinsten App und halten sonst mit Verweis auf die Anleitung an.
+## System changes
+**Unlocking is required, even for the apps.** Punkt's firmware (`ro.build.type=user`) refuses `adb install` with
+`INSTALL_FAILED_NOT_SUPPORT` – a gate in `PackageManagerShellCommand.isAllowed()` (`services.jar`). The whole way
+(unlock the bootloader, lk2nd 23.1 for the MP02 via `scripts/patch_lk2nd_dtb.py`, remove the gate in
+`services.jar`) was documented by remowashere (MIT): https://github.com/remowashere/punkt-mp02-gen1-unlock – our
+`lk2nd.img` is byte-identical (SHA-256 `2566be7d3c6a624f8bb9c876a01676c415141852d7626614c7967920679938f7`).
+Details and warnings: [release/SYSTEM-GUIDE.md](release/SYSTEM-GUIDE.md).
 
-- `services.jar`: Installationssperre aufgehoben (1 Byte).
-- Vendor-Abbild: Übersetzungs-Overlays (`overlay/vendor_build.sh`).
-- System-Abbild: BlackBerry-Prüfdienst entfernt (`patch/system_nobide.sh`).
-- Sicherung aller Partitionen liegt nur lokal (`backup/`).
+- `services.jar`: install gate removed (1 byte).
+- Vendor image: translation overlays (`overlay/vendor_build.sh`).
+- System image: BlackBerry check service removed (`patch/system_nobide.sh`).

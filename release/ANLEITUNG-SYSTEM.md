@@ -1,5 +1,7 @@
 # Entsperren und System-Reparaturen (fortgeschritten)
 
+*English: [SYSTEM-GUIDE.md](SYSTEM-GUIDE.md)*
+
 Diese Reparaturen ändern Punkts System selbst. Wir verteilen keine Punkt-Software; die Skripte bauen die
 Änderungen in **die Abbilder deines eigenen Telefons**. Voraussetzung: entsperrter Bootloader, lk2nd,
 eine Sicherung von `system.img` und `vendor.img` deines Geräts.

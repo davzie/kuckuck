@@ -15,7 +15,7 @@ cp extern/variant-abi-AnkiDroid-2.25.3-armeabi-v7a.apk "$D/apps/0_ankidroid.apk"
 cp apks/tt9-punkt.apk "$D/apps/0_tt9.apk"   # Traditional T9 (Apache-2.0) im Punkt-Look, Quelle: ~/Projects/tt9-punkt
 # apps.txt im Paket: nur die Apps, die drin sind (der Assistent und deinstallieren.sh lesen sie)
 awk '/^[[:space:]]*#/ || NF<5 || $5=="release"' apps.txt > "$D/apps.txt"
-cp release/installer.sh release/deinstallieren.sh release/zurueck.sh release/sicher.sh release/gemeinsam.sh release/ANLEITUNG-SYSTEM.md ANLEITUNG.md "$D/"
+cp release/installer.sh release/deinstallieren.sh release/zurueck.sh release/sicher.sh release/gemeinsam.sh release/ANLEITUNG-SYSTEM.md release/SYSTEM-GUIDE.md ANLEITUNG.md GUIDE.md "$D/"
 echo "$V" > "$D/VERSION"   # der Assistent schreibt sie ins Telefon, damit es neue Versionen erkennt
 cp sys/startbild.sh extern/boot/bootanimation.zip "$D/"   # Startbild von kuckuck (eigene Arbeit), fuer Schritt 4
 cp "release/MP02 einrichten.command" "$D/"; cp lk2nd-mp02.img "$D/lk2nd.img"; cp "release/Zugang eingeben.command" "release/Am Mac tippen.command" "$D/"

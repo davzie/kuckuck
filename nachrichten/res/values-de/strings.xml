@@ -54,4 +54,5 @@
     <string name="add_number">Nummer hinzufügen</string>
     <string name="search">Suchen</string>
     <string name="save">Speichern</string>
+    <string name="not_sent">Nachricht nicht gesendet</string>
 </resources>

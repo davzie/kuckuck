@@ -56,6 +56,7 @@ Undo: deinstallieren.sh
 Language of the messages: set MP02_SPRACHE=en or MP02_SPRACHE=de to override.
 
 More
-ANLEITUNG.md        – how to use the phone (German)
-ANLEITUNG-SYSTEM.md – optional system repairs (advanced users only)
+GUIDE.md            – key shortcuts, how to use the phone (German: ANLEITUNG.md)
+SYSTEM-GUIDE.md     – optional system repairs, advanced users only (German: ANLEITUNG-SYSTEM.md)
+zurueck.sh          – way back to Punkt's system from your own backup (erases all data)
 LICENSES.txt        – licences of the bundled third-party programs

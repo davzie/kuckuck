@@ -59,4 +59,5 @@ Sprache der Meldungen erzwingen: MP02_SPRACHE=de oder MP02_SPRACHE=en
 Mehr
 ANLEITUNG.md        – Bedienung des Telefons
 ANLEITUNG-SYSTEM.md – optionale System-Reparaturen (nur für Fortgeschrittene)
+zurueck.sh          – zurück zu Punkts System aus der eigenen Sicherung (löscht alle Daten)
 LICENSES.txt        – Lizenzen der mitgelieferten fremden Programme
