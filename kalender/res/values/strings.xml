@@ -7,7 +7,6 @@
     <string name="common_not_mapped">This place is not mapped</string>
     <string name="common_locating_unreachable">Location service unreachable</string>
     <string name="common_no_connection">No connection</string>
-    <string name="common_no_server">No server set up (MP02/server.txt)</string>
     <string name="common_home">Home</string>
     <string name="clock_not_set">Time not set yet</string>
     <string name="login_failed">Sign-in failed</string>
@@ -35,9 +34,9 @@
     <string name="untitled">(untitled)</string>
     <string name="hint_event_place"># connection there · 5 map</string>
     <string name="connect_icloud">Connect iCloud calendar</string>
-    <string name="apple_id">Apple ID (email)</string>
-    <string name="app_password">App-specific password</string>
-    <string name="dot_key_save">Dot key: save</string>
+    <string name="apple_id">Apple ID</string>
+    <string name="app_password">App password</string>
+    <string name="save">Save</string>
     <!-- Bearbeiten im Kalenderspeicher (Agenda) -->
     <string name="ed_new_event">+ New event</string>
     <string name="ed_new_header">New event</string>

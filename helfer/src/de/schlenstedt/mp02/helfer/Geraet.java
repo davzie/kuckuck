@@ -12,6 +12,7 @@ import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
+import java.util.TimeZone;
 import android.os.StatFs;
 import android.provider.Settings;
 import android.view.KeyEvent;
@@ -44,6 +45,7 @@ public class Geraet extends Activity {
         String s = getIntent().getStringExtra("seite");
         if (s != null) seite = s;
         liste = new Punkt.Liste(this);
+        liste.grund = Punkt.SCHWARZ;   // wie Punkts Einstellungen
         setContentView(liste);
     }
 
@@ -88,7 +90,9 @@ public class Geraet extends Activity {
                 it.add(new Punkt.Item(t("Klingelton", "Ringtone"), tonName(RingtoneManager.TYPE_RINGTONE), "t" + RingtoneManager.TYPE_RINGTONE));
                 it.add(new Punkt.Item(t("Nachrichtenton", "Message tone"), tonName(RingtoneManager.TYPE_NOTIFICATION), "t" + RingtoneManager.TYPE_NOTIFICATION));
                 it.add(new Punkt.Item(t("Weckton", "Alarm tone"), tonName(RingtoneManager.TYPE_ALARM), "t" + RingtoneManager.TYPE_ALARM));
-                it.add(new Punkt.Item(t("Lautstärke Klingeln", "Ring volume"), laut(AudioManager.STREAM_RING), "l" + AudioManager.STREAM_RING));
+                // Namen wie Punkts Töne: Telefonlautstaerke (Klingeln) und Anruflautstaerke (im Gespraech)
+                it.add(new Punkt.Item(t("Telefonlautstärke", "Phone volume"), laut(AudioManager.STREAM_RING), "l" + AudioManager.STREAM_RING));
+                it.add(new Punkt.Item(t("Anruflautstärke", "Call volume"), laut(AudioManager.STREAM_VOICE_CALL), "l" + AudioManager.STREAM_VOICE_CALL));
                 it.add(new Punkt.Item(t("Lautstärke Wecker", "Alarm volume"), laut(AudioManager.STREAM_ALARM), "l" + AudioManager.STREAM_ALARM));
                 it.add(new Punkt.Item(t("Lautstärke Medien", "Media volume"), laut(AudioManager.STREAM_MUSIC), "l" + AudioManager.STREAM_MUSIC));
                 break;
@@ -98,6 +102,10 @@ public class Geraet extends Activity {
             case "zeit":
                 it.add(new Punkt.Item(t("Uhrzeit automatisch", "Automatic time"), an(global(Settings.Global.AUTO_TIME) == 1), "g:" + Settings.Global.AUTO_TIME));
                 it.add(new Punkt.Item(t("Zeitzone automatisch", "Automatic time zone"), an(global(Settings.Global.AUTO_TIME_ZONE) == 1), "g:" + Settings.Global.AUTO_TIME_ZONE));
+                {   // wie Punkts „Zeitzone UTC+1“: oeffnet die Zonenkarte
+                    int o = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60000;
+                    it.add(new Punkt.Item(t("Zeitzone", "Time zone"), "UTC" + (o < 0 ? "−" : "+") + Math.abs(o) / 60 + (o % 60 != 0 ? ":" + Math.abs(o % 60) : ""), "zone"));
+                }
                 it.add(new Punkt.Item(t("24 Stunden", "24-hour clock"), an(android.text.format.DateFormat.is24HourFormat(this)), "24"));
                 it.add(new Punkt.Item(t("Von Hand stellen", "Set by hand"), null, "i:" + Settings.ACTION_DATE_SETTINGS));
                 break;
@@ -114,7 +122,7 @@ public class Geraet extends Activity {
                 it.add(new Punkt.Item(t("Alle Einstellungen des Telefons", "All phone settings"), null, "i:" + Settings.ACTION_SETTINGS));
             }
         }
-        liste.set(it, Math.max(0, Math.min(sel, it.size() - 1)));
+        liste.set(punktWerte(it), Math.max(0, Math.min(sel, it.size() - 1)));
         liste.invalidate();
     }
 
@@ -156,6 +164,7 @@ public class Geraet extends Activity {
                     if (k.equals("wlan")) { if (!wifi().setWifiEnabled(!wifi().isWifiEnabled())) oeffne(Settings.ACTION_WIFI_SETTINGS); else liste.postDelayed(() -> fill(liste.selected()), 1500); }
                     else if (k.equals("bt")) { BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter(); if (a == null) return true; if (a.isEnabled()) a.disable(); else a.enable(); liste.postDelayed(() -> fill(liste.selected()), 2500); }
                     else if (k.startsWith("i:")) oeffne(k.substring(2));
+                    else if (k.equals("zone")) { try { startActivity(new android.content.Intent().setClassName("de.schlenstedt.mp02.wecker", "de.schlenstedt.mp02.wecker.Welt").putExtra("zone", true)); } catch (Exception x) { try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_DATE_SETTINGS)); } catch (Exception ignored) { } } }
                     else if (k.startsWith("g:")) { String g = k.substring(2); Settings.Global.putInt(getContentResolver(), g, global(g) == 1 ? 0 : 1); }
                     else if (k.equals("24")) Settings.System.putString(getContentResolver(), Settings.System.TIME_12_24, android.text.format.DateFormat.is24HourFormat(this) ? "12" : "24");
                     else if (k.startsWith("t")) { tonArt = Integer.parseInt(k.substring(1)); merk = liste.selected(); toeneLaden(tonArt); seite = "tonwahl"; fill(0); return true; }
@@ -178,5 +187,19 @@ public class Geraet extends Activity {
     void oeffne(String aktion) {
         try { startActivity(new Intent(aktion)); }
         catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) { } }
+    }
+
+    /** Wie Punkts Einstellungen: ein Eintrag mit Wert steht ungewaehlt als „WLAN ist an“, gewaehlt oben klein „WLAN ist“
+     *  und gross der Wert („an“). Statt Kleinschrift unter der Auswahl. */
+    java.util.List<Punkt.Item> punktWerte(java.util.List<Punkt.Item> l) {
+        java.util.List<Punkt.Item> r = new java.util.ArrayList<>();
+        for (Punkt.Item x : l) {
+            if (x.sub == null || x.sub.isEmpty()) { r.add(x); continue; }
+            Punkt.Item z = new Punkt.Item(x.sub, null, x.tag);
+            z.ueber = "info".equals(x.tag) ? x.text : x.text + " " + t("ist", "is");
+            z.zusammen = true;
+            r.add(z);
+        }
+        return r;
     }
 }

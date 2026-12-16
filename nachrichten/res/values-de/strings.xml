@@ -7,7 +7,6 @@
     <string name="common_not_mapped">Ort hier nicht kartiert</string>
     <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
     <string name="common_no_connection">Keine Verbindung</string>
-    <string name="common_no_server">Kein Server eingerichtet (MP02/server.txt)</string>
     <string name="common_home">Zuhause</string>
     <string name="new_message">Neue Nachricht</string>
     <string name="yes">Ja</string>
@@ -52,4 +51,7 @@
     <string name="mms_not_shown">Bild- oder Gruppennachricht – kann hier nicht gezeigt werden.</string>
     <string name="unknown">Unbekannt</string>
     <string name="channel_messages">Nachrichten</string>
+    <string name="add_number">Nummer hinzufügen</string>
+    <string name="search">Suchen</string>
+    <string name="save">Speichern</string>
 </resources>

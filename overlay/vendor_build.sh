@@ -1,17 +1,12 @@
 #!/bin/bash
-# Baut vendor-patched.img aus der Sicherung des EIGENEN Telefons neu:
+# Baut vendor-patched.img aus der Sicherung neu:
 #  - alle Overlays aus out/ fest in /overlay (Uebersetzungen, System-Einstellungen)
 #  - optional AUDIO=1: USB-Headsets beim Telefonieren + Rauschunterdrueckung mit Rueckmikrofon (audio_patch.py)
 set -euo pipefail
-# Aufruf: overlay/vendor_build.sh <eigene Sicherung vendor.img>   (Standard: backup/vendor.img)
-#         danach: overlay/vendor_flash.sh
-export PATH=/opt/homebrew/opt/e2fsprogs/sbin:/usr/sbin:/sbin:$PATH
-O="$(cd "$(dirname "$0")" && pwd)"
-ROOT="$(cd "$O/.." && pwd)"
-SICHERUNG="${1:-$ROOT/backup/vendor.img}"
-[ -f "$SICHERUNG" ] || { echo "Sicherung fehlt: $SICHERUNG" >&2; exit 1; }
+export PATH=/opt/homebrew/opt/e2fsprogs/sbin:$PATH
+O=~/Projects/mp02/overlay
 cd "$O"
-cp "$SICHERUNG" vendor-patched.img
+cp ~/Projects/mp02/backup/vendor.img vendor-patched.img
 printf 'u:object_r:vendor_overlay_file:s0\0' > /tmp/sel.bin
 printf 'u:object_r:vendor_configs_file:s0\0' > /tmp/selcfg.bin
 printf 'u:object_r:vendor_file:s0\0' > /tmp/selfile.bin
@@ -34,8 +29,8 @@ if [ "${AUDIO:-0}" = 1 ]; then
   W=/tmp/audio_patch; rm -rf $W; mkdir -p $W
   debugfs -R "dump /etc/audio_policy_configuration.xml $W/apc.xml" vendor-patched.img >/dev/null 2>&1
   debugfs -R "dump /build.prop $W/build.prop" vendor-patched.img >/dev/null 2>&1
-  python3 -I "$O/audio_patch.py" $W/apc.xml $W/apc_neu.xml
-  python3 -I "$O/audio_patch.py" --prop $W/build.prop $W/build_neu.prop
+  /usr/bin/python3 -I $O/audio_patch.py $W/apc.xml $W/apc_neu.xml
+  /usr/bin/python3 -I $O/audio_patch.py --prop $W/build.prop $W/build_neu.prop
   xmllint --noout $W/apc_neu.xml
   cat >> $C <<EOF
 rm /etc/audio_policy_configuration.xml

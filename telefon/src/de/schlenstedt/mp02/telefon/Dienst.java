@@ -57,6 +57,16 @@ public class Dienst extends InCallService {
         if (l != null && !l.isEmpty()) c.phoneAccountSelected(l.get(0), false);
     }
 
+    /** Ein Bluetooth-Geraet steht fuer das Gespraech bereit (dann zeigt Punkt „Bluetooth“ im Menue). */
+    static boolean bluetooth() {
+        CallAudioState s = ich == null ? null : ich.getCallAudioState();
+        return s != null && (s.getSupportedRouteMask() & CallAudioState.ROUTE_BLUETOOTH) != 0;
+    }
+    static boolean ueberBluetooth() {
+        CallAudioState s = ich == null ? null : ich.getCallAudioState();
+        return s != null && s.getRoute() == CallAudioState.ROUTE_BLUETOOTH;
+    }
+
     static boolean lautsprecher() {
         CallAudioState s = ich == null ? null : ich.getCallAudioState();
         return s != null && s.getRoute() == CallAudioState.ROUTE_SPEAKER;

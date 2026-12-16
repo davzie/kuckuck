@@ -7,7 +7,6 @@
     <string name="common_not_mapped">This place is not mapped</string>
     <string name="common_locating_unreachable">Location service unreachable</string>
     <string name="common_no_connection">No connection</string>
-    <string name="common_no_server">No server set up (MP02/server.txt)</string>
     <string name="common_home">Home</string>
     <string-array name="wmo">
         <item>clear</item>
@@ -127,5 +126,12 @@
     <string name="no_data_yet_load_cap">No data yet · * load</string>
     <string name="head_date_pattern">EEE MMM d</string>
     <string name="feels_like">feels like %1$s</string>
+    <string name="rain_from">Rain from %1$s:00, %2$d %%</string>
     <string name="now">now</string>
+    <string name="delete_all">Delete all</string>
+    <string name="add_location">Add location</string>
+    <string name="search">Search</string>
+    <string name="delete_all_locations_q">Delete all locations?</string>
+    <string name="no">No</string>
+    <string name="yes">Yes</string>
 </resources>

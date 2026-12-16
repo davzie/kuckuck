@@ -32,13 +32,16 @@ public class MainActivity extends Activity {
     static String[] WMO = new String[100];
 
     SharedPreferences prefs;
-    Punkt.Liste liste;
+    Punkt.Liste liste, staedte; // liste: 10 Tage · staedte: Startseite wie Punkts Weltuhr (und die Ortssuche)
     Bild bild;
+    static final int STAEDTE = 0, DETAIL = 1, TAGE = 2, SUCHE = 3, FRAGE = 4;
+    int modus = STAEDTE;
+    final StringBuilder such = new StringBuilder();
     // Daten fuer die Uebersicht (aus der letzten Antwort)
     double jetzt = Double.NaN, gefuehlt, wind, tMin, tMax;
     int code = -1;
     String auf = "", unter = "";
-    double[] stT = new double[0]; int[] stP = new int[0]; String[] stH = new String[0];
+    double[] stT = new double[0], stR = new double[0]; int[] stP = new int[0]; String[] stH = new String[0];
     final List<String[]> orte = new ArrayList<>(); // {Name, lat, lon}
     int ort;
     volatile boolean busy;
@@ -54,14 +57,15 @@ public class MainActivity extends Activity {
         liste = new Punkt.Liste(this);
         bild = new Bild(this);
         android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        staedte = new Punkt.Liste(this);
         root.addView(liste);
         root.addView(bild);
+        root.addView(staedte);
         setContentView(root);
-        liste.setVisibility(android.view.View.GONE);
         bild.setFocusable(true);
-        bild.requestFocus();
         readOrte();
         ort = Math.min(prefs.getInt("ort", 0), orte.size() - 1);
+        zeige(STAEDTE);
     }
 
     @Override protected void onResume() {
@@ -69,15 +73,16 @@ public class MainActivity extends Activity {
         Punkt.fenster(this);
         importOrte();
         show();
-        if (stale()) load();
+        vorn = true; versucht.clear();
+        if (modus == STAEDTE) { zeige(STAEDTE); ladeNaechste(); } else if ((modus == DETAIL || modus == TAGE) && !orte.isEmpty() && stale()) load();
     }
 
     // Ortung (GPS bis 90 s) nicht weiterlaufen lassen, wenn die App verlassen wird
-    @Override protected void onPause() { super.onPause(); if (ortungAus != null) { ortungAus.run(); ortungAus = null; meldung(""); } }
+    @Override protected void onPause() { super.onPause(); vorn = false; if (ortungAus != null) { ortungAus.run(); ortungAus = null; meldung(""); } }
     @Override protected void onDestroy() { if (ortungAus != null) { ortungAus.run(); ortungAus = null; } super.onDestroy(); }
 
     /** Zwischenspeicher je Ortsname, damit neue Orte die Reihenfolge nicht durcheinanderbringen. */
-    String key() { return orte.get(ort)[0]; }
+    String key() { return orte.isEmpty() ? "" : orte.get(Math.min(ort, orte.size() - 1))[0]; }
     boolean stale() { return System.currentTimeMillis() - prefs.getLong("zeit" + key(), 0) > 30 * 60000L; }
 
     void saveOrte() {
@@ -164,6 +169,8 @@ public class MainActivity extends Activity {
     }
 
     void load() {
+        if (orte.isEmpty()) return;
+        ort = Math.max(0, Math.min(ort, orte.size() - 1));
         if (busy) { nochmal = true; return; }
         busy = true;
         nochmal = false;
@@ -175,9 +182,9 @@ public class MainActivity extends Activity {
             try {
                 String js = get("https://api.open-meteo.com/v1/forecast?latitude=" + p[1] + "&longitude=" + p[2]
                     + "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation"
-                    + "&hourly=temperature_2m,precipitation_probability,weather_code"
-                    + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"
-                    + "&forecast_days=7&forecast_hours=25&timezone=Europe%2FBerlin");
+                    + "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code"
+                    + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset"
+                    + "&forecast_days=10&forecast_hours=25&timezone=Europe%2FBerlin");
                 prefs.edit().putString("daten" + o, js).putLong("zeit" + o, System.currentTimeMillis()).apply();
                 teilen(name(p), js);
             } catch (Exception e) { msg = getString(R.string.no_connection_old_data); }
@@ -187,7 +194,8 @@ public class MainActivity extends Activity {
                 if (isDestroyed()) return;
                 meldung(m); // leer: "Lädt …" verschwindet
                 show();
-                if (nochmal) { nochmal = false; if (stale()) load(); }
+                if (modus == STAEDTE || modus == FRAGE) { zeige(modus); ladeNaechste(); }
+                else if (nochmal) { nochmal = false; if (stale()) load(); }
             });
         }).start();
     }
@@ -224,6 +232,7 @@ public class MainActivity extends Activity {
     /** Anzeigename eines Ortes: der feste Schluessel HIER wird uebersetzt. */
     String name(String[] o) { return HIER.equals(o[0]) ? getString(R.string.here) : o[0]; }
     static String deg(double t) { return Math.round(t) + "°"; }
+    static String mmText(double mm) { return (mm < 10 ? String.format(Locale.getDefault(), "%.1f", mm) : String.valueOf(Math.round(mm))) + " mm"; }
 
     /** Meldung (immer sichtbar) fuer Uebersicht und Liste; Tastenhinweise stehen in liste.hint. */
     void meldung(String s) { liste.status(s); bild.invalidate(); }
@@ -237,6 +246,8 @@ public class MainActivity extends Activity {
     }
 
     void show() {
+        if (orte.isEmpty()) { jetzt = Double.NaN; return; }
+        ort = Math.max(0, Math.min(ort, orte.size() - 1));
         List<Punkt.Item> it = new ArrayList<>();
         String js = prefs.getString("daten" + key(), null);
         jetzt = Double.NaN;
@@ -252,8 +263,9 @@ public class MainActivity extends Activity {
             JSONObject h = o.getJSONObject("hourly");
             JSONArray ht = h.getJSONArray("time"), hT = h.getJSONArray("temperature_2m"), hP = h.getJSONArray("precipitation_probability");
             int n = ht.length();
-            stT = new double[n]; stP = new int[n]; stH = new String[n];
-            for (int i = 0; i < n; i++) { stT[i] = hT.getDouble(i); stP[i] = hP.optInt(i); stH[i] = ht.getString(i).substring(11, 13); }
+            JSONArray hR = h.optJSONArray("precipitation");
+            stT = new double[n]; stP = new int[n]; stH = new String[n]; stR = new double[n];
+            for (int i = 0; i < n; i++) { stT[i] = hT.getDouble(i); stP[i] = hP.optInt(i); stH[i] = ht.getString(i).substring(11, 13); stR[i] = hR == null ? 0 : hR.optDouble(i, 0); }
             JSONObject d = o.getJSONObject("daily");
             JSONArray dt = d.getJSONArray("time");
             tMin = d.getJSONArray("temperature_2m_min").getDouble(0);
@@ -263,9 +275,12 @@ public class MainActivity extends Activity {
             SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT), out = new SimpleDateFormat("EEEE", Locale.getDefault());
             for (int i = 0; i < dt.length(); i++) {
                 String name = i == 0 ? getString(R.string.today) : i == 1 ? getString(R.string.tomorrow) : out.format(in.parse(dt.getString(i)));
-                String sub = wx(d.getJSONArray("weather_code").getInt(i)) + " · " + getString(R.string.rain_percent, d.getJSONArray("precipitation_probability_max").optInt(i));
-                if (i == 0) sub = getString(R.string.wind_kmh, Math.round(wind)) + " · ↑" + d.getJSONArray("sunrise").getString(0).substring(11) + " ↓" + d.getJSONArray("sunset").getString(0).substring(11);
-                it.add(new Punkt.Item(name + " " + deg(d.getJSONArray("temperature_2m_min").getDouble(i)) + "/" + deg(d.getJSONArray("temperature_2m_max").getDouble(i)), sub, null));
+                JSONArray ds = d.optJSONArray("precipitation_sum");
+                double mm = ds == null ? 0 : ds.optDouble(i, 0);
+                String sub = wx(d.getJSONArray("weather_code").getInt(i)) + " · " + getString(R.string.rain_percent, d.getJSONArray("precipitation_probability_max").optInt(i))
+                    + (mm >= 0.1 ? " · " + mmText(mm) : "");
+                if (i == 0) sub = getString(R.string.wind_kmh, Math.round(wind)) + " · ↑" + d.getJSONArray("sunrise").getString(0).substring(11) + " ↓" + d.getJSONArray("sunset").getString(0).substring(11) + (mm >= 0.1 ? " · " + mmText(mm) : "");
+                it.add(new Punkt.Item(name + " " + deg(d.getJSONArray("temperature_2m_min").getDouble(i)) + " / " + deg(d.getJSONArray("temperature_2m_max").getDouble(i)), sub, null));
             }
             liste.hint = getString(orte.size() > 1 ? R.string.hint_days_places : R.string.hint_days); // Tastenhinweis
         } catch (Exception e) {
@@ -293,8 +308,7 @@ public class MainActivity extends Activity {
             p.setStyle(android.graphics.Paint.Style.FILL);
             // Kopf: Ort und Tag
             p.setTextSize(16 * k); p.setColor(Punkt.DIM);
-            String st = stand(); // Alter der Daten steht immer im Kopf
-            String kopf = name(orte.get(ort)) + " · " + new SimpleDateFormat(getString(R.string.head_date_pattern), Locale.getDefault()).format(new Date()) + (st.isEmpty() ? "" : " · " + st);
+            String kopf = name(orte.get(ort));   // ohne Datum (Moritz): die Uhr steht ohnehin oben
             c.drawText(Punkt.fit(p, kopf, w - 10), Punkt.FOCUS_X + 2, 20 * k, p);
             if (Double.isNaN(jetzt)) {
                 p.setTextSize(Punkt.ROW_T * k);
@@ -319,8 +333,15 @@ public class MainActivity extends Activity {
 
         /** 24 Stunden: Regenbalken grau von unten, Temperatur als duenne weisse Linie, Stunden klein darunter. */
         void kurve(android.graphics.Canvas c, float w, float top, float bottom) {
-            int n = Math.min(stT.length, 25);
+            // vergangene Stunden seit dem Abruf ueberspringen: die Kurve beginnt immer bei "jetzt"
+            long t = prefs.getLong("zeit" + key(), 0);
+            int v = t == 0 ? 0 : (int) Math.max(0, Math.min(stT.length, (System.currentTimeMillis() - t) / 3600000L));
+            int n = Math.min(stT.length - v, 25);
             if (n < 2) return;
+            double[] stT = java.util.Arrays.copyOfRange(MainActivity.this.stT, v, v + n);
+            int[] stP = java.util.Arrays.copyOfRange(MainActivity.this.stP, v, v + n);
+            double[] stR = MainActivity.this.stR.length >= v + n ? java.util.Arrays.copyOfRange(MainActivity.this.stR, v, v + n) : new double[n];
+            String[] stH = java.util.Arrays.copyOfRange(MainActivity.this.stH, v, v + n);
             float x0 = Punkt.FOCUS_X + 22 * k, x1 = w - 8 * k, lab = 14 * k;
             float gTop = top + 12 * k, gBot = bottom - lab;
             double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
@@ -331,13 +352,26 @@ public class MainActivity extends Activity {
             // Regen: Balken je Stunde, Hoehe = Wahrscheinlichkeit
             p.setColor(Punkt.FAINT);
             for (int i = 0; i < n; i++) {
-                if (stP[i] <= 5) continue;
-                float bh = (gBot - gTop) * stP[i] / 100f, x = x0 + i * dx;
+                // Hoehe: Menge (2 mm/h = volle Hoehe), mindestens die Wahrscheinlichkeit; so ist echter Regen immer zu sehen
+                float anteil = (float) Math.max(Math.min(1, stR[i] / 2.0), stP[i] / 100.0 * (stR[i] > 0 ? 1 : 0.6));
+                if (stR[i] < 0.05 && stP[i] <= 5) continue;
+                float bh = Math.max(3 * k, (gBot - gTop) * anteil), x = x0 + i * dx;
                 c.drawRect(x - dx * 0.35f, gBot - bh, x + dx * 0.35f, gBot, p);
             }
-            // Grundlinie
+            double summe = 0; for (int i = 0; i < n; i++) summe += stR[i];
+            if (summe >= 0.1) {   // Regenmenge der naechsten 24 h links oben in der Kurve
+                p.setTextSize(12 * k); p.setColor(Punkt.DIM);
+                c.drawText(mmText(summe), x0 - dx * 0.5f, gTop - 1 * k, p);
+            }
+            // Grundlinie; liegt 0° im Bereich, zusaetzlich eine feine Nulllinie (Frost darunter)
             p.setColor(Punkt.FAINT);
             c.drawRect(x0 - dx * 0.5f, gBot, x1 + dx * 0.5f, gBot + 1, p);
+            if (lo < 0 && hi > 0) {
+                float y0 = (float) (gBot - (0 - lo) / (hi - lo) * (gBot - gTop));
+                p.setColor(Punkt.DIM);
+                for (float x = x0 - dx * 0.5f; x < x1 + dx * 0.5f; x += 6 * k) c.drawRect(x, y0, x + 3 * k, y0 + 1, p);
+                p.setTextSize(11 * k); c.drawText("0°", x1 + dx * 0.5f - p.measureText("0°"), y0 - 2 * k, p);
+            }
             // Temperaturlinie
             linie.reset();
             for (int i = 0; i < n; i++) {
@@ -387,29 +421,156 @@ public class MainActivity extends Activity {
         return new String[]{g.getString("name"), String.valueOf(g.getDouble("latitude")), String.valueOf(g.getDouble("longitude"))};
     }
 
-    void zeigeTage(boolean tage) {
-        liste.setVisibility(tage ? android.view.View.VISIBLE : android.view.View.GONE);
-        bild.setVisibility(tage ? android.view.View.GONE : android.view.View.VISIBLE);
-        (tage ? liste : bild).requestFocus();
-        if (tage) liste.set(new ArrayList<Punkt.Item>(), 0);
-        show();
-        if (tage && !stand().isEmpty() && !busy) liste.status(stand());
+    // ---------- Seiten: Staedte (wie Weltuhr) · Detail (Temperatur und Kurve) · 10 Tage · Ortssuche ----------
+
+    /** Staedte fuer die Startseite: aktueller Standort zuerst, dann die gespeicherten. */
+    List<Integer> reihenfolge() {
+        List<Integer> r = new ArrayList<>();
+        for (int i = 0; i < orte.size(); i++) if (HIER.equals(orte.get(i)[0])) r.add(i);
+        for (int i = 0; i < orte.size(); i++) if (!HIER.equals(orte.get(i)[0])) r.add(i);
+        return r;
+    }
+
+    /** Kurzzeile einer Stadt aus dem Zwischenspeicher: {Temperatur, „bedeckt · 5° / 10°“}; null ohne Daten. */
+    String[] kurz(int i) {
+        try {
+            JSONObject o = new JSONObject(prefs.getString("daten" + orte.get(i)[0], null));
+            JSONObject cur = o.getJSONObject("current"), d = o.getJSONObject("daily");
+            return new String[]{deg(cur.getDouble("temperature_2m")), wx(cur.getInt("weather_code")) + " · "
+                + deg(d.getJSONArray("temperature_2m_min").getDouble(0)) + " / " + deg(d.getJSONArray("temperature_2m_max").getDouble(0))};
+        } catch (Exception e) { return null; }
+    }
+
+    boolean stale(int i) { return System.currentTimeMillis() - prefs.getLong("zeit" + orte.get(i)[0], 0) > 30 * 60000L; }
+
+    /** Startseite: veraltete Staedte nacheinander laden (eine Anfrage zur Zeit). */
+    // Je Durchgang jede Stadt hoechstens einmal; eine fehlgeschlagene wird erst beim naechsten Oeffnen oder mit * wieder versucht
+    final java.util.Set<String> versucht = new java.util.HashSet<>();
+    boolean vorn;
+    void ladeNaechste() {
+        if (busy || !vorn) return;
+        for (int i : reihenfolge()) if (stale(i) && versucht.add(orte.get(i)[0])) { ort = i; load(); return; }
+    }
+
+    void zeige(int m) {
+        modus = m;
+        boolean l = m == STAEDTE || m == SUCHE || m == FRAGE;
+        staedte.setVisibility(l ? android.view.View.VISIBLE : android.view.View.GONE);
+        bild.setVisibility(m == DETAIL ? android.view.View.VISIBLE : android.view.View.GONE);
+        liste.setVisibility(m == TAGE ? android.view.View.VISIBLE : android.view.View.GONE);
+        List<Punkt.Item> it = new ArrayList<>();
+        if (m == STAEDTE) {   // wie Punkts Weltuhr: Alles loeschen, Standort hinzufuegen, Linie, die Staedte
+            it.add(new Punkt.Item(getString(R.string.delete_all), null, "alle"));
+            it.add(new Punkt.Item(getString(R.string.add_location), null, "neu"));
+            int sel = 1;
+            for (int i : reihenfolge()) {
+                String[] k = kurz(i);
+                if (i == ort) sel = it.size();
+                it.add(new Punkt.Item(name(orte.get(i)) + (k == null ? "" : " " + k[0]), k == null ? getString(R.string.loading) : k[1], i));
+            }
+            staedte.frage = null;
+            staedte.set(it, orte.isEmpty() ? 1 : Math.max(2, sel));
+            staedte.trenner = 2;
+            staedte.requestFocus();
+        } else if (m == SUCHE) {   // wie die Weltuhr: oben „Suchen“ (Ziffern filtern), darunter aktueller Standort und Staedte
+            it.add(new Punkt.Item(such.length() == 0 ? getString(R.string.search) : such.toString(), null, "such"));
+            if (such.length() == 0) it.add(new Punkt.Item(getString(R.string.here), null, "hier"));
+            for (int i = 0; i < STAEDTE_LISTE.length; i++) if (passt(sname(i))) it.add(new Punkt.Item(sname(i), null, i));
+            staedte.frage = null;
+            staedte.set(it, it.size() > 1 ? 1 : 0);
+            staedte.trenner = -1;
+            staedte.requestFocus();
+        } else if (m == FRAGE) {
+            it.add(new Punkt.Item(getString(R.string.no), null, "nein"));
+            it.add(new Punkt.Item(getString(R.string.yes), null, "ja"));
+            staedte.set(it, 0);
+            staedte.frage = getString(R.string.delete_all_locations_q);
+            staedte.requestFocus();
+        } else if (m == DETAIL) {
+            show();
+            bild.requestFocus();
+        } else {
+            liste.set(new ArrayList<Punkt.Item>(), 0);
+            show();
+            liste.requestFocus();
+        }
+    }
+
+    /** Staedte fuer die Suche (Name de|en, Breite, Laenge): wie die Weltuhr, dazu deutsche Staedte. */
+    static final Object[][] STAEDTE_LISTE = {
+        {"Amsterdam", 52.37, 4.90}, {"Athen|Athens", 37.98, 23.73}, {"Bangkok", 13.76, 100.50}, {"Barcelona", 41.39, 2.17}, {"Basel", 47.56, 7.59},
+        {"Berlin", 52.52, 13.40}, {"Bern", 46.95, 7.45}, {"Bonn", 50.74, 7.10}, {"Bremen", 53.08, 8.80}, {"Brüssel|Brussels", 50.85, 4.35},
+        {"Budapest", 47.50, 19.04}, {"Chemnitz", 50.83, 12.92}, {"Dortmund", 51.51, 7.47}, {"Dresden", 51.05, 13.74}, {"Dubai", 25.20, 55.27},
+        {"Düsseldorf", 51.23, 6.78}, {"Erfurt", 50.98, 11.03}, {"Essen", 51.46, 7.01}, {"Frankfurt", 50.11, 8.68}, {"Freiburg", 47.99, 7.84},
+        {"Genf|Geneva", 46.20, 6.14}, {"Halle (Saale)", 51.48, 11.97}, {"Hamburg", 53.55, 9.99}, {"Hannover", 52.38, 9.73}, {"Hongkong|Hong Kong", 22.32, 114.17},
+        {"Istanbul", 41.01, 28.98}, {"Jena", 50.93, 11.59}, {"Kairo|Cairo", 30.04, 31.24}, {"Karlsruhe", 49.01, 8.40}, {"Kiel", 54.32, 10.14},
+        {"Köln|Cologne", 50.94, 6.96}, {"Kopenhagen|Copenhagen", 55.68, 12.57}, {"Leipzig", 51.34, 12.37}, {"Lissabon|Lisbon", 38.72, -9.14},
+        {"London", 51.51, -0.13}, {"Los Angeles", 34.05, -118.24}, {"Lübeck", 53.87, 10.69}, {"Madrid", 40.42, -3.70}, {"Magdeburg", 52.13, 11.63},
+        {"Mailand|Milan", 45.46, 9.19}, {"Mainz", 50.00, 8.27}, {"Mannheim", 49.49, 8.47}, {"Moskau|Moscow", 55.76, 37.62}, {"München|Munich", 48.14, 11.58},
+        {"Münster", 51.96, 7.63}, {"New York", 40.71, -74.01}, {"Nürnberg|Nuremberg", 49.45, 11.08}, {"Oslo", 59.91, 10.75}, {"Paris", 48.86, 2.35},
+        {"Peking|Beijing", 39.90, 116.40}, {"Potsdam", 52.39, 13.06}, {"Prag|Prague", 50.08, 14.44}, {"Rom|Rome", 41.90, 12.50}, {"Rostock", 54.09, 12.10},
+        {"Salzburg", 47.81, 13.06}, {"San Francisco", 37.77, -122.42}, {"Singapur|Singapore", 1.35, 103.82}, {"Stockholm", 59.33, 18.07},
+        {"Stuttgart", 48.78, 9.18}, {"Sydney", -33.87, 151.21}, {"Tokio|Tokyo", 35.68, 139.69}, {"Warschau|Warsaw", 52.23, 21.01},
+        {"Weimar", 50.98, 11.33}, {"Wien|Vienna", 48.21, 16.37}, {"Wiesbaden", 50.08, 8.24}, {"Zürich|Zurich", 47.37, 8.54}};
+
+    String sname(int i) { String[] n = ((String) STAEDTE_LISTE[i][0]).split("\\|"); return n.length > 1 && !"de".equals(Locale.getDefault().getLanguage()) ? n[1] : n[0]; }
+
+    static final String T9 = "abc def ghi jkl mno pqrs tuv wxyz";
+    boolean passt(String n) {
+        if (such.length() == 0) return true;
+        String k = java.text.Normalizer.normalize(n.toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        if (k.length() < such.length()) return false;
+        for (int i = 0; i < such.length(); i++) if (T9.split(" ")[such.charAt(i) - '2'].indexOf(k.charAt(i)) < 0) return false;
+        return true;
+    }
+
+    void stadtHinzu(int i) {
+        String n = sname(i);
+        int da = -1;
+        for (int j = 0; j < orte.size(); j++) if (orte.get(j)[0].equals(n)) da = j;
+        if (da < 0) { orte.add(new String[]{n, String.valueOf(STAEDTE_LISTE[i][1]), String.valueOf(STAEDTE_LISTE[i][2])}); saveOrte(); da = orte.size() - 1; }
+        ort = da;
+        such.setLength(0);
+        zeige(STAEDTE);
+        ladeNaechste();
     }
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
-        boolean tage = liste.getVisibility() == android.view.View.VISIBLE;
+        boolean ok = c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER;
+        if (modus == STAEDTE || modus == SUCHE || modus == FRAGE) {
+            if (c == KeyEvent.KEYCODE_BACK) {
+                if (modus == SUCHE && such.length() > 0) { such.setLength(e.getRepeatCount() > 0 ? 0 : such.length() - 1); zeige(SUCHE); }
+                else if (modus == STAEDTE) return super.onKeyDown(c, e);
+                else zeige(STAEDTE);
+                return true;
+            }
+            if (modus == SUCHE && c >= KeyEvent.KEYCODE_2 && c <= KeyEvent.KEYCODE_9) { such.append((char) ('0' + c - KeyEvent.KEYCODE_0)); zeige(SUCHE); return true; }
+            if (c == KeyEvent.KEYCODE_DPAD_UP) { staedte.move(-1); return true; }
+            if (c == KeyEvent.KEYCODE_DPAD_DOWN) { staedte.move(1); return true; }
+            if (c == KeyEvent.KEYCODE_STAR) { for (String[] o : orte) prefs.edit().putLong("zeit" + o[0], 0).apply(); versucht.clear(); ladeNaechste(); return true; }
+            if (!ok) return super.onKeyDown(c, e);
+            Punkt.Item x = staedte.current(); Object t = x == null ? null : x.tag;
+            if ("alle".equals(t)) { if (!orte.isEmpty()) zeige(FRAGE); }
+            else if ("neu".equals(t)) { such.setLength(0); zeige(SUCHE); }
+            else if ("hier".equals(t)) { zeige(STAEDTE); hier(); }
+            else if ("ja".equals(t)) { orte.clear(); saveOrte(); ort = 0; zeige(STAEDTE); }
+            else if ("nein".equals(t)) zeige(STAEDTE);
+            else if (t instanceof Integer && modus == SUCHE) stadtHinzu((Integer) t);
+            else if (t instanceof Integer) { ort = (Integer) t; prefs.edit().putInt("ort", ort).apply(); zeige(DETAIL); if (stale()) load(); }
+            return true;
+        }
+        boolean tage = modus == TAGE;
         switch (c) {
             case KeyEvent.KEYCODE_DPAD_UP:
-                if (tage && liste.selected() == 0) zeigeTage(false); else if (tage) liste.move(-1);
+                if (tage && liste.selected() == 0) zeige(DETAIL); else if (tage) liste.move(-1);
                 return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:
-                if (!tage) zeigeTage(true); else liste.move(1);
+                if (!tage) zeige(TAGE); else liste.move(1);
                 return true;
             case KeyEvent.KEYCODE_BACK:
-                if (tage) { zeigeTage(false); return true; }
-                return super.onKeyDown(c, e);
+                zeige(tage ? DETAIL : STAEDTE);
+                return true;
             case KeyEvent.KEYCODE_STAR: load(); return true;
-            case KeyEvent.KEYCODE_0: hier(); return true;
             case KeyEvent.KEYCODE_1: case KeyEvent.KEYCODE_3:
                 if (orte.size() < 2) return true;
                 ort = (ort + (c == KeyEvent.KEYCODE_3 ? 1 : orte.size() - 1)) % orte.size();

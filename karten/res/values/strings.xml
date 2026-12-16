@@ -7,7 +7,6 @@
     <string name="common_not_mapped">This place is not mapped</string>
     <string name="common_locating_unreachable">Location service unreachable</string>
     <string name="common_no_connection">No connection</string>
-    <string name="common_no_server">No server set up (MP02/server.txt)</string>
     <string name="common_home">Home</string>
     <string-array name="ease_names">
         <item></item>
@@ -16,7 +15,7 @@
         <item>good</item>
         <item>easy</item>
     </string-array>
-    <string name="ankidroid_missing">AnkiDroid missing</string>
+    <string name="ankidroid_missing">No AnkiDroid</string>
     <string name="install_once">install once and sign in</string>
     <string name="anki_access">Access to Anki</string>
     <string name="please_allow">please allow</string>

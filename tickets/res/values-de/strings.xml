@@ -7,7 +7,6 @@
     <string name="common_not_mapped">Ort hier nicht kartiert</string>
     <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
     <string name="common_no_connection">Keine Verbindung</string>
-    <string name="common_no_server">Kein Server eingerichtet (MP02/server.txt)</string>
     <string name="common_home">Zuhause</string>
     <string name="tickets_imported">%1$d Ticket(s) übernommen</string>
     <string name="expired">abgelaufen</string>

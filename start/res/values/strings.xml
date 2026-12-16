@@ -7,14 +7,14 @@
     <string name="common_not_mapped">This place is not mapped</string>
     <string name="common_locating_unreachable">Location service unreachable</string>
     <string name="common_no_connection">No connection</string>
-    <string name="common_no_server">No server set up (MP02/server.txt)</string>
     <string name="common_home">Home</string>
     <string-array name="app_names">
         <item>Phone</item>
         <item>Messages</item>
         <item>Contacts</item>
-        <item>Alarms</item>
+        <item>Clock</item>
         <item>Notes</item>
+        <item>Calculator</item>
         <item>Calendar</item>
         <item>Maps</item>
         <item>Weather</item>
@@ -76,4 +76,5 @@
     <string name="no_signal">No signal</string>
     <string name="new_version">kuckuck %s is out</string>
     <string name="new_version_how">Install from your computer</string>
+    <string name="applications">Applications</string>
 </resources>

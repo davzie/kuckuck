@@ -5,18 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>kuckuck – für das Punkt MP02</title><link rel="icon" type="image/svg+xml" href="../kuckuck.svg">
 <meta name="description" content="An extended firmware for the first-generation Punkt MP02: fixed bugs, new apps, key guide and installation.">
-<meta name="theme-color" content="#000e00">
+<meta name="theme-color" content="#ffffff">
 <link rel="alternate" hreflang="de" href="../">
 <link rel="alternate" hreflang="en" href="./">
 <link rel="alternate" hreflang="x-default" href="../">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&family=Noto+Sans:wght@300;400&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#000e00;--ink:#f2f2ee;--dim:rgba(242,242,238,.62);--line:rgba(242,242,238,.14);--sans:"Noto Sans",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 19px/1.6 Newsreader,Georgia,serif;overflow-x:clip;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 19px/1.6 Newsreader,Georgia,serif;overflow-x:clip;hyphens:manual;-webkit-hyphens:manual;overflow-wrap:break-word}
 h1,h2,h3,nav,.btn{font-family:var(--sans);font-weight:300}
 h1,h2,h3{hyphens:manual;-webkit-hyphens:manual;overflow-wrap:anywhere}
 h2{font-size:clamp(28px,4.4vw,44px);line-height:1.15;margin:0 0 .7em}
@@ -103,17 +100,55 @@ pre{padding-top:44px}
 footer{border-top:1px solid var(--line);padding:0 0 52px;color:var(--dim);font-size:15px}
 footer p{margin:0 0 .5em;max-width:60em}
 .flug{opacity:.45;display:block;width:100%;height:64px;margin:0 0 20px}
-</style>
+
+/* v2.0: Schweizer Satz – Schwarz auf Weiss, Grotesk, Raster, Haarlinien. Kein Gruen. */
+:root{color-scheme:light;--bg:#fff;--ink:#000;--dim:#5a5a5a;--line:#000;--sans:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif}
+body{font:400 18px/1.5 var(--sans);hyphens:manual}
+h1,h2,h3,nav,.btn{font-family:var(--sans)}
+h1,h2{font-weight:700;letter-spacing:-.025em}
+h2{font-size:clamp(34px,5.2vw,60px);line-height:1.02;margin:0 0 .8em}
+h3{font-weight:700;font-size:18px}
+header h1{font-size:clamp(48px,9vw,112px);line-height:.95;font-weight:700;letter-spacing:-.035em}
+header p{font-size:22px;line-height:1.35}
+section{border-top:2px solid var(--ink);padding:96px 0}
+nav{border-bottom:2px solid var(--ink)}nav b{font-weight:700}
+nav a,nav .lang{color:var(--ink)}nav a:hover{text-decoration:underline}
+a{text-decoration-color:var(--ink)}
+.dim{color:var(--dim)}
+.btn{border-radius:0;border:2px solid var(--ink);font-weight:700;min-height:48px}
+.btn.p{background:var(--ink);color:#fff}
+.boot{border:0}
+.fx li{border-top:1px solid var(--ink)}.fx h3{color:var(--ink);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.fx b{font:700 17px/1.35 var(--sans)}.fx span{font-size:16px}
+.fx i{border-radius:0;border-color:var(--ink);color:var(--ink)}
+.steps li{border-top:1px solid var(--ink)}.steps li::before{font:700 28px/1.1 var(--sans);color:var(--ink)}
+pre{background:#f3f3f3;border:1px solid var(--ink);border-radius:0}
+.cp{border-radius:0;border-color:var(--ink);background:#fff}
+.kb dt{font-weight:700}
+footer{border-top:2px solid var(--ink)}
+.flug{opacity:1}
+/* Bildschirmfotos: 320 x 240 wie das MP02, scharf vergroessert */
+.bs{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:#000;image-rendering:auto;margin:0 0 14px}
+.apps{gap:56px 24px}.apps p{color:var(--dim);font-size:16px}
+.modi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.modi figure{margin:0}.modi figcaption{font-size:14px;margin-top:8px}
+@media(max-width:900px){.modi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.film{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start;margin-top:72px}
+.film video{display:block;width:100%;aspect-ratio:4/3;background:#000}
+@media(max-width:800px){.film{grid-template-columns:minmax(0,1fr)}}
+.stufen{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:900px){.stufen{grid-template-columns:minmax(0,1fr)}}
+.stufen>div{border-top:2px solid var(--ink);padding-top:14px}
+#fx b i{white-space:nowrap;display:inline-block}</style>
 </head>
 <body>
 
-<nav><div class="w"><b><img src="../kuckuck.svg" alt="" width="30" height="30" style="vertical-align:middle;margin-right:8px">kuckuck</b><a href="#warum">Why</a><a href="#fehler">Fixes</a><a href="#apps">Apps</a><a href="#anleitung">Keys</a><a href="#installation">Install</a><a href="#spenden">Donate</a><a href="https://github.com/moschle/mp02-rebirth" rel="noopener">GitHub</a><span class="lang"><a href="../" lang="de" hreflang="de">DE</a> · <a href="./" lang="en" hreflang="en" aria-current="page">EN</a></span></div></nav>
+<nav><div class="w"><b><img src="../kuckuck.svg" alt="" width="30" height="30" style="vertical-align:middle;margin-right:8px">kuckuck</b><a href="#warum">Why</a><a href="#fehler">Fixes</a><a href="#apps">Apps</a><a href="#farben">Colours</a><a href="#anleitung">Keys</a><a href="#installation">Install</a><a href="#spenden">Donate</a><a href="https://github.com/moschle/mp02-rebirth" rel="noopener">GitHub</a><span class="lang"><a href="../" lang="de" hreflang="de">DE</a> · <a href="./" lang="en" hreflang="en" aria-current="page">EN</a></span></div></nav>
 
 <header><div class="w">
   <div>
-    <img src="../kuckuck.svg" alt="kuckuck" width="120" height="120" style="display:block;margin:0 0 20px -14px">
     <h1>Rebirth of an icon</h1>
-    <p>An extended firmware for your Punkt. MP02 OG – let’s get the dove flying again.</p>
+    <p>An extended firmware for the Punkt. MP02 – and for other Android keypad phones.</p>
     <a class="btn p" href="#installation">Install</a><a class="btn" href="#fehler">Fixes</a>
   </div>
   <canvas class="boot" id="boot" role="img" aria-label="Start screen: the owl sits on its branch above the word kuckuck and lifts its wings twice to the cuckoo call."></canvas>
@@ -141,7 +176,7 @@ footer p{margin:0 0 .5em;max-width:60em}
 <section id="apps"><div class="w">
   <h2>Apps</h2>
   <p class="t dim" style="margin:0 0 40px">What I missed in everyday life I built in, in Punkt’s style and as frugal as possible. The only things running in the background are the calendar sync every four hours, and podcasts downloading while the phone rests.</p>
-  <div class="apps" id="appl"></div>
+  <div class="apps" id="appl"><div><img class="bs" src="../bilder/en/start.png" width="320" height="240" loading="lazy" alt="Screen: Home screen"><h3>Home screen</h3><p>Time, date and what is waiting. The dot opens the menu, the digits dial.</p></div><div><img class="bs" src="../bilder/en/menue.png" width="320" height="240" loading="lazy" alt="Screen: Menu"><h3>Menu</h3><p>All apps in one list, the selection large on the golden section.</p></div><div><img class="bs" src="../bilder/en/telefon.png" width="320" height="240" loading="lazy" alt="Screen: Phone"><h3>Phone</h3><p>Call log and dialling as on Punkt; OK leads into the choices: call, message, save.</p></div><div><img class="bs" src="../bilder/en/faden.png" width="320" height="240" loading="lazy" alt="Screen: Messages"><h3>Messages</h3><p>SMS as a thread with bubbles, templates for quick replies. The call key sends.</p></div><div><img class="bs" src="../bilder/en/kontakte.png" width="320" height="240" loading="lazy" alt="Screen: Contacts"><h3>Contacts</h3><p>Search with the number keys, favourites and speed dial.</p></div><div><img class="bs" src="../bilder/en/notizen.png" width="320" height="240" loading="lazy" alt="Screen: Notes"><h3>Notes</h3><p>Plain text notes as .txt files in the “Notizen” folder. The call key saves.</p></div><div><img class="bs" src="../bilder/en/uhr.png" width="320" height="240" loading="lazy" alt="Screen: Clock"><h3>Clock</h3><p>Alarms, world clock, timer, stopwatch and bedtime. Every Punkt tone as alarm sound.</p></div><div><img class="bs" src="../bilder/en/wetter.png" width="320" height="240" loading="lazy" alt="Screen: Weather"><h3>Weather</h3><p>Temperature large, the day beside it; below, when it will rain. Down shows the week.</p></div><div><img class="bs" src="../bilder/en/karte.png" width="320" height="240" loading="lazy" alt="Screen: Map"><h3>Map</h3><p>Dark map with your position and place search; on foot or by public transport.</p></div><div><img class="bs" src="../bilder/en/verbindungen.png" width="320" height="240" loading="lazy" alt="Screen: Connections"><h3>Connections</h3><p>Connections across Germany, the next three at a glance.</p></div><div><img class="bs" src="../bilder/en/fahrt.png" width="320" height="240" loading="lazy" alt="Screen: On the way"><h3>On the way</h3><p>The route on the map, the next instruction below.</p></div><div><img class="bs" src="../bilder/en/hoeren.png" width="320" height="240" loading="lazy" alt="Screen: Listen"><h3>Listen</h3><p>Audiobooks, podcasts, music and radio with chapters, speed and sleep timer.</p></div><div><img class="bs" src="../bilder/en/fokus.png" width="320" height="240" loading="lazy" alt="Screen: Focus"><h3>Focus</h3><p>Breathing with adjustable pace and vibration, meditation and Pomodoro.</p></div><div><img class="bs" src="../bilder/en/einstellungen.png" width="320" height="240" loading="lazy" alt="Screen: Settings"><h3>Settings</h3><p>Laid out like Punkt’s settings, with colours, signal colour, quiet mode and language.</p></div></div>
   <div class="apps" style="margin-top:48px">
     <div><h3>Calendar</h3><p>Events from iCloud or any other CalDAV calendar, with reminders. # looks up the connection to the event’s location.</p></div>
     <div><h3>Tickets</h3><p>Tickets like the Deutschlandticket offline, large and bright for showing.</p></div>
@@ -151,6 +186,13 @@ footer p{margin:0 0 .5em;max-width:60em}
     <div><h3>Home screen</h3><p>Built like Punkt’s own, with clock, menu and status menu, without the sensor running nonstop.</p></div>
   </div>
   <p class="t dim" style="margin:40px 0 0;font-size:17px">The phone UI is German for now; English strings are planned.</p>
+</div></section>
+
+<section id="farben"><div class="w">
+  <h2>Colours</h2>
+  <p class="t dim" style="margin:0 0 40px">Three background colours – Punkt green, black or light (black on white) – and one signal colour. It only shows that something is running, here the dot before “Recording”. Everything else stays white.</p>
+  <div class="modi"><figure><img class="bs" src="../bilder/en/farbe_gruen_weiss.png" width="320" height="240" loading="lazy" alt="Punkt green, signal white"><figcaption>Punkt green, signal white</figcaption></figure><figure><img class="bs" src="../bilder/en/farbe_schwarz_bernstein.png" width="320" height="240" loading="lazy" alt="Black, amber"><figcaption>Black, amber</figcaption></figure><figure><img class="bs" src="../bilder/en/farbe_schwarz_gruen.png" width="320" height="240" loading="lazy" alt="Black, green"><figcaption>Black, green</figcaption></figure><figure><img class="bs" src="../bilder/en/farbe_schwarz_blau.png" width="320" height="240" loading="lazy" alt="Black, blue"><figcaption>Black, blue</figcaption></figure><figure><img class="bs" src="../bilder/en/menue_gruen_weiss.png" width="320" height="240" loading="lazy" alt="Menu on Punkt green"><figcaption>Menu on Punkt green</figcaption></figure><figure><img class="bs" src="../bilder/en/menue_schwarz_bernstein.png" width="320" height="240" loading="lazy" alt="Menu on black"><figcaption>Menu on black</figcaption></figure><figure><img class="bs" src="../bilder/en/menue_hell.png" width="320" height="240" loading="lazy" alt="Menu, light"><figcaption>Light, black on white</figcaption></figure><figure><img class="bs" src="../bilder/en/farbe_hell.png" width="320" height="240" loading="lazy" alt="Light, signal green"><figcaption>Light, signal green</figcaption></figure></div>
+  <div class="film"><video src="../bilder/rundgang.mp4" controls muted playsinline loop preload="metadata" poster="../bilder/en/start.png"></video><div><h3>A walk through</h3><p class="dim">Forty seconds in the simulator, pixel for pixel as on the MP02: home screen, menu, call log, messages. Keys only.</p></div></div>
 </div></section>
 
 <section id="anleitung"><div class="w">
@@ -169,13 +211,14 @@ footer p{margin:0 0 .5em;max-width:60em}
     <li><div><h3>Turn on USB debugging</h3><p>Settings › About, press “Build number” seven times. Then Settings › System › Developer options › USB debugging. Plug in the phone and choose “Allow” on the phone.</p></div></li>
     <li><div><h3>Install adb</h3><p>The program the computer uses to talk to the phone.</p><pre><button class="cp" type="button">Copy</button><code>brew install android-platform-tools   # Mac
 sudo apt install adb                   # Linux</code></pre></div></li>
-    <li><div><h3>Start the installer</h3><p>Unpack the package and start it in the terminal.</p><pre><button class="cp" type="button">Copy</button><code>cd mp02-rebirth-0.1 && bash installer.sh</code></pre></div></li>
+    <li><div><h3>Start the installer</h3><p>Unpack the package and start it in the terminal.</p><pre><button class="cp" type="button">Copy</button><code>cd mp02-rebirth-2.0 && bash installer.sh</code></pre></div></li>
     <li><div><h3>Afterwards</h3><p>The first-time setup starts on the phone by itself: time, Wi-Fi, home, weather, calendar, speed dial, alarms – all with the keys, every step can be skipped. To learn the keys, turn on Settings › More › Key help. Once everything runs, turn USB debugging off again.</p></div></li>
   </ol>
   <p class="t dim" style="margin-top:28px">No MP02? As a preview, kuckuck also runs on other Android keypad phones such as the Qin F21 Pro, Sidephone SP-01 or CAT S22 Flip. The installer recognises the phone and installs the apps only: nothing in the system, no unlocking, everything removable. Checked in an emulated phone, not yet on real devices – if you try it, please open an issue on GitHub.</p>
   <div class="stufen">
-    <div><h3>Stage 1: Apps and settings</h3><p>The apps, the settings, faster menus, silent with vibration and the battery settings. The installer takes care of this – on an unlocked phone with the install gate patched (<a href="https://github.com/remowashere/punkt-mp02-gen1-unlock" rel="noopener">guide by remowashere</a>).</p></div>
-    <div><h3>Stage 2: System</h3><p>First key press, deep sleep, sensor and clock, call log, SMS editing. Only with an unlocked bootloader and your own backup. The scripts modify the images of your own phone; I don’t distribute Punkt software.</p></div>
+    <div><h3>Level 1: Punkt, repaired</h3><p>Punkt’s apps stay. The bugs are fixed: key service, battery, faster menus, silent with vibration, settings. Optionally the system repairs (first key press, deep sleep, sensor, clock) – only with an unlocked bootloader and your own backup.</p></div>
+    <div><h3>Level 2: Apps of your choice</h3><p>Plus the new TT9 keyboard and each kuckuck app on its own, chat included. You enter calendar and chat accounts on the computer, not on the number keys.</p></div>
+    <div><h3>Level 3: Extras</h3><p>Plus background and signal colour and the new home screen as default. “Undo everything” removes it all again.</p></div>
   </div>
 </div></section>
 
@@ -195,9 +238,8 @@ sudo apt install adb                   # Linux</code></pre></div></li>
 </div></section>
 
 <footer>
-  <canvas class="flug" id="flug" aria-hidden="true"></canvas>
   <div class="w">
-  <p>kuckuck is an independent project with no connection to Punkt Tronics or BlackBerry. “Punkt” and “MP02” are trademarks of their owners and are named only to describe the device. The screens above are recreated, their content made up.</p>
+  <p>kuckuck is an independent project with no connection to Punkt Tronics or BlackBerry. “Punkt” and “MP02” are trademarks of their owners and are named only to describe the device. The screens above are captured in the simulator, the content shown is sample data.</p>
   <p>Map data in the app: Esri, HERE, Garmin, © OpenStreetMap contributors. Use at your own risk.</p>
   <p>Source: <a href="https://github.com/moschle/mp02-rebirth" rel="noopener">github.com/moschle/mp02-rebirth</a> · <a href="https://github.com/moschle/mp02-rebirth/issues" rel="noopener">Report a bug</a> · <a href="../" lang="de" hreflang="de">Deutsch</a></p>
 </div></footer>
@@ -242,7 +284,7 @@ const FX=[
  ['New features',[
   ['Warm light','Android’s night light was there, just hidden. Now always or in the evening, in three strengths.'],
   ['Brightness by time of day','Without a light sensor the phone goes by the position of the sun: bright by day, dark at night.'],
-  ['Colours','Punkt green, black or light.',T],
+  ['Colours','Punkt green or black, plus a signal colour.',T],
   ['Quiet mode','One switch takes away data, Wi-Fi and Bluetooth. Calls and SMS get through, only from favourites if you want.',T],
   ['Charging reminder at 80 percent','The phone vibrates and reminds you to unplug.',T],
   ['Lift to answer','If you want, it’s enough to raise the ringing phone to your ear.',T],
@@ -263,7 +305,7 @@ const FX=[
   ['Home, Phone, Contacts','Built like Punkt’s own, with the same flows, without their bugs.',T],
   ['Messages, Alarm, Notes','SMS as a thread with templates, alarm with timer and stopwatch, notes as plain files.',T]]]
 ];
-document.getElementById('fx').innerHTML=FX.map(([g,a])=>'<div><h3>'+g+'</h3><ul>'+a.map(([t,d,x])=>'<li><b>'+esc(t)+(x?'<i>testing</i>':'')+'</b><span>'+esc(d)+'</span></li>').join('')+'</ul></div>').join('');
+document.getElementById('fx').innerHTML=FX.map(([g,a])=>'<div><h3>'+g+'</h3><ul>'+a.map(([t,d,x])=>'<li><b>'+esc(t)+(x?'&nbsp;<i>testing</i>':'')+'</b><span>'+esc(d)+'</span></li>').join('')+'</ul></div>').join('');
 
 /* ---------- Nachgebaute Bildschirme (Masse aus common/.../Punkt.java, 320 x 240) ---------- */
 const tx=(x,y,s,t,c='')=>'<span class="tx '+c+'" style="--x:'+x+';--y:'+y+';--s:'+s+'">'+esc(t)+'</span>';
@@ -343,7 +385,6 @@ const APPS=[
  ['Alarm',liste([['Wecker','06:30 Wochentage'],['Timer'],['Stoppuhr']],0),'Alarm, timer and stopwatch. All Punkt tones as alarm sound, gently getting louder if you want.'],
  ['Settings',liste([['Connectivity'],['Date and time'],['Preferences'],['Sounds'],['Quiet mode','off']],2),'Built like Punkt’s settings: connectivity, date and time, preferences, sounds, calls and so on, with brightness, colours, warm light, quiet mode and language in their place.'],
 ];
-document.getElementById('appl').innerHTML=APPS.map(([t,h,d])=>'<div><div class="scr" role="img" aria-label="Screen of the '+t+' app (recreated)"><div class="in" aria-hidden="true">'+h+'</div></div><h3>'+t+'</h3><p>'+esc(d)+'</p></div>').join('');
 
 const KB=[
  ['Home screen',[['Digit','dial'],['0 long','+ for abroad'],['1 long','voicemail'],['2–9 long','speed dial'],['Answer','call log']]],
@@ -456,15 +497,7 @@ document.addEventListener('visibilitychange',los);still.addEventListener('change
 addEventListener('resize',()=>{if(still.matches)zeichne(N0+10)});
 los();
 
-/* Fusszeile: die Taube fliegt einmal leise durchs Bild, wenn man unten ankommt */
-const flug=document.getElementById('flug'),fc=flug.getContext('2d');
-function flugBild(p,ph=.08){const [w,h]=passen(flug),d=window.devicePixelRatio||1;fc.setTransform(d,0,0,d,0,0);fc.clearRect(0,0,w,h);
-  const cw=w/d,x=cw+40-(cw+90)*p,g=weich((p-.42)/.06)*(1-weich((p-.56)/.06));taube(fc,x,34+3*Math.sin(p*8)+2*g,.45,ph,g,'#000e00')}
-let flog=false;
-new IntersectionObserver(e=>{if(!e[0].isIntersecting||flog)return;flog=true;
-  if(still.matches){flugBild(.25);return}
-  let s=null;const dauer=7000;const f=ts=>{if(s===null)s=ts;const p=(ts-s)/dauer;if(p>=1){const [w,h]=passen(flug);fc.clearRect(0,0,w,h);return}flugBild(p,((ts-s)/1000*3.3)%1);requestAnimationFrame(f)};requestAnimationFrame(f)
-},{threshold:.5}).observe(flug);
+
 }
 </script>
 </body>

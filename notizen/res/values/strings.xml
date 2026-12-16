@@ -7,7 +7,6 @@
     <string name="common_not_mapped">This place is not mapped</string>
     <string name="common_locating_unreachable">Location service unreachable</string>
     <string name="common_no_connection">No connection</string>
-    <string name="common_no_server">No server set up (MP02/server.txt)</string>
     <string name="common_home">Home</string>
     <string name="new_note">New note</string>
     <string name="save">Save</string>
@@ -27,4 +26,6 @@
     <string name="saved">Saved</string>
     <string name="save_failed">Saving not possible</string>
     <string name="delete_all_q">Delete all notes?</string>
+    <string name="add_reminder">Add reminder</string>
+    <string name="no_clock_app">No clock app</string>
 </resources>

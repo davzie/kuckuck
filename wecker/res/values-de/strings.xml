@@ -7,7 +7,6 @@
     <string name="common_not_mapped">Ort hier nicht kartiert</string>
     <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
     <string name="common_no_connection">Keine Verbindung</string>
-    <string name="common_no_server">Kein Server eingerichtet (MP02/server.txt)</string>
     <string name="common_home">Zuhause</string>
     <string name="once">Einmal</string>
     <string name="every_day">Jeden Tag</string>
@@ -43,7 +42,7 @@
     <string name="in_min">in %1$d Min.</string>
     <string name="yes">Ja</string>
     <string name="no">Nein</string>
-    <string name="alarm">Wecker</string>
+    <string name="alarm">Alarm</string>
     <string name="no_alarm_on">Kein Wecker an</string>
     <string name="timer">Timer</string>
     <string name="running_until">läuft bis %1$s</string>

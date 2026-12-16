@@ -7,7 +7,6 @@
     <string name="common_not_mapped">This place is not mapped</string>
     <string name="common_locating_unreachable">Location service unreachable</string>
     <string name="common_no_connection">No connection</string>
-    <string name="common_no_server">No server set up (MP02/server.txt)</string>
     <string name="common_home">Home</string>
     <string name="once">Once</string>
     <string name="every_day">Every day</string>
@@ -118,9 +117,9 @@
     <string name="choose_days">Choose days</string>
     <string name="standard">Default</string>
     <string name="as_in_settings">as in Settings</string>
-    <string name="unit_h">h</string>
-    <string name="unit_min">min</string>
-    <string name="unit_s">s</string>
+    <string name="unit_h">Hrs</string>
+    <string name="unit_min">Min</string>
+    <string name="unit_s">Sec</string>
     <string name="hint_set_time">up/down or digits · Dot next</string>
     <string name="reset">Reset</string>
     <string name="cancel">Cancel</string>

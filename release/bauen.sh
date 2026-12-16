@@ -2,9 +2,6 @@
 # Baut release/dist/mp02-rebirth-<version>.zip: nur eigene Apps und Skripte, nichts von Punkt.
 # Welche Apps hineinkommen, steht in apps.txt (Umfang „release“); Listen und Frage (Claude) fehlen bewusst:
 # sie brauchen einen eigenen Server.
-# Optional (liegen nicht im Repo, werden nur beigelegt, wenn vorhanden):
-#   ANKIDROID_APK=<pfad>  AnkiDroid (GPL-3, https://github.com/ankidroid/Anki-Android), Voraussetzung fuer die App „Anki“
-#   LK2ND=<pfad>          lk2nd-Abbild fuer das MP02 (https://github.com/msm8916-mainline/lk2nd), nur fuer Stufe 2
 set -e
 cd "$(dirname "$0")/.."
 M=$(pwd); LISTE="$M/apps.txt"; . release/gemeinsam.sh
@@ -14,17 +11,14 @@ for a in $(namen release); do
   baue "$a" "$M" >/dev/null
   cp "$(apk "$a" "$M")" "$D/apps/$a.apk"
 done
-if [ -n "${ANKIDROID_APK:-}" ]; then cp "$ANKIDROID_APK" "$D/apps/0_ankidroid.apk"   # AnkiDroid (GPL-3), Voraussetzung fuer Anki
-else echo "Hinweis: ANKIDROID_APK nicht gesetzt – Paket ohne AnkiDroid (die App „Anki“ braucht es)."; fi
-if [ -n "${TT9_APK:-}" ]; then cp "$TT9_APK" "$D/apps/0_tt9.apk"   # Traditional T9 (Apache-2.0), Tastatur
-else echo "Hinweis: TT9_APK nicht gesetzt – Paket ohne TT9 (dann Punkts eigene Tastatur)."; fi
+cp extern/variant-abi-AnkiDroid-2.25.3-armeabi-v7a.apk "$D/apps/0_ankidroid.apk"   # AnkiDroid (GPL-3), Voraussetzung fuer Anki
+cp apks/tt9-punkt.apk "$D/apps/0_tt9.apk"   # Traditional T9 (Apache-2.0) im Punkt-Look, Quelle: ~/Projects/tt9-punkt
 # apps.txt im Paket: nur die Apps, die drin sind (der Assistent und deinstallieren.sh lesen sie)
 awk '/^[[:space:]]*#/ || NF<5 || $5=="release"' apps.txt > "$D/apps.txt"
 cp release/installer.sh release/deinstallieren.sh release/gemeinsam.sh release/ANLEITUNG-SYSTEM.md ANLEITUNG.md "$D/"
 echo "$V" > "$D/VERSION"   # der Assistent schreibt sie ins Telefon, damit es neue Versionen erkennt
 cp sys/startbild.sh extern/boot/bootanimation.zip "$D/"   # Startbild von kuckuck (eigene Arbeit), fuer Schritt 4
-cp "release/MP02 einrichten.command" "release/Zugang eingeben.command" "release/Am Mac tippen.command" "$D/"
-if [ -n "${LK2ND:-}" ]; then cp "$LK2ND" "$D/lk2nd.img"; fi
+cp "release/MP02 einrichten.command" "$D/"; cp lk2nd-mp02.img "$D/lk2nd.img"; cp "release/Zugang eingeben.command" "release/Am Mac tippen.command" "$D/"
 # Selbstpruefung: jede App der Liste liegt im Paket
 for a in $(namen release); do [ -s "$D/apps/$a.apk" ] || { echo "FEHLT im Paket: $a"; exit 1; }; done
 cp release/LIESMICH.txt release/README.txt release/LICENSES.txt "$D/"

@@ -1,48 +1,27 @@
 #!/bin/bash
 # Baut je Ziel-App ein Overlay-Paket mit den deutschen Texten aus de.json und signiert es.
-# Braucht ein per USB verbundenes MP02 (Framework und Ziel-Apps werden vom EIGENEN Telefon gelesen,
-# nichts davon liegt im Repo) sowie apktool.jar (Apache-2.0, https://apktool.org) im Repo-Ordner
-# oder unter $APKTOOL.
-# aapt2: aus dem Android-SDK ($ANDROID_SDK/build-tools/<version>/aapt2), sonst aus apktool.jar (macOS).
 set -euo pipefail
-O="$(cd "$(dirname "$0")" && pwd)"
-ROOT="$(cd "$O/.." && pwd)"
-if [ -z "${JAVA_HOME:-}" ] && [ -d /opt/homebrew/opt/openjdk@17 ]; then export JAVA_HOME=/opt/homebrew/opt/openjdk@17; fi
-if [ -n "${JAVA_HOME:-}" ]; then export PATH="$JAVA_HOME/bin:$PATH"; fi
-. "$ROOT/common/schluessel.sh"     # KS, KP, KA (Entwicklungsschluessel wird bei Bedarf erzeugt)
-APKTOOL="${APKTOOL:-$ROOT/apktool.jar}"
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17
+export PATH=$JAVA_HOME/bin:/opt/homebrew/bin:$PATH
+O=~/Projects/mp02/overlay
 cd "$O"
-mkdir -p work out
-# aapt2: SDK bevorzugt, sonst aus dem apktool-Paket
-AAPT2="${AAPT2:-}"
-if [ -z "$AAPT2" ]; then AAPT2=$(ls "${ANDROID_SDK:-$ROOT/sdk}"/build-tools/*/aapt2 2>/dev/null | tail -1 || true); fi
-if [ -z "$AAPT2" ]; then
-  if [ ! -x work/aapt2 ]; then
-    unzip -o -j -q "$APKTOOL" 'prebuilt/macosx/aapt2_64' -d work 2>/dev/null || unzip -o -j -q "$APKTOOL" 'prebuilt/macosx/aapt2' -d work
-    mv work/aapt2_64 work/aapt2 2>/dev/null || true
-    chmod +x work/aapt2
-  fi
-  AAPT2=work/aapt2
+mkdir -p tools out
+# aapt2 aus dem apktool-Paket holen
+if [ ! -x tools/aapt2 ]; then
+  unzip -o -j -q ~/Projects/mp02/apktool.jar 'prebuilt/macosx/aapt2_64' -d tools 2>/dev/null || unzip -o -j -q ~/Projects/mp02/apktool.jar 'prebuilt/macosx/aapt2' -d tools
+  mv tools/aapt2* tools/aapt2 2>/dev/null || true
+  chmod +x tools/aapt2
 fi
-export AAPT2
-# Framework als Referenz (vom eigenen Telefon)
-[ -f work/framework-res.apk ] || adb pull /system/framework/framework-res.apk work/framework-res.apk >/dev/null
+# Framework als Referenz
+[ -f tools/framework-res.apk ] || adb pull /system/framework/framework-res.apk tools/framework-res.apk >/dev/null
+# Signaturschluessel
+[ -f tools/overlay.jks ] || keytool -genkeypair -keystore tools/overlay.jks -storepass $(cat ~/Projects/mp02/overlay/tools/keypass) -keypass $(cat ~/Projects/mp02/overlay/tools/keypass) -alias mp02 -keyalg RSA -keysize 2048 -validity 20000 -dname "CN=MP02 Overlay" >/dev/null 2>&1
 
-# Englische Grundtexte der Ziel-Apps: vom eigenen Telefon holen und nur die Ressourcen entpacken (bleibt lokal in work/)
-for pkg in $(/usr/bin/env python3 -I -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1]))))' de.json); do
-  [ -f "work/quelle/$pkg/res/values/strings.xml" ] && continue
-  pfad=$(adb shell pm path "$pkg" </dev/null | tr -d '\r' | sed -n 's/^package://p' | head -1)
-  [ -n "$pfad" ] || { echo "$pkg nicht auf dem Telefon gefunden" >&2; exit 1; }
-  adb pull "$pfad" "work/quelle/$pkg.apk" >/dev/null
-  java -jar "$APKTOOL" d -s -f -p work/apktool-framework -o "work/quelle/$pkg" "work/quelle/$pkg.apk" >/dev/null
-done
-
-/usr/bin/env python3 -I - "$O" <<'PY'
-import json, os, sys
-import xml.etree.ElementTree as ET
+/usr/bin/python3 -I - <<'PY'
+import json, os
 from xml.sax.saxutils import escape
-O = sys.argv[1]
-d = json.load(open(os.path.join(O, 'de.json'), encoding='utf-8'))
+O = os.path.expanduser('~/Projects/mp02/overlay')
+d = json.load(open(os.path.join(O, 'de.json')))
 for pkg, strings in d.items():
     w = os.path.join(O, 'work', pkg)
     os.makedirs(os.path.join(w, 'res', 'values-de'), exist_ok=True); os.makedirs(os.path.join(w, 'res', 'values'), exist_ok=True)
@@ -58,27 +37,27 @@ for pkg, strings in d.items():
         v = escape(v).replace("'", "\\'").replace('"', '\\"')
         lines.append('  <string name="%s" formatted="false">%s</string>' % (k, v))
     lines.append('</resources>')
-    open(os.path.join(w, 'res', 'values-de', 'strings.xml'), 'w', encoding='utf-8').write('\n'.join(lines))
-    # Standardtexte (englisch) aus der Ziel-App uebernehmen, damit jede deutsche Zeichenkette eine Vorlage hat
-    src = os.path.join(O, 'work', 'quelle', pkg, 'res', 'values', 'strings.xml')
+    open(os.path.join(w, 'res', 'values-de', 'strings.xml'), 'w').write('\n'.join(lines))
+    import xml.etree.ElementTree as ET
+    APP = {'com.android.mms':'Mms','com.android.dialer':'SimDialer','com.android.contacts':'SimcomContacts','com.android.systemui':'SystemUI','com.android.settings':'Settings','com.android.launcher3':'SimLauncher','com.android.deskclock':'DeskClock','com.android.phone':'TeleService'}[pkg]
+    src = os.path.expanduser('~/Projects/mp02/review/src/%s/resources/res/values/strings.xml' % APP)
     en = {e.get('name'): e for e in ET.parse(src).getroot().findall('string')}
     out = ['<?xml version="1.0" encoding="utf-8"?>', '<resources>']
     for k in strings:
         if k in en:
-            x = ET.tostring(en[k], encoding='unicode').strip()
-            out.append('  ' + (x.replace('<string ', '<string formatted="false" ', 1) if 'formatted' not in x else x))
+            out.append('  ' + ET.tostring(en[k], encoding='unicode').strip().replace('<string ', '<string formatted="false" ', 1) if 'formatted' not in ET.tostring(en[k], encoding='unicode') else '  ' + ET.tostring(en[k], encoding='unicode').strip())
     out.append('</resources>')
-    open(os.path.join(w, 'res', 'values', 'strings.xml'), 'w', encoding='utf-8').write('\n'.join(out))
+    open(os.path.join(w, 'res', 'values', 'strings.xml'), 'w').write('\n'.join(out))
     open(os.path.join(w, 'NAME'), 'w').write(name)
 PY
 
-for pkg in $(/usr/bin/env python3 -I -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1]))))' de.json); do
-  w="work/$pkg"; name=$(cat "$w/NAME")
+for w in work/*/; do
+  pkg=$(basename "$w"); name=$(cat "$w/NAME")
   rm -rf "$w/compiled"; mkdir -p "$w/compiled"
-  "$AAPT2" compile --dir "$w/res" -o "$w/compiled/"
-  "$AAPT2" link -o "out/$name.unsigned.apk" -I work/framework-res.apk --manifest "$w/AndroidManifest.xml" --min-sdk-version 26 --target-sdk-version 27 "$w"/compiled/*.flat
+  tools/aapt2 compile --dir "$w/res" -o "$w/compiled/"
+  tools/aapt2 link -o "out/$name.unsigned.apk" -I tools/framework-res.apk --manifest "$w/AndroidManifest.xml" --min-sdk-version 26 --target-sdk-version 27 "$w"/compiled/*.flat
   cp "out/$name.unsigned.apk" "out/$name.apk"
-  jarsigner -keystore "$KS" -storepass "$KP" -keypass "$KP" -sigalg SHA256withRSA -digestalg SHA-256 "out/$name.apk" "$KA" >/dev/null
+  jarsigner -keystore tools/overlay.jks -storepass $(cat ~/Projects/mp02/overlay/tools/keypass) -keypass $(cat ~/Projects/mp02/overlay/tools/keypass) -sigalg SHA256withRSA -digestalg SHA-256 "out/$name.apk" mp02 >/dev/null
   rm "out/$name.unsigned.apk"
   echo "OK $pkg -> out/$name.apk"
 done

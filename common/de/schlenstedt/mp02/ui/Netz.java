@@ -13,36 +13,13 @@ import java.net.URL;
 import java.net.URLEncoder;
 
 /**
- * Verbindung zu einer selbst betriebenen Schnittstelle (server/api.php) fuer Listen und Frage.
- *
- * Die Adresse steht NICHT im Code: Sie kommt aus der Datei /sdcard/MP02/server.txt (eine Zeile, z. B.
- * https://example.org/mp02/api.php). Fehlt die Datei oder ist sie leer, bleiben diese Funktionen aus und
- * call() meldet "Kein Server eingerichtet" (common_no_server) – die App spricht dann mit keinem Server.
- *
+ * Verbindung zur eigenen Schnittstelle auf netcup (Listen, Claude).
  * Der Zugangsschluessel kommt einmalig als Datei Download/mp02_token_<app>.txt aufs Telefon,
- * wird beim Start der App uebernommen und die Datei danach geloescht.
+ * wird beim Start der App (einrichten.sh startet sie gleich nach dem Kopieren) uebernommen und die Datei geloescht.
  */
 public final class Netz {
-    /** Datei mit der Server-Adresse; leer oder fehlend = Netzfunktionen aus. */
-    public static final String SERVER_DATEI = "MP02/server.txt";
+    public static final String API = "https://moritzschlenstedt.de/mp02/api.php";
     private Netz() { }
-
-    /** Server-Adresse aus /sdcard/MP02/server.txt; "" wenn nicht eingerichtet. Nur https:// und http:// gelten. */
-    public static String server() {
-        File f = new File(Environment.getExternalStorageDirectory(), SERVER_DATEI);
-        if (!f.isFile()) return "";
-        try (FileInputStream in = new FileInputStream(f)) {
-            String s = new String(read(in), "UTF-8").trim();
-            int nl = s.indexOf('\n');
-            if (nl >= 0) s = s.substring(0, nl).trim();
-            return s.startsWith("https://") || s.startsWith("http://") ? s : "";
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
-    /** true, wenn eine Server-Adresse eingerichtet ist. */
-    public static boolean aktiv() { return !server().isEmpty(); }
 
     public static String token(Context c) {
         SharedPreferences p = c.getSharedPreferences("netz", Context.MODE_PRIVATE);
@@ -71,9 +48,7 @@ public final class Netz {
 
     /** GET (form == null) oder POST mit Formularfeldern {name, wert, name, wert, …}. */
     public static String call(Context c, String query, String... form) throws Exception {
-        String api = server();
-        if (api.isEmpty()) throw new Exception(Punkt.text(c, "common_no_server", "No server set up (MP02/server.txt)"));
-        HttpURLConnection h = (HttpURLConnection) new URL(api + (query == null ? "" : "?" + query)).openConnection();
+        HttpURLConnection h = (HttpURLConnection) new URL(API + (query == null ? "" : "?" + query)).openConnection();
         h.setConnectTimeout(10000);
         h.setReadTimeout(form.length > 0 ? 60000 : 15000);
         h.setRequestProperty("X-Token", token(c));

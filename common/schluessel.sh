@@ -8,6 +8,8 @@
 # Wichtig: Alle Apps und Overlays mit DEMSELBEN Schluessel signieren; Updates gehen nur mit dem Schluessel,
 # mit dem eine App zuerst installiert wurde.
 ROOT="${ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+# Private Werkstatt: der Schluessel der installierten Apps liegt in overlay/tools (nie committen)
+if [ -z "${MP02_KEYSTORE:-}" ] && [ -f "$ROOT/overlay/tools/overlay.jks" ]; then MP02_KEYSTORE="$ROOT/overlay/tools/overlay.jks"; MP02_KEYPASS="$(cat "$ROOT/overlay/tools/keypass")"; fi
 KS="${MP02_KEYSTORE:-$ROOT/keys/debug.jks}"
 KA="${MP02_KEY_ALIAS:-mp02}"
 if [ -n "${MP02_KEYPASS:-}" ]; then KP="$MP02_KEYPASS"

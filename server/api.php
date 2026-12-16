@@ -1,17 +1,11 @@
 <?php
-// MP02-Schnittstelle zum Selbstbetreiben: Listen (App „Listen“) und Fragen an Claude (App „Frage“).
-// Einrichtung:
-//   1. Datenordner AUSSERHALB des Webordners anlegen, z. B. /var/lib/mp02, und den Pfad in der
-//      Umgebungsvariable MP02_DATA setzen (oder unten den Standard anpassen).
-//   2. Dort die Datei "token" mit einem langen Zufallswert anlegen (chmod 600). Dieselbe Zeichenfolge kommt
-//      aufs Telefon als Download/mp02_token_listen.txt bzw. mp02_token_frage.txt.
-//   3. Optional: Anthropic-API-Schluessel in die Datei "anthropic_key". Ohne Schluessel antwortet „Frage“
-//      mit einer Platzhalter-Antwort (kostenloser Test der ganzen Kette).
-//   4. Auf dem Telefon die Adresse dieser Datei in /sdcard/MP02/server.txt eintragen.
-// Zugriff nur mit Token (Kopfzeile X-Token). Diese Datei enthaelt keine Geheimnisse.
+// MP02-Schnittstelle auf netcup: Listen und Claude-Hilfe.
+// Daten liegen ausserhalb des Webordners in /automat/mp02. Zugriff nur mit Token (Kopfzeile X-Token).
+// Ohne Anthropic-Schluessel antwortet „Frage“ mit einer Platzhalter-Antwort (kostenloser Test der ganzen Kette).
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
-define('DIR', rtrim((string)(getenv('MP02_DATA') ?: dirname(__DIR__, 2) . '/mp02-data'), '/'));
+// Webserver sieht den vollen Pfad, SSH nur den Chroot: Datenordner relativ zum Webordner bestimmen
+define('DIR', dirname(__DIR__, 3) . '/automat/mp02');
 
 function fail(int $code, string $msg): never { http_response_code($code); echo json_encode(['fehler' => $msg]); exit; }
 
@@ -81,9 +75,9 @@ function frage(string $q, array &$d): string {
     if ($q === '') return 'Bitte eine Frage eingeben.';
     $key = trim((string)@file_get_contents(DIR . '/anthropic_key'));
     if ($key === '') return "Platzhalter (noch kein API-Schlüssel hinterlegt). Deine Frage kam an: „{$q}“";
-    $system = 'Du hilfst einer Person auf ihrem Tastentelefon Punkt MP02 (2-Zoll-Bildschirm, keine Apps, kein Browser). '
+    $system = 'Du hilfst Moritz auf seinem Tastentelefon Punkt MP02 (2-Zoll-Bildschirm, keine Apps, kein Browser). '
         . 'Antworte auf Deutsch, knapp und konkret: höchstens 5 kurze Sätze, kein Markdown, keine Listen mit Sternchen. '
-        . 'Wenn jemand etwas auf eine Liste setzen will, nutze das Werkzeug auf_liste. Vorhandene Listen: ' . implode(', ', array_keys($d)) . '.';
+        . 'Wenn er etwas auf eine Liste setzen will, nutze das Werkzeug auf_liste. Vorhandene Listen: ' . implode(', ', array_keys($d)) . '.';
     $tools = [[
         'name' => 'auf_liste',
         'description' => 'Setzt einen Eintrag auf eine Liste (z. B. Einkauf, Erledigen).',

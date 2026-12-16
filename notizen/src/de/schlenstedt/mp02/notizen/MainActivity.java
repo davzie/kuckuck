@@ -87,13 +87,13 @@ public class MainActivity extends Activity {
         k = Punkt.scale(this);
         liste = new Punkt.Liste(this);
         seite = new Seite(this);
-        feld = new Eingabe(this, getString(R.string.new_note));
+        feld = new Eingabe(this, "");   // wie Punkt: leeres Blatt, kein Platzhalter
         feld.setSingleLine(false);
         feld.setGravity(Gravity.TOP | Gravity.START);
         feld.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         feld.setImeOptions(EditorInfo.IME_FLAG_NO_ENTER_ACTION);
         feld.setHorizontallyScrolling(false);
-        feld.setMaxLines(6);
+        feld.setMaxLines(6); feld.setMinLines(5);   // „Speichern“ steht wie bei Punkt unten (Grundlinie um 213)
         feld.setBackground(null);
         feld.setHintTextColor(Punkt.FAINT);
         feld.setPadding(5, (int) (15 * k), (int) (19 * k), 0);
@@ -106,15 +106,15 @@ public class MainActivity extends Activity {
         box.addView(speichern);
         titel = text(24, Punkt.FG);
         titel.setPadding(Punkt.FOCUS_X, (int) (10 * k), 5, (int) (10 * k));
-        toast = text(16, Punkt.DIM);
-        toast.setGravity(Gravity.CENTER);
-        toast.setPadding(5, 4, 5, 4);
+        toast = text(24, Punkt.FG);   // wie Punkts Meldung: allein und mittig, Zeilengroesse
+        toast.setGravity(Gravity.CENTER); toast.setSingleLine(false);
+        toast.setPadding(Punkt.ROW_X, 0, Punkt.ROW_X, 0);
         FrameLayout root = new FrameLayout(this);
         root.addView(liste);
         root.addView(seite);
         root.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
         root.addView(titel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
-        root.addView(toast, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        root.addView(toast, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         toast.setVisibility(View.GONE);
         if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
@@ -162,7 +162,8 @@ public class MainActivity extends Activity {
         for (String s : e) it.add(new Punkt.Item(s));
         liste.set(it, sel);
         liste.hint = "";
-        titel.setText(t == null ? "" : t);
+        titel.setText(""); liste.ueberschrift = t == null || t.isEmpty() ? null : t;   // Titel wie bei Punkt direkt ueber der Auswahl
+        if (e.size() == 2 && e.contains(getString(R.string.no)) && e.contains(getString(R.string.yes))) { liste.frage = t; titel.setText(""); }   // Rueckfrage wie bei Punkt: grauer Grund
         wahl = w; menueZurueck = zurueck; menueHoch = hoch;
         zeige(MENUE);
     }
@@ -227,9 +228,13 @@ public class MainActivity extends Activity {
 
     void leseMenue() {
         final File f = offen;
-        final String bearbeiten = getString(R.string.edit), alsSms = getString(R.string.send_as_sms);
-        menue(null, Arrays.asList(bearbeiten, alsSms, getString(R.string.delete)), 0, e -> {
+        final String bearbeiten = getString(R.string.edit), alsSms = getString(R.string.send_as_sms), erinnerung = getString(R.string.add_reminder);
+        menue(null, Arrays.asList(bearbeiten, alsSms, erinnerung, getString(R.string.delete)), 0, e -> {
             if (e.equals(bearbeiten)) schreiben(f);
+            else if (e.equals(erinnerung)) {   // wie Punkt: Erinnerung zur Notiz, gestellt in der Uhr (klingelt mit dem Notiztitel)
+                String t = lesen(f).trim(); int nl = t.indexOf('\n'); if (nl > 0) t = t.substring(0, nl); if (t.length() > 40) t = t.substring(0, 40);
+                if (!Apps.starte(this, new Intent(android.provider.AlarmClock.ACTION_SET_ALARM).putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, t), Apps.WECKER)) melde(getString(R.string.no_clock_app));
+            }
             else if (e.equals(alsSms)) {
                 oeffnen(f, true);
                 if (!Apps.starte(this, new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")).putExtra("sms_body", lesen(f)), Apps.NACHRICHTEN)) melde(getString(R.string.no_messages_app));
@@ -239,7 +244,7 @@ public class MainActivity extends Activity {
 
     void loeschenFragen(final File f, final Runnable nein) {
         final String ja = getString(R.string.yes);
-        menue(getString(R.string.delete_note_q), Arrays.asList(getString(R.string.no), ja), 0, e -> { // „Nein“ zuerst wie in Nachrichten und Wecker
+        menue(getString(R.string.delete_note_q), Arrays.asList(ja, getString(R.string.no)), 0, e -> { // wie bei Punkt: „Notiz löschen?“ mit Ja vorn
             if (!e.equals(ja)) { nein.run(); return; }
             boolean weg = f == null || f.delete();
             if (f != null && weg) scan(f);
@@ -281,7 +286,7 @@ public class MainActivity extends Activity {
         catch (IOException e) { ok = false; }
         scan(offen);
         if (!schliessen) return;
-        if (ok) { oeffnen(offen, false); melde(getString(R.string.saved)); }
+        if (ok) { zurListe(); melde(getString(R.string.saved)); }   // wie Punkt: zurueck zur Liste, „Notiz gespeichert“
         else { zurListe(); melde(getString(R.string.save_failed)); }
     }
 
@@ -297,7 +302,7 @@ public class MainActivity extends Activity {
         if (modus == SCHREIBEN && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
             if (c == KeyEvent.KEYCODE_DPAD_CENTER) { schreibMenue(); return true; }
-            if (c == KeyEvent.KEYCODE_BACK) { speichern(true); return true; }
+            if (c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_CALL) { speichern(true); return true; }   // Anruftaste speichert wie bei Punkt
             if (c == KeyEvent.KEYCODE_DPAD_DOWN && zeile(false) >= zeile(true)) { schreibMenue(); return true; }
         }
         return super.dispatchKeyEvent(e);
@@ -325,6 +330,11 @@ public class MainActivity extends Activity {
                 if (modus == MENUE) { menueZurueck.run(); return true; }
                 return super.onKeyDown(c, e);
             case KeyEvent.KEYCODE_POUND: if (modus == LISTE) { selListe = liste.selected(); schreiben(null); } return true;
+            case KeyEvent.KEYCODE_F1:   // wie Punkt: Nachrichtentaste schickt die Notiz als SMS
+                if (modus == LISTE && it != null && it.tag instanceof File
+                    && !Apps.starte(this, new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")).putExtra("sms_body", lesen((File) it.tag)), Apps.NACHRICHTEN))
+                    melde(getString(R.string.no_messages_app));
+                return true;
             case KeyEvent.KEYCODE_0: case KeyEvent.KEYCODE_DEL:
                 if (modus == LISTE && it != null && it.tag instanceof File) { selListe = liste.selected(); loeschenFragen((File) it.tag, this::zurListe); }
                 return true;

@@ -7,9 +7,9 @@
     <string name="common_not_mapped">This place is not mapped</string>
     <string name="common_locating_unreachable">Location service unreachable</string>
     <string name="common_no_connection">No connection</string>
-    <string name="common_no_server">No server set up (MP02/server.txt)</string>
     <string name="common_home">Home</string>
     <string name="ask_hint">Question for Claude</string>
+    <string name="ask">Ask</string>
     <string name="thinking">Claude is thinking …</string>
     <string name="no_answer">No answer</string>
     <string name="no_connection_no_access">No connection – access missing</string>

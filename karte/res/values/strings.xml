@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Maps</string>
-    <string name="search_hint">Place, address or stop</string>
+    <string name="search_hint">Search</string>
     <string name="searching">Searching …</string>
     <string name="searching_stops">Searching stops …</string>
     <string name="searching_place">Looking up the place …</string>
@@ -83,7 +83,6 @@
     <string name="common_not_mapped">This place is not mapped</string>
     <string name="common_locating_unreachable">Location service unreachable</string>
     <string name="common_no_connection">No connection</string>
-    <string name="common_no_server">No server set up (MP02/server.txt)</string>
     <string name="common_home">Home</string>
     <string name="setup_home_hint">Type your address, then Dot to search</string>
     <string name="setup_home_pick">Choose your home, then press 0 to save it</string>

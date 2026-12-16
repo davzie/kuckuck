@@ -23,6 +23,7 @@ public class Plan extends BroadcastReceiver {
         int id, h, m, tage; // tage: Bit 0 = Mo … Bit 6 = So; 0 = einmal
         boolean an = true;
         String ton = "";
+        String name = ""; // Erinnerung (z. B. aus Notizen): steht beim Klingeln statt „Alarm“
         // Wie bei Mudita je Wecker oder fuer alle (Standard). -1 = wie Standard.
         int anschwellen = -1; // Sekunden bis volle Lautstaerke, 0 = sofort laut
         int vorwecken = -1;   // Minuten vorher ein leiser Gong, 0 = aus
@@ -56,7 +57,7 @@ public class Plan extends BroadcastReceiver {
                 JSONObject o = a.getJSONObject(i);
                 W w = new W();
                 w.id = o.optInt("id"); w.h = o.optInt("h"); w.m = o.optInt("m"); w.tage = o.optInt("tage");
-                w.an = o.optBoolean("an", true); w.ton = o.optString("ton", "");
+                w.an = o.optBoolean("an", true); w.ton = o.optString("ton", ""); w.name = o.optString("name", "");
                 felder(o, w);
                 l.add(w);
             }
@@ -74,7 +75,7 @@ public class Plan extends BroadcastReceiver {
     }
 
     static JSONObject json(W w) throws Exception {
-        return new JSONObject().put("id", w.id).put("h", w.h).put("m", w.m).put("tage", w.tage).put("an", w.an).put("ton", w.ton)
+        return new JSONObject().put("id", w.id).put("h", w.h).put("m", w.m).put("tage", w.tage).put("an", w.an).put("ton", w.ton).put("name", w.name)
             .put("anschwellen", w.anschwellen).put("vorwecken", w.vorwecken).put("schlummer", w.schlummer)
             .put("wiederholen", w.wiederholen).put("vibration", w.vibration);
     }
@@ -111,7 +112,7 @@ public class Plan extends BroadcastReceiver {
         if (id == AUFWACHEN) return s;
         for (W w : laden(c)) if (w.id == id) {
             W r = new W();
-            r.id = w.id; r.h = w.h; r.m = w.m; r.tage = w.tage; r.an = w.an;
+            r.id = w.id; r.h = w.h; r.m = w.m; r.tage = w.tage; r.an = w.an; r.name = w.name;
             r.ton = w.ton.isEmpty() ? s.ton : w.ton;
             r.anschwellen = w.anschwellen < 0 ? s.anschwellen : w.anschwellen;
             r.vorwecken = w.vorwecken < 0 ? s.vorwecken : w.vorwecken;

@@ -54,6 +54,7 @@ import java.util.concurrent.Executors;
  * Verbesserungen: eine Mitteilung je Nachricht (ein Ton), Datenbank nur im Hintergrund, kein Abfragen im Takt.
  */
 public class MainActivity extends Activity {
+    int vorlageNr = -1; // bearbeitete Vorlage (-1 = neue)
     static final int LISTE = 0, FADEN = 1, SCHREIBEN = 2, NUMMER = 3, VORLAGE_NEU = 4, MENUE = 5, KONTAKTE = 6, VORLAGEN = 7;
     static final String TRENN = "\u001e";
 
@@ -80,6 +81,13 @@ public class MainActivity extends Activity {
     Wahl wahl;
     Runnable menueZurueck, menueHoch;
     List<Punkt.Item> kontakte;
+    // Neue Nachricht wie bei Punkt (NewMultiPickContactsSendActivity): „Nummer hinzufuegen“ und „Suchen“ sind Eingabezeilen
+    // in der Liste, darunter die Kontakte mit Kaestchen; „Speichern“ erscheint oben, sobald jemand angehakt ist.
+    Eingabe feld;
+    String such = "", nrFeld = "";
+    final LinkedHashMap<String, String> haken = new LinkedHashMap<>();   // Nummer -> Name
+    final List<String> mehrere = new ArrayList<>();   // weitere Empfaenger der naechsten Nachricht
+    boolean feldBau;
 
     final Runnable neuLaden = () -> {
         if (modus == FADEN || modus == SCHREIBEN) ladeFaden(false);
@@ -122,15 +130,33 @@ public class MainActivity extends Activity {
         spalte.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         titel = text(24, Punkt.FG);
         titel.setPadding(Punkt.FOCUS_X, (int) (10 * Punkt.scale(this)), 5, (int) (10 * Punkt.scale(this)));
-        toast = text(16, Punkt.DIM);
-        toast.setGravity(Gravity.CENTER);
-        toast.setPadding(5, 4, 5, 4);
+        toast = text(24, Punkt.FG);   // wie Punkts Meldung: allein und mittig, Zeilengroesse
+        toast.setGravity(Gravity.CENTER); toast.setSingleLine(false);
+        toast.setPadding(Punkt.ROW_X, 0, Punkt.ROW_X, 0);
         FrameLayout root = new FrameLayout(this);
         root.addView(zeilen);
         root.addView(spalte);
         root.addView(liste);
+        feld = new Eingabe(this, "");
+        feld.setTextSize(TypedValue.COMPLEX_UNIT_PX, Punkt.FOCUS_T * Punkt.scale(this));
+        feld.setHintTextColor(Punkt.FAINT);
+        feld.setBackground(null);
+        feld.setPadding(Punkt.FOCUS_X, 0, 5, 0);
+        feld.setIncludeFontPadding(false);
+        feld.setVisibility(View.GONE);
+        feld.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence a, int b, int c, int d) { }
+            public void onTextChanged(CharSequence a, int b, int c, int d) { }
+            public void afterTextChanged(android.text.Editable e) {
+                if (feldBau || modus != KONTAKTE) return;
+                Punkt.Item it = liste.current();
+                if (it == null || !it.feld) return;
+                if ("such".equals(it.tag)) { such = e.toString(); empfaenger("such"); } else nrFeld = e.toString();
+            }
+        });
+        root.addView(feld, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (Punkt.FOCUS_H * Punkt.scale(this)), Gravity.TOP));
         root.addView(titel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
-        root.addView(toast, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        root.addView(toast, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         toast.setVisibility(View.GONE);
         zeige(LISTE);
@@ -171,6 +197,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() { bg.shutdown(); super.onDestroy(); }
 
     void zeige(int m) {
+        if (m == LISTE) mehrere.clear();
         modus = m;
         boolean schreibt = m == SCHREIBEN || m == NUMMER || m == VORLAGE_NEU;
         zeilen.setVisibility(m == LISTE ? View.VISIBLE : View.GONE);
@@ -179,6 +206,7 @@ public class MainActivity extends Activity {
         box.setVisibility(schreibt ? View.VISIBLE : View.GONE);
         sendenAn.setVisibility(m == SCHREIBEN ? View.VISIBLE : View.GONE);
         liste.setVisibility(m == MENUE || m == KONTAKTE || m == VORLAGEN ? View.VISIBLE : View.GONE);
+        if (m != KONTAKTE) { feld.setVisibility(View.GONE); feld.hideKeyboard(); }
         titel.setVisibility(m == MENUE && titel.getText().length() > 0 ? View.VISIBLE : View.GONE);
         Sms.offen = m == FADEN || m == SCHREIBEN ? faden : -1;
         if (schreibt) { eingabe.requestFocus(); eingabe.setSelection(eingabe.getText().length()); }
@@ -198,14 +226,17 @@ public class MainActivity extends Activity {
         for (String s : eintraege) it.add(new Punkt.Item(s));
         liste.set(it, sel);
         liste.hint = "";
-        titel.setText(t == null ? "" : t);
+        titel.setText(""); liste.ueberschrift = t == null || t.isEmpty() ? null : t;   // Titel wie bei Punkt direkt ueber der Auswahl
+        if (eintraege.size() == 2 && eintraege.contains(getString(R.string.no))) { liste.frage = t; titel.setText(""); }   // Rueckfrage wie bei Punkt: grauer Grund
         wahl = w; menueZurueck = zurueck; menueHoch = hoch;
         zeige(MENUE);
     }
 
+    /** Wie bei Punkt: „Nachricht löschen?“ und „Diese Vorlage löschen?“ mit Ja vorn, sonst Nein vorn. */
     void frage(String t, Runnable ja, Runnable nein) {
         final String jaText = getString(R.string.yes);
-        menue(t, Arrays.asList(getString(R.string.no), jaText), 0, e -> (jaText.equals(e) ? ja : nein).run(), nein, null);
+        boolean jaVorn = t.equals(getString(R.string.delete_message_q)) || t.equals(getString(R.string.delete_template_q));
+        menue(t, jaVorn ? Arrays.asList(jaText, getString(R.string.no)) : Arrays.asList(getString(R.string.no), jaText), 0, e -> (jaText.equals(e) ? ja : nein).run(), nein, null);
     }
 
     /** Aufruf von aussen: sms:/smsto:-Adresse, Text teilen, oder Tippen auf die Mitteilung. */
@@ -270,6 +301,7 @@ public class MainActivity extends Activity {
     // ---------- Konversation ----------
 
     void oeffnen(long id, String nummer) {
+        mehrere.clear();   // weitere Empfaenger gehoeren nur zur Nachricht, in der sie gewaehlt wurden
         faden = id; nr = nummer == null ? "" : nummer; name = Sms.NAMEN.containsKey(nr) ? Sms.NAMEN.get(nr) : nr;
         sendenAn.setText(getString(R.string.send_to, name));
         fadenView.set(name, new ArrayList<Faden.B>(), -1);
@@ -326,7 +358,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (faden != f) return;
                 name = wer;
-                sendenAn.setText(getString(R.string.send_to, wer));
+                if (mehrere.isEmpty()) sendenAn.setText(getString(R.string.send_to, wer));
                 fadenView.set(wer, l, start);
             });
         });
@@ -357,7 +389,13 @@ public class MainActivity extends Activity {
         zeige(FADEN);
         melde(getString(R.string.sending));
         final String an = nr;
-        bg.execute(() -> { Sms.senden(getApplicationContext(), an, t); runOnUiThread(() -> ladeFaden(false)); });
+        final List<String> weitere = new ArrayList<>(mehrere);
+        mehrere.clear();
+        bg.execute(() -> {
+            Sms.senden(getApplicationContext(), an, t);
+            for (String w : weitere) Sms.senden(getApplicationContext(), w, t);   // mehrere Empfaenger: je eine SMS
+            runOnUiThread(() -> ladeFaden(false));
+        });
     }
 
     /** Menue unter dem Schreibfeld (wie im Original: Senden an …, Als Entwurf speichern, …). */
@@ -429,6 +467,8 @@ public class MainActivity extends Activity {
 
     void anrufen(String n) {
         if (n == null || n.isEmpty()) return;
+        // wie Punkt: Anrufen ruft direkt an (ohne Erlaubnis: Waehlfeld mit der Nummer)
+        try { if (checkSelfPermission(android.Manifest.permission.CALL_PHONE) == android.content.pm.PackageManager.PERMISSION_GRANTED) { startActivity(new Intent(Intent.ACTION_CALL, Uri.fromParts("tel", n, null))); return; } } catch (Exception ignored) { }
         if (!Apps.starte(this, new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", n, null)), Apps.TELEFON)) melde(getString(R.string.no_phone_app));
     }
 
@@ -448,31 +488,80 @@ public class MainActivity extends Activity {
 
     // ---------- Empfaenger, Vorlagen ----------
 
-    /** Neue Nachricht: Empfaenger waehlen (Nummer eingeben oder Kontakt). */
+    /** Neue Nachricht: Empfaenger waehlen – wie bei Punkt: Nummer eintippen, Kontakte suchen und anhaken, Speichern. */
     void kontakte() {
-        List<Punkt.Item> it = new ArrayList<>();
-        it.add(new Punkt.Item(getString(R.string.enter_number), getString(R.string.to), null));
-        if (kontakte != null) it.addAll(kontakte);
-        liste.set(it, 0);
-        liste.hint = "";
+        such = ""; nrFeld = ""; haken.clear();
         zeige(KONTAKTE);
+        empfaenger("such");
         if (kontakte != null) return;
         bg.execute(() -> {
             final List<Punkt.Item> k = new ArrayList<>();
             try (Cursor q = getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
                     new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER},
                     null, null, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE LOCALIZED ASC")) {
-                while (q != null && q.moveToNext()) if (q.getString(1) != null) k.add(new Punkt.Item(q.getString(0), q.getString(1), q.getString(1)));
+                while (q != null && q.moveToNext()) if (q.getString(1) != null) k.add(new Punkt.Item(q.getString(0) == null ? q.getString(1) : q.getString(0), null, q.getString(1)));
             } catch (Exception ignored) { }
             runOnUiThread(() -> {
                 kontakte = k;
-                if (modus != KONTAKTE) return;
-                List<Punkt.Item> alle = new ArrayList<>();
-                alle.add(new Punkt.Item(getString(R.string.enter_number), getString(R.string.to), null));
-                alle.addAll(k);
-                liste.set(alle, liste.selected());
+                if (modus == KONTAKTE) { Punkt.Item c = liste.current(); empfaenger(c == null ? "such" : c.tag); }
             });
         });
+    }
+
+    /** Liste der Empfaengerauswahl neu aufbauen; waehle = tag der Zeile, die gewaehlt bleibt. */
+    void empfaenger(Object waehle) {
+        List<Punkt.Item> it = new ArrayList<>();
+        if (!haken.isEmpty()) { Punkt.Item sp = new Punkt.Item(getString(R.string.save), null, "speichern"); sp.rechts = String.valueOf(haken.size()); it.add(sp); }
+        Punkt.Item n = new Punkt.Item(nrFeld.isEmpty() ? getString(R.string.add_number) : nrFeld, null, "nr"); n.feld = true; it.add(n);
+        Punkt.Item f = new Punkt.Item(such.isEmpty() ? getString(R.string.search) : such, null, "such"); f.feld = true; it.add(f);
+        String s = such.trim().toLowerCase(Locale.getDefault());
+        if (kontakte != null) for (Punkt.Item k : kontakte) {
+            String nr0 = (String) k.tag;
+            if (!s.isEmpty() && !k.text.toLowerCase(Locale.getDefault()).contains(s) && !nr0.replace(" ", "").contains(s)) continue;
+            Punkt.Item x = new Punkt.Item(k.text, null, nr0);
+            x.haken = haken.containsKey(nr0) ? 2 : 1;
+            it.add(x);
+        }
+        int sel = 0;
+        for (int i = 0; i < it.size(); i++) if (waehle != null && waehle.equals(it.get(i).tag)) sel = i;
+        liste.set(it, sel);
+        liste.hint = "";
+        liste.versatz = VERSATZ;
+        feldZeigen();
+    }
+
+    static final int VERSATZ = 9;   // Punkts Empfaengerauswahl steht 9 Punkte tiefer als seine anderen Listen (am MP02 gemessen)
+
+    /** Ist eine Eingabezeile gewaehlt, steht dort das Textfeld (40 gross, wie Punkts EditText2 mit Fokus). */
+    void feldZeigen() {
+        Punkt.Item it = liste.current();
+        if (modus != KONTAKTE || it == null || !it.feld) { feld.setVisibility(View.GONE); feld.hideKeyboard(); liste.requestFocus(); return; }
+        boolean nr0 = "nr".equals(it.tag);
+        feldBau = true;
+        feld.setInputType(nr0 ? InputType.TYPE_CLASS_PHONE : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        // Wie bei Punkt: auf Deutsch (und Niederlaendisch) ist der Hinweis im Feld 34 statt 40 gross, damit er passt
+        android.text.SpannableString hin = new android.text.SpannableString(getString(nr0 ? R.string.add_number : R.string.search));
+        String sp = Locale.getDefault().getLanguage();
+        if (sp.equals("de") || sp.equals("nl")) hin.setSpan(new android.text.style.AbsoluteSizeSpan((int) (34 * Punkt.scale(this))), 0, hin.length(), 0);
+        feld.setHint(hin);
+        String t = nr0 ? nrFeld : such;
+        if (!t.equals(feld.getText().toString())) { feld.setText(t); }
+        feld.setSelection(feld.getText().length());
+        feldBau = false;
+        float k = Punkt.scale(this);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) feld.getLayoutParams();
+        int top = (int) ((Punkt.kopf(liste.getHeight() / k) + VERSATZ) * k);
+        if (lp.topMargin != top) { lp.topMargin = top; feld.setLayoutParams(lp); }
+        feld.setVisibility(View.VISIBLE);
+        feld.requestFocus();
+    }
+
+    /** Speichern: an die angehakten Empfaenger schreiben (der erste bekommt den Verlauf, die anderen je eine SMS). */
+    void speichern() {
+        if (haken.isEmpty()) return;
+        List<String> n = new ArrayList<>(haken.keySet());
+        mehrere.clear(); mehrere.addAll(n.subList(1, n.size()));
+        neuAn(n.get(0));
     }
 
     void neuAn(final String an) {
@@ -484,6 +573,11 @@ public class MainActivity extends Activity {
                 if (t < 0) { zeige(LISTE); melde(getString(R.string.number_not_possible)); return; }
                 if (umzugVon >= 0) { prefs.edit().remove("t" + umzugVon).apply(); umzugVon = -1; } // Entwurf ist mit umgezogen
                 oeffnen(t, an);
+                if (!mehrere.isEmpty()) {
+                    StringBuilder b = new StringBuilder(Sms.name(this, an));
+                    for (String w : mehrere) b.append(", ").append(haken.containsKey(w) ? haken.get(w) : w);
+                    sendenAn.setText(getString(R.string.send_to, b.toString()));
+                }
                 schreiben();
             });
         });
@@ -515,12 +609,35 @@ public class MainActivity extends Activity {
     // ---------- Tasten ----------
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (modus == KONTAKTE && feld.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
+            int c = e.getKeyCode();
+            Punkt.Item it = liste.current();
+            if (c == KeyEvent.KEYCODE_DPAD_UP || c == KeyEvent.KEYCODE_DPAD_DOWN) {
+                if (liste.move(c == KeyEvent.KEYCODE_DPAD_UP ? -1 : 1)) feldZeigen();
+                return true;
+            }
+            if (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) {
+                if (it != null && "nr".equals(it.tag) && !nrFeld.trim().isEmpty()) { haken.put(nrFeld.trim(), nrFeld.trim()); nrFeld = ""; speichern(); }
+                return true;
+            }
+            if (c == KeyEvent.KEYCODE_BACK) { mitText = null; umzugVon = -1; zeige(LISTE); ladeListe(); return true; }
+        }
         if (box.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
             String t = eingabe.getText().toString().trim();
+            if (c == KeyEvent.KEYCODE_CALL && modus == SCHREIBEN) { senden(); return true; }   // Anruftaste sendet wie bei Punkt
             if (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) {
                 if (modus == SCHREIBEN) senden();
                 else if (modus == NUMMER) { if (t.isEmpty()) melde(getString(R.string.to)); else neuAn(t); }
+                else if (vorlageNr >= 0) {   // vorhandene Vorlage: Menue „Speichern · Löschen“ wie Punkt
+                    final int nr = vorlageNr; final boolean ins = einfuegen;
+                    final String sp = getString(R.string.save), lo = getString(R.string.delete);
+                    menue(null, Arrays.asList(sp, lo), 0, x -> {
+                        List<String> v = vorlagenText();
+                        if (nr < v.size()) { if (x.equals(lo) || t.isEmpty()) v.remove(nr); else v.set(nr, t); }
+                        vorlagenSichern(v); vorlageNr = -1; vorlagen(ins);
+                    }, () -> zeige(VORLAGE_NEU), null);
+                }
                 else { if (!t.isEmpty()) { List<String> v = vorlagenText(); v.add(t); vorlagenSichern(v); } vorlagen(einfuegen); }
                 return true;
             }
@@ -560,8 +677,8 @@ public class MainActivity extends Activity {
                 switch (c) {
                     case KeyEvent.KEYCODE_DPAD_UP:
                         if (modus == MENUE && liste.selected() == 0 && menueHoch != null) { menueHoch.run(); return true; }
-                        liste.move(-1); return true;
-                    case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
+                        liste.move(-1); if (modus == KONTAKTE) feldZeigen(); return true;
+                    case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); if (modus == KONTAKTE) feldZeigen(); return true;
                     case KeyEvent.KEYCODE_BACK:
                         if (modus == MENUE) menueZurueck.run();
                         else if (modus == VORLAGEN && einfuegen) schreiben();
@@ -578,13 +695,11 @@ public class MainActivity extends Activity {
                         if (it == null) return true;
                         if (modus == MENUE) wahl.nimm(it.text);
                         else if (modus == KONTAKTE) {
-                            if (it.tag != null) neuAn((String) it.tag);
-                            else {
-                                eingabe.setSingleLine(true);
-                                eingabe.setInputType(InputType.TYPE_CLASS_PHONE);
-                                eingabe.setHint(getString(R.string.to));
-                                eingabe.setText("");
-                                zeige(NUMMER);
+                            if ("speichern".equals(it.tag)) speichern();
+                            else if (it.tag instanceof String && !it.feld) {
+                                String n = (String) it.tag;
+                                if (haken.containsKey(n)) haken.remove(n); else haken.put(n, it.text);
+                                empfaenger(n);
                             }
                         } else if (it.tag == null) {
                             eingabe.setSingleLine(false);
@@ -592,9 +707,19 @@ public class MainActivity extends Activity {
                             eingabe.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
                             eingabe.setHint(getString(R.string.new_template));
                             eingabe.setText("");
+                            vorlageNr = -1;
                             zeige(VORLAGE_NEU);
                         } else if (einfuegen) { mitText = it.text; schreiben(); }
-                        else { mitText = it.text; kontakte(); }
+                        else {   // wie Punkt: aus der Vorlagenliste wird bearbeitet, verschickt wird nur aus dem Schreibmenue
+                            eingabe.setSingleLine(false);
+                            eingabe.setMaxLines(4);
+                            eingabe.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+                            eingabe.setHint(getString(R.string.new_template));
+                            eingabe.setText(it.text);
+                            eingabe.setSelection(it.text.length());
+                            vorlageNr = (Integer) it.tag;
+                            zeige(VORLAGE_NEU);
+                        }
                         return true;
                     default: return super.onKeyDown(c, e);
                 }
@@ -605,7 +730,10 @@ public class MainActivity extends Activity {
                 switch (c) {
                     case KeyEvent.KEYCODE_DPAD_UP: zeilen.move(-1); return true;
                     case KeyEvent.KEYCODE_DPAD_DOWN: zeilen.move(1); return true;
-                    case KeyEvent.KEYCODE_POUND: kontakte(); return true;
+                    case KeyEvent.KEYCODE_POUND: case KeyEvent.KEYCODE_F1: kontakte(); return true;   // F1 wie Punkt: neue Nachricht
+                    case KeyEvent.KEYCODE_F3:   // wie Punkt: Kontakt zur Konversation zeigen bzw. anlegen
+                        if (k != null) try { startActivity(new Intent(android.provider.ContactsContract.Intents.SHOW_OR_CREATE_CONTACT, Uri.parse("tel:" + k.nr))); } catch (Exception ignored) { }
+                        return true;
                     case KeyEvent.KEYCODE_CALL: if (k != null) anrufen(k.nr); return true;
                     case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
                         if (z == null) return true;

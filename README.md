@@ -1,169 +1,68 @@
-<img src="kuckuck.svg" width="120" alt="kuckuck">
+# kuckuck – eigene Software für das Punkt MP02 (1. Generation)
 
-# kuckuck
+Ziel: die Gestaltung von Punkt behalten (Aufbau, Töne, Taube), Punkts fehlerhafte Apps durch eigene, sparsame ersetzen und neue ergänzen („kuckuck“, früher „MP02 Rebirth“).
+Leitregel: so wenig Akkuverbrauch wie möglich – nichts läuft im Hintergrund, was nicht muss.
 
-Extended firmware for the Punkt MP02 (first generation). Formerly “MP02 Rebirth”.
+## Apps
+Die eine Liste aller Apps ist `apps.txt` (Ordner, Paketname, Bau, Umfang); alle Skripte lesen sie.
+Stand: alle Apps bauen; am Gerät gelaufen sind bisher nur die älteren (siehe `VOR_ORT.md`, Abschnitt „Ungetestet am Gerät“).
 
-Replacement apps and fixes for the **Punkt MP02** (1st generation, Android 8.1) keypad phone.
-The goal: keep Punkt's design (layout, sounds, the dove), replace the buggy stock apps with lean ones,
-and add a few new ones – with battery life as the first rule. All apps are in **English and German** and follow the
-phone's language (see [Languages](#languages)).
-
-> **Status: preview – testers wanted.** All apps build, but several core apps (home screen, phone, contacts,
-> messages, alarm clock, notes) have **never run on a real MP02**. Please only try this if you can recover your
-> phone yourself, and report what you find (see [CONTRIBUTING.md](CONTRIBUTING.md) and [TESTING.md](TESTING.md)).
-
-## Follow along
-
-- **New versions:** from 1.5 on, the phone looks for a new release once a week and tells you in the status menu
-  (key up on the idle screen): “kuckuck 1.6 is out”. Installing still happens from a computer. Until then:
-  on GitHub choose **Watch → Custom → Releases**.
-- **How it should look:** [DESIGN.md](DESIGN.md) – the rules every screen follows, taken from a side-by-side
-  comparison with the original software.
-- **No MP02?** kuckuck also runs as a set of apps on other Android keypad phones – see
-  [Other Android keypad phones](#other-android-keypad-phones-preview).
-- **Tell me what breaks:** open an issue; [TESTING.md](TESTING.md) says what is most useful.
-
-## What it is
-
-| Folder | App | Purpose |
+| Ordner | App | Zweck |
 |---|---|---|
-| `start/` | Start | Home screen in Punkt's layout, without the always-on motion sensor |
-| `telefon/` | Telefon | Dialer, call log, in-call screen (up/down = volume) |
-| `kontakte/` | Kontakte | Contacts with T9 search, favourites, speed dial 2–9 |
-| `nachrichten/` | Nachrichten | Default SMS app: drafts, templates, line-by-line editing (MMS only notified) |
-| `wecker/` | Wecker | Alarms (fade-in, pre-alarm, snooze), timer, stopwatch, bedtime, "Guten Morgen" |
-| `notizen/` | Notizen | Plain .txt notes in `/sdcard/Notizen` |
-| `rechner/` | Rechner | Calculator, keys only (other phones: replaces Punkt's own) |
-| `kalender/` | Kalender | CalDAV (iCloud) calendar with reminders |
-| `karte/` | Karten | Maps and departures in one app: dark map, search for places and stops, walking routes, journeys by bus and train on the map (Transitous, real-time), departure boards |
-| `wetter/` | Wetter | Weather via Open-Meteo |
-| `hoeren/` | Hören | Audiobooks, podcasts, radio |
-| `fokus/` | Fokus | Breathing, meditation, pomodoro, ambient sound loops |
-| `diktat/` | Diktat | Voice memos |
-| `karten/` | Anki | Flashcards through AnkiDroid's public API |
-| `tickets/` | Tickets | Wallet passes (.pkpass) offline |
-| `codes/` | Codes | TOTP two-factor codes, offline |
-| `listen/` | Listen | Shared lists – needs your **own** server (`server/api.php`), off by default |
-| `frage/` | Frage | Questions to Claude – needs your **own** server, off by default |
-| `chat/` | Chat | Signal, Telegram & Co. through your **own** Matrix server and `server/mp02-gateway`, off by default |
-| `helfer/` | Helfer | Brightness, quiet mode, colours, key help, ear detection during calls; **first-time setup** (own menu entry) |
+| `start/` | Startbildschirm | Uhr, Menü, Statusmenü, Benachrichtigungen wie bei Punkt – ohne Dauer-Sensor; eigene Apps vor Punkts Apps |
+| `telefon/` | Telefon | Standard-Telefon-App: Wählfeld, Anrufliste, Gespräch (hoch/runter = Lautstärke) |
+| `kontakte/` | Kontakte | T9-Suche, Favoriten, Kurzwahl 2–9 (gilt auch am Startbildschirm und im Wählfeld) |
+| `nachrichten/` | Nachrichten | Standard-SMS-App: Sprechblasen, Entwürfe, Vorlagen; MMS werden nur gemeldet |
+| `wecker/` | Wecker | Wecker (Anschwellen, Vorwecken, Schlummern), Timer, Stoppuhr, Schlafenszeit, „Guten Morgen“ |
+| `notizen/` | Notizen | einfache .txt-Dateien in `/sdcard/Notizen` |
+| `rechner/` | Rechner | Taschenrechner nur mit Tasten (für andere Telefone, ersetzt dort Punkts eigenen) |
+| `kalender/` | Kalender | iCloud per CalDAV, Erinnerungen; im Termin `#` = Verbindung dorthin, `5` = Ort auf der Karte |
+| `karte/` | Karten | Dunkle Karte, Suche nach Orten und Haltestellen, Fußwege, Verbindungen mit Bus und Bahn auf der Karte (Transitous, Echtzeit), Abfahrtstafeln; GPS nur, solange sie offen ist |
+| `wetter/` | Wetter | Jetzt, 24 Stunden, 7 Tage; `0` = Wetter hier |
+| `hoeren/` | Hören | Hörbücher (Ordner „Hörbücher“) und Podcasts (`Podcasts/feeds.txt`); Wiedergabe über den Audiochip; neue Folgen nur im WLAN beim Laden |
+| `fokus/` | Fokus | Atmen, Meditation, Pomodoro, Klangräume (`/sdcard/Klangraeume`, Schlaf-Timer) – Wartezeit über den Systemwecker |
+| `diktat/` | Diktat | Sprachnotizen als .m4a in „Sprachnotizen“ |
+| `karten/` | Anki | Karteikarten über AnkiDroid im Hintergrund |
+| `tickets/` | Tickets | Wallet-Tickets offline zeigen (braucht libs/zxing-core.jar, liegt nicht im Repo) |
+| `codes/` | Codes | Zwei-Faktor-Codes, ohne Internet |
+| `listen/` | Listen | Einkauf, Erledigen – Abgleich über den eigenen Server (nicht im Release-Paket) |
+| `frage/` | Claude | Fragen an Claude über den eigenen Server (nicht im Release-Paket) |
+| `helfer/` | Helfer | Licht, Ruhe, Lautlos, Farben, Tastenhilfe, Anleitung; Tasten nur beim Klingeln und im Gespräch; **Ersteinrichtung** (eigener Menüeintrag) |
+| `common/` | – | gemeinsame Oberfläche (`Punkt`), Eingabe, Netz, Ortung, `Apps` (eigene App zuerst) |
+| `overlay/` | Übersetzungen | Deutsche Texte für die Punkt-Apps als feste Overlays im Vendor-Abbild |
 
-`apps.txt` is the single list of apps that all scripts read. `common/` holds the shared UI and helpers.
-The former separate departures app (`abfahrten/`) is now part of Karten; the setup assistant removes the old app.
+## Wie die Apps zusammenarbeiten
+- **Telefon ↔ Kontakte ↔ Nachrichten:** „Nachricht senden“, „Nummer speichern“, „Kontakt anzeigen“, „Anrufen“ gehen immer zuerst an die eigene App (`common/…/Apps.java`), sonst an Punkts.
+- **Kurzwahl:** Kontakte schreibt `Settings.Global mp02_kurz2…9`; Startbildschirm und Wählfeld lesen sie.
+- **Gemeinsame Dateien unter `/sdcard/MP02/`:** `wetter.txt` (schreibt Wetter beim Laden), `heute.txt` (schreibt Kalender beim Abgleich) – beide liest „Guten Morgen“ im Wecker; `ort.txt` (letzte Position, schreiben und lesen Karten und Wetter); `zuhause.txt` (Heimatadresse: Karten speichert sie aus dem Menü eines Treffers und führt mit 0 nach Hause).
+- **Schlafenszeit (Wecker):** Nicht stören setzt der Wecker selbst; Funk aus und Bildschirm dunkel/warm erledigt der Helfer (Empfänger `Schlafenszeit`, nur für Apps mit derselben Signatur); „Einschlafen mit …“ startet Fokus (Klangraum) oder Hören (Hörbuch) mit Schlaf-Timer.
+- **Ersteinrichtung (Helfer):** Der Startbildschirm öffnet sie einmal von selbst, solange `/sdcard/MP02/eingerichtet.txt` fehlt. Jeder Schritt öffnet die vorhandene Stelle: Datum/Uhrzeit und WLAN (Android-Einstellungen), Karten mit Extra `zuhause` (Suche offen, 0 speichert), Wetter, Kalender mit Extra `einrichten` (Anmeldung), DAVx5, Kontakte mit Extra `seite=kurzwahl`, Wecker, AnkiDroid-Anmeldung; zuletzt Tastenhilfe und Farben. Fehlende Apps entfallen; Zurück = später.
+- **Kalender → Karten:** Ort des Termins als Ziel einer Verbindung (Ankunft vor Beginn) bzw. als Suche.
 
-### Stages
+## Bauen und Aufspielen
+Ohne Gradle: `bash <app>/build.sh` (aapt2 → javac → d8 → zipalign → apksigner).
+Benötigt lokal `sdk/` (android-27, build-tools 34) und `sdk/lambdastub/out`.
 
-0. **Unlock first (required, also for the apps).** Punkt's stock firmware is a `user` build and refuses
-   `adb install` with `INSTALL_FAILED_NOT_SUPPORT` – a gate in `PackageManagerShellCommand.isAllowed()` in
-   `services.jar`. *An earlier version of this README claimed stage 1 needs no unlock; that was wrong.*
-   GitHub user **remowashere** found and documented the full unlock chain (MIT):
-   <https://github.com/remowashere/punkt-mp02-gen1-unlock> – unlock the bootloader, build lk2nd 23.1 for the MP02 with
-   `scripts/patch_lk2nd_dtb.py`, patch the gate in `services.jar`. Our `lk2nd.img` is byte-identical to that build
-   (SHA-256 `2566be7d3c6a624f8bb9c876a01676c415141852d7626614c7967920679938f7`). Thank you!
-1. **Stage 1 – apps and settings.** Install the apps over USB (adb) on the unlocked phone. Reversible
-   with `release/deinstallieren.sh` or "Alles rückgängig machen" in the setup assistant.
-2. **Stage 2 – system fixes (advanced, risky).** Scripts in `sys/`, `overlay/` and `patch/` modify images of
-   **your own phone** (German translations as overlays, touch-mode and Doze fixes, launcher/lock-screen tweaks,
-   new boot animation). Needs an unlocked bootloader, lk2nd and your own backup. See
-   [release/ANLEITUNG-SYSTEM.md](release/ANLEITUNG-SYSTEM.md). A mistake can cause a boot loop.
+| Skript | Zweck |
+|---|---|
+| `einrichten.sh` | alle Apps aus `apps.txt` aufspielen, Rechte, Einstellungen (`STANDARD=1`: auch Standard-Apps setzen und Punkts Apps ausblenden) |
+| `installieren.sh`, `langsam.sh` | nur neu aufspielen (schnell bzw. mit 90 s Pause je App) |
+| `pruefen.sh` | alle Apps bauen, Compiler-Warnungen und SpotBugs → `pruefung.txt` |
+| `release/bauen.sh` | Paket für andere: `release/dist/mp02-rebirth-<version>.zip` |
+| `release/installer.sh` | geführter Einrichtungsassistent im Paket |
+| `release/deinstallieren.sh` | alles entfernen, Punkts Apps wieder einschalten |
+| `release/gemeinsam.sh` | App-Liste lesen, Rechte, Einstellungen – von allen Skripten eingebunden |
 
-## Install (stage 1)
+## Systemänderungen
+**Entsperren ist Pflicht, auch für die Apps.** Punkts Firmware (`ro.build.type=user`) verweigert `adb install` mit
+`INSTALL_FAILED_NOT_SUPPORT` – eine Sperre in `PackageManagerShellCommand.isAllowed()` (`services.jar`). Die frühere
+Aussage „Stufe 1 braucht kein Entsperren“ war falsch. Den ganzen Weg (Bootloader entsperren, lk2nd 23.1 fürs MP02 über
+`scripts/patch_lk2nd_dtb.py`, Sperre in `services.jar` aufheben) hat remowashere dokumentiert (MIT):
+https://github.com/remowashere/punkt-mp02-gen1-unlock – unser `lk2nd.img` ist damit Byte für Byte identisch
+(SHA-256 `2566be7d3c6a624f8bb9c876a01676c415141852d7626614c7967920679938f7`). Installer und Assistent probieren
+die Sperre mit der kleinsten App und halten sonst mit Verweis auf die Anleitung an.
 
-0. Unlock the phone and patch the install gate (see [Stages](#stages)). The installer test-installs the smallest app
-   first and stops with a link to the guide if it sees `INSTALL_FAILED_NOT_SUPPORT`.
-1. Build a release package (see below) or use one published on the releases page.
-2. On the phone: *Settings › About › tap "Build number" 7×*, then enable *USB debugging*.
-3. Battery ≥ 60 %, phone connected by cable.
-4. macOS: double-click **"MP02 einrichten"**. Linux/macOS terminal: `bash installer.sh` in the unpacked package.
-   The assistant installs the apps one by one with pauses (the aged MP02 batteries dislike load peaks),
-   grants permissions and optionally makes the new home screen, dialer and SMS app the defaults.
-5. On the phone the **first-time setup** (Helfer › Ersteinrichtung) then starts by itself, once: time zone, Wi-Fi,
-   home address, weather places, iCloud calendar, DAVx5, speed dial, alarms and bedtime, AnkiWeb login, key help
-   and colours – keypad only, each step skippable with Back. It opens the existing screens of each app and writes
-   `/sdcard/MP02/eingerichtet.txt` at the end.
-
-Developers can also run `bash einrichten.sh` from the repository after building the apps.
-
-## Other Android keypad phones (preview)
-
-kuckuck also runs as a plain app package on other keypad phones with real Android (8 or later) – for example the
-Qin F21 Pro, Sidephone SP-01 or CAT S22 Flip. Use the same assistant: it notices that no MP02 is connected and then
-installs the apps only. Nothing in the system is touched, the phone's settings and stock apps stay as they are, no
-unlocking is needed (just USB debugging), and `deinstallieren.sh` / “Undo everything” removes it again.
-
-- All apps are drawn for a 320-pixel-wide screen; on other screens each window is scaled as a whole to the screen
-  width (`common/…/ui/Punkt.java`), so portrait screens simply show more rows.
-- Default home screen, phone and SMS are set through Android's roles on Android 10+.
-- Punkt's sounds are replaced by the phone's own default sounds where they are missing.
-- Not possible there: the start screen (boot animation) and the system repairs – those are MP02-only.
-- **Status:** checked in an emulator (Android 11, 480 × 640, keys). Not yet tried on real hardware – reports welcome
-  ([TESTING.md](TESTING.md)). Phones with KaiOS or other non-Android systems (Nokia keypad phones) cannot run it.
-
-## Build
-
-No Gradle. Each app is built with `bash <app>/build.sh` (aapt2 → javac → d8 → zipalign → apksigner).
-
-Requirements:
-- JDK 17 (`JAVA_HOME`), Android SDK with `platforms/android-27` and `build-tools/34.0.0`
-  (`ANDROID_SDK`, default `./sdk`). A stub for `LambdaMetafactory` is generated automatically.
-- `tickets/` additionally needs `tickets/libs/zxing-core.jar` (ZXing core 3.3.x, Apache-2.0, from Maven Central).
-
-Signing: on the first build `common/schluessel.sh` creates a **debug keystore** in `keys/debug.jks` with a random
-password in `keys/keypass` (both git-ignored). To use your own key set `MP02_KEYSTORE`, `MP02_KEYPASS` and
-optionally `MP02_KEY_ALIAS` (default `mp02`). All apps must be signed with the same key, and updates only install
-over apps signed with the same key.
-
-```sh
-bash start/build.sh                 # one app -> start/build/start.apk
-bash release/bauen.sh 0.1           # all release apps -> release/dist/mp02-rebirth-0.1.zip
-bash pruefen.sh                     # build everything, compiler warnings -> pruefung.txt
-```
-
-Optional for the package: `ANKIDROID_APK=<path>` (needed by the Anki app), `LK2ND=<path>` (stage 2 only).
-
-### Own server (optional)
-
-`Listen` and `Frage` talk to a server **only** if `/sdcard/MP02/server.txt` contains its URL; without that file
-they stay offline. `server/api.php` is a small PHP endpoint you can host yourself (data directory via `MP02_DATA`,
-access token file, optional Anthropic API key). `einrichten.sh` can push the URL and token
-(`MP02_SERVER`, `MP02_TOKEN_FILE`).
-
-`Chat` talks only to `server/mp02-gateway`, a small Go service next to your own Matrix homeserver (with bridges for
-Signal, Telegram …). It is a verified session of your account, decrypts on your server and gives the phone a tiny
-JSON API behind HTTPS; the phone gets only a revocable token, never your Matrix login. Without
-`Download/mp02_chat.txt` (URL and token, optionally a Cloudflare Access service token) the app stays offline.
-Setup: [`server/mp02-gateway/README.md`](server/mp02-gateway/README.md).
-
-### Start screen
-
-The boot animation shows the kuckuck owl on its branch above the word “kuckuck”. The cuckoo call starts with the
-very first frame and the owl lifts its wings on each note. The frames are our own work (`extern/boot/kuckuck.py`),
-so the finished `extern/boot/bootanimation.zip` ships with the repository and the package.
-`sys/startbild.sh <system.img>` puts it into the image of your own phone (the assistant does this before flashing).
-For the sound it reads Punkt's “Koko” ringtone out of that same image (needs ffmpeg) – it never leaves your phone;
-without ffmpeg the animation stays silent. No sound is shipped. `sys/startbild_bauen.sh` rebuilds the frames.
-
-## Languages
-
-Every app has its texts in `<app>/res/values/strings.xml` (English, the default) and
-`<app>/res/values-de/strings.xml` (German); the phone's language decides which one is shown. The installer and the
-macOS assistant follow the language of the Mac (German or English).
-
-**Adding a language** (e.g. French, `fr`): copy `res/values/strings.xml` to `res/values-fr/strings.xml` in every app
-listed in `apps.txt`, translate only the texts (keep the `name="…"` keys, placeholders like `%1$s` and the number of
-items in lists), then run `python3 tools/check_strings.py` until it prints `OK`. Details in
-[CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Disclaimer
-
-kuckuck is an independent hobby project. It is **not affiliated with, endorsed by or supported by Punkt Tronics AG**.
-"Punkt" and "MP02" are used only to describe the device this software runs on.
-**No Punkt software is distributed here**: the repository contains only original source code. Scripts that change
-system components work on files read from *your own* device, and those files must not be published.
-Use at your own risk – there is no warranty (see the license).
-
-## License
-
-GPL-3.0-or-later, see [LICENSE](LICENSE). Bundled third-party files are listed in
-[release/LICENSES.txt](release/LICENSES.txt) (Noto Sans font, Apache-2.0).
+- `services.jar`: Installationssperre aufgehoben (1 Byte).
+- Vendor-Abbild: Übersetzungs-Overlays (`overlay/vendor_build.sh`).
+- System-Abbild: BlackBerry-Prüfdienst entfernt (`patch/system_nobide.sh`).
+- Sicherung aller Partitionen liegt nur lokal (`backup/`).

@@ -37,7 +37,7 @@
     <string name="enter_number">Enter number</string>
     <string name="call">Call</string>
     <string name="send_message">Send message</string>
-    <string name="save_number">Save number</string>
+    <string name="save_number">Add to contacts</string>
     <string name="new_contact">New contact</string>
     <string name="add_to_contact">Add to contact</string>
     <string name="no_speed_dial">No speed dial on %1$d</string>
@@ -57,8 +57,8 @@
     <string name="show_contact">Show contact</string>
     <string name="delete">Delete</string>
     <string name="dont_delete">Don\'t delete</string>
-    <string name="today_at">Today %1$s</string>
-    <string name="yesterday_at">Yesterday %1$s</string>
+    <string name="today_at">Today at %1$s</string>
+    <string name="yesterday_at">Yesterday at %1$s</string>
     <string name="date_time_pattern">M/d HH:mm</string>
     <string name="only_once">needed only once</string>
     <string name="no_missed_calls">No missed calls</string>
@@ -70,4 +70,16 @@
     <string name="deleted_from_log">Deleted from call log</string>
     <string name="delete_not_allowed">Deleting not allowed</string>
     <string name="yes">Yes</string>
+    <string name="save">Save</string>
+    <string name="add_country_code">Add country code</string>
+    <string name="set_alarm">Set alarm</string>
+    <string name="set_timer">Set timer</string>
+    <string name="alarm_set">Alarm at %1$s</string>
+    <string name="volume">Volume</string>
+    <string name="remind_later">Remind me later</string>
+    <string name="block_number">Block number</string>
+    <string name="number_blocked">Number blocked</string>
+    <string name="call_reminder">Call: %1$s</string>
+    <string name="silent">Silent</string>
+    <string name="bluetooth">Bluetooth</string>
 </resources>

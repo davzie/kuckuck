@@ -76,6 +76,7 @@ public class Start extends Activity {
         {"Kontakte", KONTAKTE, "com.android.contacts"},
         {"Wecker", WECKER, "com.android.deskclock"},
         {"Notizen", NOTIZEN, "com.android.simnote"},
+        {"Rechner", "de.schlenstedt.mp02.rechner", "com.android.calculator2"},
         {"Kalender", "de.schlenstedt.mp02.kalender", "ch.punkt.mp02.calendar"},
         {"Karten", "de.schlenstedt.mp02.karte"},
         {"Wetter", "de.schlenstedt.mp02.wetter"},
@@ -234,6 +235,7 @@ public class Start extends Activity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); menueSel = 0; zeige(RUHE); }
 
     void zeige(int a) {
+        if (a != MENUE) imOrdner = false;
         ansicht = a;
         uhr.setVisibility(a == RUHE ? View.VISIBLE : View.GONE);
         liste.setVisibility(a == RUHE ? View.GONE : View.VISIBLE);
@@ -283,9 +285,28 @@ public class Start extends Activity {
             String[] a = APPS[j];
             for (int i = 1; i < a.length; i++) bekannt.add(a[i]); // ersetzte Punkt-Apps nicht doppelt zeigen
             String p = paket(a);
-            if (p != null) it.add(new Punkt.Item(j < namen.length ? namen[j] : a[0], null, pm.getLaunchIntentForPackage(p)));
+            if (p == null) continue;
+            if (Punkt.MP02 && j < 3) continue;   // MP02: Telefon, Nachrichten, Kontakte liegen auf Anruftaste und F1/F3 (wie Punkt)
+            it.add(new Punkt.Item(j < namen.length ? namen[j] : a[0], null, pm.getLaunchIntentForPackage(p)));
         }
-        liste.set(it, menueSel);
+        // Wie Punkt: oben Punkts eigene Eintraege in Punkts Reihenfolge, alle weiteren Apps im Ordner „Anwendungen“ (wie beim MP02A)
+        final List<String> vorn = new ArrayList<>();
+        for (int j = 0; j < 3; j++) { String p = paket(APPS[j]); if (p != null) vorn.add(p); }   // Telefon, Nachrichten, Kontakte (nicht auf dem MP02)
+        for (String q : new String[]{"de.schlenstedt.mp02.kalender", "ch.punkt.mp02.calendar", WECKER, "com.android.deskclock", NOTIZEN, "com.android.simnote",
+                "de.schlenstedt.mp02.rechner", "com.android.calculator2", HELFER, SETTINGS}) vorn.add(q);
+        List<Punkt.Item> oben = new ArrayList<>(), rest = new ArrayList<>();
+        for (Punkt.Item x : it) (vorn.indexOf(pkt(x)) >= 0 ? oben : rest).add(x);
+        java.util.Collections.sort(oben, (x, y) -> vorn.indexOf(pkt(x)) - vorn.indexOf(pkt(y)));
+        java.util.Collections.sort(rest, (x, y) -> x.text.compareToIgnoreCase(y.text));
+        if (imOrdner) { liste.set(rest, ordnerSel); return; }
+        if (!rest.isEmpty()) oben.add(new Punkt.Item(getString(R.string.applications), null, "ordner"));
+        liste.set(oben, menueSel);
+    }
+
+    boolean imOrdner;
+    int ordnerSel;
+    static String pkt(Punkt.Item x) {
+        return x.tag instanceof Intent && ((Intent) x.tag).getComponent() != null ? ((Intent) x.tag).getComponent().getPackageName() : "";
     }
 
     // ---------- Statusmenue (StatusMenu des Originals) ----------
@@ -669,7 +690,8 @@ public class Start extends Activity {
             if (ansicht == STATUS) { e.startTracking(); return true; } // kurz = schalten, lang = Einstellungen
             Punkt.Item it = liste.current();
             if (it == null) return true;
-            if (ansicht == MENUE) { menueSel = liste.selected(); oeffne((Intent) it.tag); }
+            if (ansicht == MENUE && "ordner".equals(it.tag)) { menueSel = liste.selected(); imOrdner = true; ordnerSel = 0; menue(); return true; }
+            if (ansicht == MENUE) { if (imOrdner) ordnerSel = liste.selected(); else menueSel = liste.selected(); oeffne((Intent) it.tag); }
             else oeffneMeldung((String) it.tag);
             return true;
         }
@@ -678,13 +700,15 @@ public class Start extends Activity {
                 if (ansicht == MELDUNGEN && liste.selected() == 0) { zeige(RUHE); return true; } // wie das Original
                 liste.move(-1); bewegt(); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); bewegt(); return true;
-            case KeyEvent.KEYCODE_BACK: zeige(RUHE); return true;
+            case KeyEvent.KEYCODE_BACK:
+                if (ansicht == MENUE && imOrdner) { imOrdner = false; menue(); return true; }   // aus dem Ordner zurueck ins Menue
+                zeige(RUHE); return true;
         }
         return true;
     }
 
     void bewegt() {
-        if (ansicht == MENUE) menueSel = liste.selected();
+        if (ansicht == MENUE) { if (imOrdner) ordnerSel = liste.selected(); else menueSel = liste.selected(); }
         if (ansicht == MELDUNGEN) kopf.invalidate();
     }
 
@@ -756,16 +780,23 @@ public class Start extends Activity {
             Date jetzt = new Date();
             boolean gestellt = jetzt.getTime() > 1704067200000L;
             String t = gestellt ? zeit(jetzt) : "--:--";
-            p.setColor(Punkt.FG); p.setTextSize(77 * k);
+            // Schmale Seite (hohe Telefone): die Uhrzeit wird kleiner, bis Wochentag und Datum daneben Platz haben
+            boolean zwoelf = !DateFormat.is24HourFormat(getContext());
+            p.setTextSize(Punkt.ROW_T * k);
+            float dw = gestellt ? Math.max(p.measureText(wochentag(jetzt)), p.measureText(datum(jetzt))) : 0;
+            p.setTextSize(16 * k); float aw = zwoelf ? 2 * k + p.measureText("PM") : 0;
+            float g = 77 * k; p.setTextSize(g);
+            while (g > 48 * k && Punkt.FOCUS_X + p.measureText(t) + aw + 12 * k + dw > getWidth() - Punkt.FOCUS_X) { g -= 2 * k; p.setTextSize(g); }
+            p.setColor(Punkt.FG);
             c.drawText(t, Punkt.FOCUS_X, B, p);
             float rechts = Punkt.FOCUS_X + p.measureText(t);
-            if (!DateFormat.is24HourFormat(getContext())) {
+            if (zwoelf) {
                 p.setTextSize(16 * k);
                 c.drawText(Calendar.getInstance().get(Calendar.AM_PM) == Calendar.AM ? "AM" : "PM", rechts + 2 * k, B, p);
-                rechts += 2 * k + p.measureText("PM");
+                rechts += aw;
             }
             p.setTextSize(Punkt.ROW_T * k);
-            float dx = Math.max(225 * k, rechts + 12 * k);
+            float dx = Math.min(Math.max(225 * k, rechts + 12 * k), Math.max(rechts + 12 * k, getWidth() - Punkt.FOCUS_X - dw));
             if (gestellt) { c.drawText(wochentag(jetzt), dx, B - 33 * k, p); c.drawText(datum(jetzt), dx, B - 1 * k, p); }
             p.setColor(Punkt.DIM);
             float y = B + 42 * k;

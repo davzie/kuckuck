@@ -124,11 +124,19 @@ final class Faden extends View {
             for (String z : x.zeilen) tw = Math.max(tw, p.measureText(z));
             float bw = tw + 24 * k, bx = x.ich ? w - 5 * k - bw : 5 * k;
             r.set(bx, y + 20 * k, bx + bw, y + x.h);
-            p.setStyle(Paint.Style.FILL);
-            if (x.ich) p.setColor(f ? 0x59ffffff : 0x1affffff);
-            else p.setColor(f ? Punkt.FG : 0x33ffffff);
-            c.drawRoundRect(r, 12 * k, 12 * k, p);
-            p.setColor(x.ich ? (f ? Punkt.FG : Punkt.DIM) : (f ? 0xff1e1e1e : 0xccffffff));
+            // wie auf Punkts Fotos: empfangen = helle Blase mit dunkler Schrift, eigene = dunkel mit heller Kontur
+            if (x.ich) {
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, 1.5f * k));
+                p.setColor(f ? Punkt.FG : Punkt.DIM);
+                c.drawRoundRect(r, 12 * k, 12 * k, p);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(f ? Punkt.FG : Punkt.DIM);
+            } else {
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(f ? 0xffe6e6e6 : 0xff9a9a9a);
+                c.drawRoundRect(r, 12 * k, 12 * k, p);
+                p.setColor(0xff1e1e1e);
+            }
             float ty = y + 20 * k + 5 * k + zh() * 0.82f;
             for (String z : x.zeilen) { c.drawText(z, bx + 12 * k, ty, p); ty += zh(); }
         }

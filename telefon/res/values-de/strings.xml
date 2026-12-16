@@ -37,7 +37,7 @@
     <string name="enter_number">Nummer eingeben</string>
     <string name="call">Anrufen</string>
     <string name="send_message">Nachricht senden</string>
-    <string name="save_number">Nummer speichern</string>
+    <string name="save_number">Zu Kontakten hinzufügen</string>
     <string name="new_contact">Neuer Kontakt</string>
     <string name="add_to_contact">Zu Kontakt hinzufügen</string>
     <string name="no_speed_dial">Keine Kurzwahl auf %1$d</string>
@@ -51,14 +51,14 @@
     <string name="type_rejected">abgelehnt</string>
     <string name="type_blocked">blockiert</string>
     <string name="type_call">Anruf</string>
-    <string name="delete_all">Alle löschen</string>
+    <string name="delete_all">Alles löschen</string>
     <string name="missed_calls">Verpasste Anrufe</string>
     <string name="all_calls">Alle Anrufe</string>
     <string name="show_contact">Kontakt anzeigen</string>
     <string name="delete">Löschen</string>
     <string name="dont_delete">Nicht löschen</string>
-    <string name="today_at">Heute %1$s</string>
-    <string name="yesterday_at">Gestern %1$s</string>
+    <string name="today_at">Heute um %1$s</string>
+    <string name="yesterday_at">Gestern um %1$s</string>
     <string name="date_time_pattern">d.M. HH:mm</string>
     <string name="only_once">nur einmal nötig</string>
     <string name="no_missed_calls">Keine verpassten Anrufe</string>
@@ -70,4 +70,16 @@
     <string name="deleted_from_log">Aus Anrufliste gelöscht</string>
     <string name="delete_not_allowed">Löschen nicht erlaubt</string>
     <string name="yes">Ja</string>
+    <string name="save">Speichern</string>
+    <string name="add_country_code">Ländervorwahl hinzufügen</string>
+    <string name="set_alarm">Wecker stellen</string>
+    <string name="set_timer">Timer stellen</string>
+    <string name="alarm_set">Wecker um %1$s</string>
+    <string name="volume">Lautstärke</string>
+    <string name="remind_later">Später erinnern</string>
+    <string name="block_number">Nummer blockieren</string>
+    <string name="number_blocked">Nummer blockiert</string>
+    <string name="call_reminder">Anruf: %1$s</string>
+    <string name="silent">Lautlos</string>
+    <string name="bluetooth">Bluetooth</string>
 </resources>

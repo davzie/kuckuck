@@ -32,6 +32,7 @@ public class Einstellungen extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         Punkt.fenster(this);
         liste = new Punkt.Liste(this);
+        liste.grund = Punkt.SCHWARZ;   // Punkts Einstellungen: rein schwarz (am MP02 gemessen)
         setContentView(liste);
     }
 
@@ -164,7 +165,7 @@ public class Einstellungen extends Activity {
                 if (seite == AUSWAHL && k.startsWith("w")) { waehle(Integer.parseInt(k.substring(1))); seite = wahlVon; fill(wahlMerk); return true; }
                 if (wahl(k)) return true;
                 if (k.startsWith("og:") && !Punkt.MP02) { fremd(k.substring(3)); return true; }   // andere Telefone: eigene Seiten im Punkt-Stil
-                if (k.startsWith("og:")) { try { startActivity(new android.content.Intent().setClassName("com.android.settings", "com.android.settings." + k.substring(3))); } catch (Exception ignored) { liste.status(getString(R.string.setup_cannot_open)); } return true; }
+                if (k.startsWith("og:")) { try { startActivity(new android.content.Intent().setClassName("com.android.settings", "com.android.settings." + k.substring(3))); } catch (Exception ignored) { fremd(k.substring(3)); } return true; }   // fehlt Punkts Seite (geaendertes System), dann unsere
                 if (k.equals("sys")) { try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception ignored) { } return true; }
                 if (k.equals("s3")) { merk = liste.selected(); seite = KUERZEL; fill(0); return true; }
                 if (k.startsWith("b") && seite == KUERZEL) { merkBereich = liste.selected(); bereich = Integer.parseInt(k.substring(1)); seite = TASTEN; fill(0); liste.status(Kuerzel.bereiche(this)[bereich]); return true; }

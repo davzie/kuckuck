@@ -7,13 +7,12 @@
     <string name="common_not_mapped">Ort hier nicht kartiert</string>
     <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
     <string name="common_no_connection">Keine Verbindung</string>
-    <string name="common_no_server">Kein Server eingerichtet (MP02/server.txt)</string>
     <string name="common_home">Zuhause</string>
     <string name="name">Name</string>
     <string name="number">Nummer</string>
     <string name="contact_not_found">Kontakt nicht gefunden</string>
     <string name="speed_dial_n">Kurzwahl %1$d</string>
-    <string name="new_contact">Neuer Kontakt</string>
+    <string name="new_contact">Kontakt hinzufügen</string>
     <string name="search">Suchen</string>
     <string name="my_number">Meine Nummer</string>
     <string name="speed_dial">Kurzwahl</string>
@@ -57,8 +56,14 @@
     <string name="no_mail_app">Keine Mail-App</string>
     <string name="remove_speed_dial_n">Kurzwahl %1$d entfernen</string>
     <string name="type_digits_help">Ziffern tippen: 2 = abc, 3 = def …</string>
-    <string name="delete_name">%1$s löschen</string>
+    <string name="delete_name">Kontakt löschen?</string>
     <string name="name_deleted">%1$s gelöscht</string>
     <string name="delete_not_allowed">Löschen nicht erlaubt</string>
     <string name="another_number">Weitere Nummer</string>
+    <string name="no">Nein</string>
+    <string name="yes">Ja</string>
+    <string name="discard_changes">Änderungen verwerfen?</string>
+    <string name="share_sms">Via SMS teilen</string>
+    <string name="copy_sim">Auf Telefon/SIM kopieren</string>
+    <string name="sim_not_possible">Auf die SIM schreiben kann auf diesem Telefon nur die eingebaute Kontakte-App</string>
 </resources>

@@ -7,7 +7,7 @@ Eine Liste für alle Unterhaltungen in der Nachrichten-App, im Punkt-Stil. Jede 
 
 ## Aufbau
 - **Telefon:** Nachrichten-App spricht zwei Wege: SMS direkt über das Telefon, alles andere über **eine** Verbindung zum eigenen Server.
-- **Server (eigener):** Matrix-Server (z. B. Conduit/Synapse, klein) mit Brücken:
+- **Server (netcup):** Matrix-Server (z. B. Conduit/Synapse, klein) mit Brücken:
   - Telegram: mautrix-telegram (offiziell erlaubte Fremd-Clients)
   - Signal: mautrix-signal / signal-cli als verknüpftes Gerät
   - WhatsApp: mautrix-whatsapp als verknüpftes Gerät (inoffiziell, Sperrrisiko)
@@ -27,7 +27,7 @@ Eine Liste für alle Unterhaltungen in der Nachrichten-App, im Punkt-Stil. Jede 
 - **Aufwand:** groß (Server einrichten, Brücken anmelden, App-Teil).
 
 ## Offene Entscheidungen
-1. Brücken auf dem eigenen Server? Mac für iMessage vorhanden oder iMessage weglassen?
+1. Brücken auf netcup? Mac für iMessage vorhanden oder iMessage weglassen?
 2. WhatsApp trotz Sperrrisiko?
 3. Benachrichtigung: long-poll oder ntfy?
 

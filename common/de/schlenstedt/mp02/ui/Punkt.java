@@ -37,6 +37,7 @@ public final class Punkt {
     // Breite wird der Inhalt jedes Fensters als Ganzes vergroessert oder verkleinert, sodass wieder 320 Punkte in der
     // Breite Platz haben; in der Hoehe passen dann entsprechend mehr oder weniger Zeilen. Auf dem MP02 aendert sich nichts.
     public static final int BREITE = 320;
+    static final float BREITE_MIN = 256, HOEHE_MAX = 388;   // 320 x 0,8 und 240 x phi
     private static boolean gemeldet;
 
     private static synchronized void melden(android.app.Application app) {
@@ -93,8 +94,13 @@ public final class Punkt {
         if (bw <= 0 || bh <= 0) return;
         tastenfokus(inhalt);
         float rand = Math.round(bw * RAND_TEIL);
-        float f = (bw - 2 * rand) / (float) BREITE;
-        int w = BREITE, h = Math.round((bh - 2 * rand) / f);
+        // Massstab: Punkts Satz (320 breit) fuellt die Breite. Auf hohen Bildschirmen waere das zu klein und verloren
+        // (viel leerer Grund unter wenigen Zeilen): dort waechst der Satz, bis die Seite hoechstens HOEHE_MAX Punkte hoch
+        // ist (240 x phi), die Breite aber nie unter BREITE_MIN faellt. So bleibt die Komposition des MP02 – Auswahl auf
+        // dem Goldenen Schnitt, graue Zeilen darueber und darunter – und wird nur groesser, nicht leerer.
+        float iw = bw - 2 * rand, ih = bh - 2 * rand;
+        float f = Math.min(iw / BREITE_MIN, Math.max(iw / BREITE, ih / HOEHE_MAX));
+        int w = Math.round(iw / f), h = Math.round(ih / f);
         for (int i = 0; i < inhalt.getChildCount(); i++) {
             View v = inhalt.getChildAt(i);
             android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
@@ -264,6 +270,12 @@ public final class Punkt {
         // steht ueber ihr eine weisse Zeile (Pfeil, „Heute um 19:56“, Anzahl im Kreis).
         public String ueber, rechts;
         public int pfeil, kreis;
+        /** Kaestchen rechts wie in Punkts Empfaengerauswahl: 0 = keins, 1 = leer, 2 = angehakt. */
+        public int haken;
+        /** Eingabefeld: ist die Zeile gewaehlt, zeichnet die App dort ein Textfeld (Text bleibt leer). */
+        public boolean feld;
+        /** true: ungewaehlt steht „ueber text“ in einer Zeile (Punkts Einstellungen), gewaehlt ueber klein darueber. */
+        public boolean zusammen;
         public Item(String text, String sub, Object tag) { this.text = text; this.sub = sub; this.tag = tag; }
         public Item(String text) { this(text, null, null); }
     }
@@ -317,9 +329,32 @@ public final class Punkt {
         /** Rueckfrage wie bei Punkt: grauer Grund, die Frage klein und weiss ueber der Auswahl („Alle loeschen?“ / Nein / Ja).
          *  Nach set() setzen; set() loescht sie. */
         public String frage;
+        /** Titel eines Menues wie bei Punkt (dialog_layout): weiss, klein, direkt ueber der Auswahl, darueber nichts. */
+        public String ueberschrift;
+        /** Lage der ganzen Liste in Punkten nach unten verschoben (Punkts Empfaengerauswahl steht 9 tiefer). Nach set() setzen. */
+        public float versatz;
+        /** Grundfarbe: Punkts Listen und Menues gruenschwarz (BG), Einstellungen und Uhr-Seiten rein schwarz (SCHWARZ). Bleibt ueber set(). */
+        public int grund = 0;   // 0 = aktueller BG (folgt den Farben), SCHWARZ = Schwarz nur auf dem MP02
+
+        // Bildschirmwechsel wie bei Punkt (am MP02 aufgenommen): ein neuer Bildschirm schiebt sich von rechts herein,
+        // zurueck kommt der vorige von links. Ob vor oder zurueck, ergibt sich aus dem Verlauf der gezeigten Listen.
+        private final ArrayList<String> verlauf = new ArrayList<>();
+        private static String zeichen(List<Item> l) { StringBuilder b = new StringBuilder(); for (int i = 0; i < Math.min(3, l.size()); i++) b.append(l.get(i).text).append('|'); return b.toString(); }
+        private void wechsel(List<Item> l) {
+            String z = zeichen(l);
+            if (!verlauf.isEmpty() && verlauf.get(verlauf.size() - 1).equals(z)) return;   // dieselbe Liste: nur aufgefrischt
+            int i = verlauf.indexOf(z);
+            boolean zurueck = i >= 0;
+            if (zurueck) while (verlauf.size() > i + 1) verlauf.remove(verlauf.size() - 1); else verlauf.add(z);
+            if (verlauf.size() == 1 || getWidth() == 0 || !isShown()) return;
+            animate().cancel();
+            setTranslationX((zurueck ? -0.5f : 1f) * getWidth()); setAlpha(0.2f);
+            animate().translationX(0).alpha(1).setDuration(300).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        }
 
         public void set(List<Item> list, int select) {
-            frage = null;
+            wechsel(list);
+            frage = null; ueberschrift = null; versatz = 0;
             trenner = -1;
             items.clear();
             items.addAll(list);
@@ -383,7 +418,30 @@ public final class Punkt {
         private static final long LAUF_PAUSE = 1500, LAUF_TAKT = 50;
         private final Runnable lauf = this::invalidate;
 
-        private void laufNeu() { laufText = null; laufX = 0; laufRunden = 0; removeCallbacks(lauf); }
+        private void laufNeu() { laufText = null; laufX = 0; laufRunden = 0; titelText = null; removeCallbacks(lauf); }
+
+        // Ausgewaehlte Zeile zu breit: wie bei Punkt (marquee) laeuft sie nach einer Pause zweimal durch, dann steht sie gekuerzt
+        private String titelText;
+        private float titelX;
+        private int titelRunden;
+        private long titelSeit;
+
+        private void titel(Canvas c, String s, float x, float y, float b) {
+            if (p.measureText(s) <= b) { c.drawText(s, x, y, p); return; }
+            long jetzt = android.os.SystemClock.uptimeMillis();
+            if (!s.equals(titelText)) { titelText = s; titelX = 0; titelRunden = 0; titelSeit = jetzt + LAUF_PAUSE; }
+            boolean laeuft = titelRunden < 2 && wach();
+            if (!laeuft || jetzt < titelSeit) { c.drawText(fit(p, s, b), x, y, p); if (laeuft) postDelayed(lauf, titelSeit - jetzt); return; }
+            float tw = p.measureText(s), luecke = LAUF_LUECKE * k;
+            titelX += LAUF_PX_S * k * Math.min(200, jetzt - titelSeit) / 1000f;
+            titelSeit = jetzt;
+            if (titelX >= tw + luecke) { titelX = 0; titelRunden++; titelSeit = jetzt + LAUF_PAUSE; }
+            c.save(); c.clipRect(x, y - FOCUS_T * k * 1.2f, x + b, y + FOCUS_T * k * 0.4f);
+            c.drawText(s, x - titelX, y, p);
+            if (titelX > 0) c.drawText(s, x - titelX + tw + luecke, y, p);
+            c.restore();
+            postDelayed(lauf, LAUF_TAKT);
+        }
 
         /** Bildschirm an und Liste sichtbar? Sonst steht das Lauflicht (spart Akku). */
         private boolean wach() {
@@ -452,9 +510,9 @@ public final class Punkt {
         @Override protected void onDetachedFromWindow() { removeCallbacks(lauf); super.onDetachedFromWindow(); }
 
         @Override protected void onDraw(Canvas c) {
-            c.drawColor(frage != null ? 0xff343434 : BG);
+            c.drawColor(frage != null ? 0xff343434 : grund == SCHWARZ ? schwarz() : grund == 0 ? BG : grund);
             float w = getWidth();
-            float top = kopf(getHeight() / k) * k + shift * ROW_H * k;
+            float top = (kopf(getHeight() / k) + versatz) * k + shift * ROW_H * k;
             String zeile = zeile(this);
             if (zeile != null && !zeile.endsWith("…")) {
                 // Wie bei Punkt: eine Meldung steht kurz allein und mittig auf dem Bildschirm, nicht als Kleinschrift am Rand
@@ -477,14 +535,16 @@ public final class Punkt {
                 if (i == sel) {
                     y = top + FOCUS_H * k * 0.74f;
                     p.setTextSize(FOCUS_T * k); p.setColor(FG);
-                    c.drawText(fit(p, it.text, w - FOCUS_X - 6), FOCUS_X, y, p);
+                    if (it.haken != 0) haken(c, p, w, y - 14 * k, it.haken, k);
+                    if (!it.feld) titel(c, it.text, FOCUS_X, y, w - FOCUS_X - 6 - (it.haken != 0 ? 36 * k : 0));
                     if (it.sub != null && !it.sub.isEmpty()) unterzeile(c, it.sub, w, y);
                     if (it.ueber != null) kopfzeile(c, it, w, y - 47 * k);
-                    if (frage != null) { p.setTextSize(ROW_T * k); p.setColor(FG); c.drawText(fit(p, frage, w - 2 * FOCUS_X - 3 * k), FOCUS_X + 3 * k, y - 47 * k, p); }
+                    String kz = frage != null ? frage : ueberschrift;
+                    if (kz != null) { p.setTextSize(ROW_T * k); p.setColor(FG); c.drawText(fit(p, kz, w - 2 * FOCUS_X - 3 * k), FOCUS_X + 3 * k, y - 47 * k, p); }
                     continue;
                 }
                 float subExtra = subZeilen(w) * ROW_H * k;
-                if (frage != null && i < sel) continue;   // ueber der Auswahl steht die Frage
+                if ((frage != null || ueberschrift != null) && i < sel) continue;   // ueber der Auswahl steht die Frage bzw. der Titel
                 if (i < sel) y = top - hochUeber - (sel - i) * ROW_H * k + ROW_H * k * 0.72f;
                 else y = top + FOCUS_H * k + subExtra + (i - sel - 1) * ROW_H * k + ROW_H * k * 0.78f;
                 if (y < -ROW_H || y > getHeight() + ROW_H) continue;
@@ -493,7 +553,8 @@ public final class Punkt {
                 float x0 = ROW_X, platz = w - ROW_X - 6;
                 if (it.pfeil != 0) { pfeil(c, p, ROW_X, y, 12 * k, k, it.pfeil); x0 += 20 * k; platz -= 20 * k; }
                 if (it.rechts != null) { float rw = p.measureText(it.rechts); c.drawText(it.rechts, w - 6 * k - rw, y, p); platz -= rw + 12 * k; }
-                c.drawText(fit(p, it.text, platz), x0, y, p);
+                if (it.haken != 0) { haken(c, p, w, y - 8 * k, it.haken, k); platz -= 36 * k; }
+                c.drawText(fit(p, it.zusammen && it.ueber != null ? it.ueber + " " + it.text : it.text, platz), x0, y, p);
             }
             if (trenner > 0 && trenner <= items.size()) {
                 int t = trenner - 1; // Linie unter diesem Eintrag
@@ -517,6 +578,48 @@ public final class Punkt {
         }
     }
 
+    /** Kaestchen 16 x 16 rechts in der Zeile (Punkt: Name 292 breit, dann das Kaestchen), Mitte bei mitte. */
+    static void haken(Canvas c, Paint p, float w, float mitte, int art, float k) {
+        Paint.Style st = p.getStyle(); float sw = p.getStrokeWidth();
+        float x = w - 28 * k, s = 16 * k, o = mitte - s / 2;
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * k);
+        c.drawRect(x, o, x + s, o + s, p);
+        if (art == 2) {
+            p.setStrokeWidth(2f * k);
+            c.drawLine(x + 3.5f * k, o + 8.5f * k, x + 6.8f * k, o + 12 * k, p);
+            c.drawLine(x + 6.8f * k, o + 12 * k, x + 12.8f * k, o + 4.5f * k, p);
+        }
+        p.setStyle(st); p.setStrokeWidth(sw);
+    }
+
+    /** Schwarz wie Punkts Uhr-Eingaben und Stoppuhr (am MP02 gemessen). */
+    public static final int SCHWARZ = 0xff000000;
+    /** Schwarz nur auf dem MP02 (dort randlos); andere Telefone behalten den Grund des Fensters, sonst stuende ein schwarzes Feld im Rahmen. */
+    public static int schwarz() { return MP02 ? SCHWARZ : BG; }
+
+    /**
+     * Laufende Zeit wie Punkts Stoppuhr und Timer (am MP02 gemessen): schwarzer Grund, Zeit 77 gross, waagrecht mittig,
+     * Grundlinie 138; darunter grau eine gewoehnliche Zeile (24, ab 30, Grundlinie 176), z. B. „Zuruecksetzen“ oder „Aufnahme“.
+     * Mit punkt = true steht links vor der Zeile der Zustandspunkt in der Signalfarbe (laeuft, nimmt auf).
+     * Andere Telefone: auf die Ankerlinie gerueckt (tiefer()).
+     */
+    public static void zeit(Canvas c, View v, Paint p, float k, String zeit, String unten, boolean punkt) {
+        c.drawColor(schwarz());
+        float d = tiefer(v, k), g = 77 * k, w = v.getWidth();
+        p.setTextSize(g);
+        while (p.measureText(zeit) > w - 2 * FOCUS_X * k && g > 30 * k) { g -= 2 * k; p.setTextSize(g); }
+        p.setColor(FG);
+        c.drawText(zeit, (w - p.measureText(zeit)) / 2, 138 * k + d, p);
+        if (unten != null && !unten.isEmpty()) {
+            // wie die Beschriftung unter Punkts Timer („Std. Min. Sek.“): mittig unter der Zeit, Grundlinie 176
+            p.setTextSize(ROW_T * k); p.setColor(DIM);
+            String u = fit(p, unten, w - 2 * ROW_X * k);
+            float uw = p.measureText(u), ux = (w - uw) / 2;
+            c.drawText(u, ux, 176 * k + d, p);
+            if (punkt) zustand(c, p, ux - 15 * k, 176 * k + d, ROW_T * k, k);
+        }
+    }
+
     /** Der pulsierende Punkt: Zeichen fuer „arbeitet“, ueberall statt „Laedt …“. Aufrufer zeichnet alle 50 ms neu. */
     public static void puls(Canvas c, Paint p, float x, float y, float k) {
         double t = (android.os.SystemClock.uptimeMillis() % 1200) / 1200.0;
@@ -528,17 +631,18 @@ public final class Punkt {
         p.setColor(alt); p.setStyle(st);
     }
 
-    /** Kurze Meldung im Punkt-Look (statt Androids grauer Blase): volle Breite unten, Punkt-Farben. */
+    /** Kurze Meldung im Punkt-Look (statt Androids grauer Blase): wie Punkts Meldung allein und mittig, 24 weiss, ganzer Bildschirm. */
     public static void toast(Context c, CharSequence text) {
         try {
             float k = scale(c);
             android.widget.TextView v = new android.widget.TextView(c);
             v.setText(text); v.setTextColor(FG); v.setBackgroundColor(BG); v.setTypeface(FONT);
             v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ROW_T * k);
-            v.setPadding((int) (ROW_X * k), (int) (8 * k), (int) (6 * k), (int) (10 * k));
+            v.setPadding((int) (ROW_X * k), 0, (int) (ROW_X * k), 0);
+            v.setGravity(android.view.Gravity.CENTER);
             android.widget.Toast t = new android.widget.Toast(c.getApplicationContext());
             t.setView(v); t.setDuration(android.widget.Toast.LENGTH_SHORT);
-            t.setGravity(android.view.Gravity.BOTTOM | android.view.Gravity.FILL_HORIZONTAL, 0, 0);
+            t.setGravity(android.view.Gravity.FILL, 0, 0);
             t.show();
         } catch (Exception ignored) { }
     }

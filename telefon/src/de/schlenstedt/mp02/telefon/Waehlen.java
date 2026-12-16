@@ -22,11 +22,17 @@ import java.util.List;
 public class Waehlen extends Activity {
     // Feste Schluessel der Auswahl; angezeigt wird die Uebersetzung (tafel.namen)
     static final String ANRUFEN = "Anrufen", SMS = "Nachricht senden", SPEICHERN = "Nummer speichern",
-        NEU = "Neuer Kontakt", VORHANDEN = "Zu Kontakt hinzufügen";
-    static final List<String> AUSWAHL = Arrays.asList(ANRUFEN, SMS, SPEICHERN), SICHERN = Arrays.asList(NEU, VORHANDEN);
+        NEU = "Neuer Kontakt", VORHANDEN = "Zu Kontakt hinzufügen", LAND = "Ländervorwahl", WECKER = "Wecker stellen", TIMER = "Timer stellen";
+    // wie Punkts Waehlfeld (Bogen 03_waehlen): Anrufen, Nachricht, Speichern, Laendervorwahl, Wecker stellen
+    static final List<String> AUSWAHL = Arrays.asList(ANRUFEN, SMS, SPEICHERN, LAND), SICHERN = Arrays.asList(NEU, VORHANDEN);
     Tafel tafel;
     final StringBuilder nr = new StringBuilder();
     boolean sichern;
+    int marke = -1;                 // Schreibmarke (-1 = am Ende)
+    List<String> laender;           // Laenderliste offen: Eintraege "L:<Kennzahl>"
+    final StringBuilder suche = new StringBuilder();
+
+    int pos() { return marke < 0 || marke > nr.length() ? nr.length() : marke; }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -36,7 +42,10 @@ public class Waehlen extends Activity {
         tafel.leer = getString(R.string.enter_number);
         tafel.namen.put(ANRUFEN, getString(R.string.call));
         tafel.namen.put(SMS, getString(R.string.send_message));
-        tafel.namen.put(SPEICHERN, getString(R.string.save_number));
+        tafel.namen.put(SPEICHERN, getString(R.string.save));
+        tafel.namen.put(LAND, getString(R.string.add_country_code));
+        tafel.namen.put(WECKER, getString(R.string.set_alarm));
+        tafel.namen.put(TIMER, getString(R.string.set_timer));
         tafel.namen.put(NEU, getString(R.string.new_contact));
         tafel.namen.put(VORHANDEN, getString(R.string.add_to_contact));
         setContentView(tafel);
@@ -51,7 +60,7 @@ public class Waehlen extends Activity {
     @Override protected void onResume() { super.onResume(); Punkt.fenster(this); tafel.invalidate(); }
 
     void absicht(Intent i) {
-        nr.setLength(0);
+        nr.setLength(0); marke = -1; laender = null;
         sichern = false;
         if (i != null && i.getData() != null && "tel".equals(i.getData().getScheme()) && i.getData().getSchemeSpecificPart() != null)
             nr.append(i.getData().getSchemeSpecificPart().replaceAll("[^0-9+*#,;]", ""));
@@ -63,8 +72,77 @@ public class Waehlen extends Activity {
     /** Nummer geaendert: Kontakt suchen, Fokus zurueck auf die Nummer. */
     void neu() {
         tafel.gross = nr.toString();
+        tafel.marke = pos();
         tafel.klein = MainActivity.name(this, tafel.gross);
-        tafel.punkte(sichern ? SICHERN : AUSWAHL, sichern ? 0 : -1);
+        List<String> a = AUSWAHL;
+        String n = nr.toString();
+        if (!sichern && (weckzeit(n) != null || timerSek(n) > 0)) {   // wie Punkt: 3–4 Ziffern Wecker und Timer, 5–6 Ziffern nur Timer
+            a = new java.util.ArrayList<>(AUSWAHL);
+            if (weckzeit(n) != null) a.add(WECKER);
+            if (timerSek(n) > 0) a.add(TIMER);
+        }
+        tafel.punkte(sichern ? SICHERN : a, sichern ? 0 : -1);
+    }
+
+    /** Ziffern als Timerdauer (mmss bzw. hhmmss); 0, wenn es keine ist. */
+    static int timerSek(String s) {
+        if (!s.matches("[0-9]{3,6}")) return 0;
+        int sek = Integer.parseInt(s.substring(s.length() - 2)), min = Integer.parseInt(s.substring(Math.max(0, s.length() - 4), s.length() - 2));
+        int std = s.length() > 4 ? Integer.parseInt(s.substring(0, s.length() - 4)) : 0;
+        if (sek > 59 || min > 59 || std > 23) return 0;
+        return std * 3600 + min * 60 + sek;
+    }
+
+    // ---------- Laenderliste wie Punkt: SIM-Land oben, Ziffern suchen nach der Kennzahl ----------
+    static final String[] LAENDER = {"DE", "49", "AT", "43", "CH", "41", "NL", "31", "BE", "32", "LU", "352", "FR", "33", "IT", "39", "ES", "34", "PT", "351",
+        "PL", "48", "CZ", "420", "DK", "45", "SE", "46", "NO", "47", "FI", "358", "GB", "44", "IE", "353", "GR", "30", "TR", "90", "HU", "36", "HR", "385",
+        "SI", "386", "SK", "421", "RO", "40", "BG", "359", "UA", "380", "US", "1", "CA", "1", "AU", "61", "JP", "81", "CN", "86", "IN", "91", "BR", "55", "MX", "52"};
+
+    void laenderZeigen() {
+        String iso = "";
+        try { iso = ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).getSimCountryIso(); } catch (Exception ignored) { }
+        laender = new java.util.ArrayList<>();
+        String q = suche.toString();
+        for (int i = 0; i < LAENDER.length; i += 2) {
+            if (!LAENDER[i + 1].startsWith(q)) continue;
+            String k = "L:" + LAENDER[i + 1] + ":" + LAENDER[i];
+            tafel.namen.put(k, new java.util.Locale("", LAENDER[i]).getDisplayCountry() + " +" + LAENDER[i + 1]);
+            if (LAENDER[i].equalsIgnoreCase(iso == null ? "" : iso)) laender.add(0, k); else laender.add(k);
+        }
+        tafel.gross = q.isEmpty() ? "" : "+" + q;
+        tafel.marke = -1;
+        tafel.punkte(laender, laender.isEmpty() ? -1 : 0);
+    }
+
+    void suche(char z) { if (z >= '0' && z <= '9') { suche.append(z); laenderZeigen(); } }
+
+    /** Kennzahl setzen: fuehrende 0 (bzw. 00+Kennzahl) ersetzen; Italien behaelt die 0. */
+    void landSetzen(String kz) {
+        String cc = kz.substring(0, kz.indexOf(':')), s = nr.toString();
+        if (s.startsWith("+")) return;   // hat schon eine Kennzahl
+        if (s.startsWith("00")) s = s.substring(2);
+        else if (s.startsWith("0") && !cc.equals("39")) s = s.substring(1);
+        nr.setLength(0); nr.append('+').append(cc).append(s); marke = -1;
+    }
+
+    /** Ziffern als Uhrzeit wie bei Punkt („345“ = 3:45, „0630“ = 6:30); null, wenn es keine ist. */
+    static int[] weckzeit(String s) {
+        if (!s.matches("[0-9]{3,4}")) return null;
+        int h = Integer.parseInt(s.substring(0, s.length() - 2)), m = Integer.parseInt(s.substring(s.length() - 2));
+        return h < 24 && m < 60 ? new int[]{h, m} : null;
+    }
+
+    /** Laendervorwahl: fuehrende 0 durch +Landeskennzahl der SIM ersetzen (sonst nur „+“ davor). */
+    void land() {
+        String s = nr.toString();
+        if (s.startsWith("+") || s.startsWith("00")) return;
+        String iso = "";
+        try { iso = ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).getSimCountryIso(); } catch (Exception ignored) { }
+        String[] t = {"de", "49", "at", "43", "ch", "41", "nl", "31", "be", "32", "lu", "352", "fr", "33", "it", "39", "es", "34", "pl", "48", "dk", "45", "se", "46", "no", "47", "gb", "44", "ie", "353", "us", "1", "ca", "1"};
+        String cc = "";
+        for (int i = 0; i < t.length; i += 2) if (t[i].equalsIgnoreCase(iso == null ? "" : iso)) cc = t[i + 1];
+        nr.setLength(0);
+        nr.append('+').append(cc).append(!cc.isEmpty() && !cc.equals("39") && s.startsWith("0") ? s.substring(1) : s);   // Italien behaelt die 0
     }
 
     static char zeichen(int c, KeyEvent e) {
@@ -90,19 +168,26 @@ public class Waehlen extends Activity {
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         char z = zeichen(c, e);
         if (z != 0) {
-            if (e.getRepeatCount() == 0) { e.startTracking(); sichern = false; nr.append(z); neu(); }
+            if (e.getRepeatCount() == 0) { e.startTracking(); sichern = false; if (laender != null) { suche(z); return true; } nr.insert(pos(), z); marke = pos() + 1; neu(); }
             return true;
         }
         switch (c) {
             case KeyEvent.KEYCODE_BACK:
+                if (laender != null) { laender = null; neu(); return true; }
                 if (sichern) { sichern = false; neu(); return true; }
-                if (e.getRepeatCount() > 0) { if (nr.length() > 0) { nr.setLength(0); neu(); } return true; }
+                if (e.getRepeatCount() > 0) { if (nr.length() > 0) { nr.setLength(0); marke = 0; neu(); } return true; }
                 if (nr.length() == 0) { finish(); return true; }
-                nr.setLength(nr.length() - 1);
+                { int p = pos(); if (p > 0) { nr.deleteCharAt(p - 1); marke = p - 1; } }
                 neu();
                 return true;
-            case KeyEvent.KEYCODE_DPAD_DOWN: if (nr.length() > 0 || sichern) tafel.bewege(1, !sichern); return true;
-            case KeyEvent.KEYCODE_DPAD_UP: tafel.bewege(-1, !sichern); return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN:   // wie Punkt: in der Nummer bewegt runter die Schreibmarke, am Ende geht es in die Auswahl
+                if (laender == null && !sichern && tafel.sel < 0 && pos() < nr.length()) { marke = pos() + 1; neu(); return true; }
+                if (nr.length() > 0 || sichern || laender != null) tafel.bewege(1, !sichern && laender == null); return true;
+            case KeyEvent.KEYCODE_DPAD_UP:
+                if (laender == null && !sichern && tafel.sel < 0 && pos() > 0) { marke = pos() - 1; neu(); return true; }
+                tafel.bewege(-1, !sichern && laender == null); return true;
+            case KeyEvent.KEYCODE_F1: if (nr.length() > 0) MainActivity.sms(this, nr.toString()); return true;   // wie Punkt: F1 = Nachricht
+            case KeyEvent.KEYCODE_F3: if (nr.length() > 0) { sichern = true; neu(); } return true;              // F3 = Nummer speichern
             case KeyEvent.KEYCODE_CALL:
                 if (nr.length() > 0) anrufen();
                 else { // wie im Original: letzte gewaehlte Nummer ins Feld holen
@@ -111,9 +196,21 @@ public class Waehlen extends Activity {
                 return true;
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: {
                 String g = tafel.gewaehlt();
+                if (laender != null) { if (g != null) { landSetzen(g.substring(2)); laender = null; neu(); } return true; }
+                if (g == null && nr.length() > 0 && !tafel.punkte.isEmpty()) { tafel.bewege(1, !sichern); return true; }   // wie Punkt: OK fuehrt in die Auswahl auf „Anrufen“
                 if (g == null || ANRUFEN.equals(g)) anrufen();
                 else if (SMS.equals(g)) MainActivity.sms(this, nr.toString());
                 else if (SPEICHERN.equals(g)) { sichern = true; neu(); }
+                else if (LAND.equals(g)) { suche.setLength(0); laenderZeigen(); }
+                else if (TIMER.equals(g)) {
+                    int sek = timerSek(nr.toString());
+                    try { startActivity(new Intent(android.provider.AlarmClock.ACTION_SET_TIMER).putExtra(android.provider.AlarmClock.EXTRA_LENGTH, sek)); finish(); } catch (Exception ignored) { }
+                }
+                else if (WECKER.equals(g)) {
+                    int[] w = weckzeit(nr.toString());
+                    try { startActivity(new Intent(android.provider.AlarmClock.ACTION_SET_ALARM).putExtra(android.provider.AlarmClock.EXTRA_HOUR, w[0]).putExtra(android.provider.AlarmClock.EXTRA_MINUTES, w[1])); finish(); }   // wie Punkt: der Wecker fragt danach nach der Wiederholung
+                    catch (Exception ignored) { }
+                }
                 else if (NEU.equals(g) || VORHANDEN.equals(g)) { MainActivity.sichern(this, nr.toString(), NEU.equals(g)); sichern = false; neu(); }
                 return true;
             }

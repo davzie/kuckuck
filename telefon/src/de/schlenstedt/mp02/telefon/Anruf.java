@@ -29,19 +29,21 @@ public class Anruf extends Activity {
     static final String ANNEHMEN = "Annehmen", ABLEHNEN = "Ablehnen", STILL = "Klingeln aus", AUFLEGEN = "Auflegen",
         LAUT_AN = "Lautsprecher anschalten", LAUT_AUS = "Lautsprecher ausschalten", STUMM = "Stumm",
         STUMM_AUS = "Stummschaltung aufheben", HALTEN = "Halten", WEITER = "Fortsetzen", WECHSELN = "Wechseln",
-        LAUTER = "Lauter", LEISER = "Leiser", HINZU = "Anruf hinzufügen";
+        LAUTER = "Lauter", LEISER = "Leiser", HINZU = "Anruf hinzufügen",
+        LAUTSTAERKE = "Lautstärke", BLUETOOTH = "Bluetooth", NACHRICHT = "Nachricht senden", SPAETER = "Später erinnern", SPERREN = "Nummer blockieren";
     Tafel tafel;
     AudioManager audio;
     String toene = "", meldung = "", zuletzt = "";
     final Map<String, String> namen = new HashMap<>();
     boolean lang, vorn;
-    /** Im Gespraech: hoch/runter = Lautstaerke (Wunsch: ohne Umweg). Punkt oeffnet die Auswahl, dann blaettern hoch/runter. */
+    /** Nach „Lautstaerke“: hoch/runter stellen die Lautstaerke (Balken des Systems), OK oder Zurueck beendet das. */
     boolean wahl;
     /** Anruftaste beim Klingeln gehalten: annehmen und, sobald das Gespraech steht, auf Lautsprecher. */
     boolean lautSoll;
     final Runnable neu = () -> { if (tafel != null) zeigen(); };
     final Runnable schluss = this::finishAndRemoveTask;
     final Runnable takt = () -> { if (tafel != null) zeigen(); };
+    final Runnable lautWeg = () -> { wahl = false; if (tafel != null) { tafel.laut = -1; tafel.invalidate(); } };
     final Runnable weg = () -> { meldung = ""; if (tafel != null) zeigen(); };
 
     @Override protected void onCreate(Bundle b) {
@@ -53,9 +55,11 @@ public class Anruf extends Activity {
         audio = (AudioManager) getSystemService(AUDIO_SERVICE);
         tafel = new Tafel(this);
         tafel.grossOben = false;
-        String[] k = {ANNEHMEN, ABLEHNEN, STILL, AUFLEGEN, LAUT_AN, LAUT_AUS, STUMM, STUMM_AUS, HALTEN, WEITER, WECHSELN, LAUTER, LEISER, HINZU};
-        int[] t = {R.string.answer, R.string.decline, R.string.silence_ringer, R.string.hang_up, R.string.speaker_on_action, R.string.speaker_off_action,
-            R.string.mute, R.string.unmute, R.string.hold, R.string.resume, R.string.swap, R.string.louder, R.string.quieter, R.string.add_call};
+        String[] k = {ANNEHMEN, ABLEHNEN, STILL, AUFLEGEN, LAUT_AN, LAUT_AUS, STUMM, STUMM_AUS, HALTEN, WEITER, WECHSELN, LAUTER, LEISER, HINZU,
+            LAUTSTAERKE, NACHRICHT, SPAETER, SPERREN, BLUETOOTH};
+        int[] t = {R.string.answer, R.string.decline, R.string.silent, R.string.hang_up, R.string.speaker_on_action, R.string.speaker_off_action,
+            R.string.mute, R.string.unmute, R.string.hold, R.string.resume, R.string.swap, R.string.louder, R.string.quieter, R.string.add_call,
+            R.string.volume, R.string.send_message, R.string.remind_later, R.string.block_number, R.string.bluetooth};
         for (int i = 0; i < k.length; i++) tafel.namen.put(k[i], getString(t[i]));
         setContentView(tafel);
         Dienst.horcher = () -> runOnUiThread(neu);
@@ -140,21 +144,27 @@ public class Anruf extends Activity {
             if (Dienst.ich != null && !Dienst.lautsprecher()) Dienst.ich.setAudioRoute(CallAudioState.ROUTE_SPEAKER);
         }
         if (s == Call.STATE_RINGING) {
-            p.add(ANNEHMEN); p.add(ABLEHNEN); p.add(STILL);
+            // Wie Punkt (sim_incoming_options; auf Punkts Foto steht „Ablehnen“ oben); annehmen mit der Anruftaste
+            p.add(STILL); p.add(NACHRICHT); p.add(SPAETER); p.add(SPERREN);   // ablehnen mit Zurueck
         } else {
-            p.add(Dienst.lautsprecher() ? LAUT_AUS : LAUT_AN);
-            p.add(Dienst.stumm() ? STUMM_AUS : STUMM);
+            // Wie Punkt (sim_incall_options): Halten bzw. Wechseln, Lautstaerke, Lautsprecher, Stumm; dazu Anruf hinzufuegen
             if (mit(Call.STATE_ACTIVE) != null && mit(Call.STATE_HOLDING) != null) p.add(WECHSELN);
             else if (s == Call.STATE_HOLDING) p.add(WEITER);
             else if (s == Call.STATE_ACTIVE) p.add(HALTEN);
-            p.add(LAUTER); p.add(LEISER); p.add(HINZU); p.add(AUFLEGEN);
+            boolean waehlt = s == Call.STATE_DIALING || s == Call.STATE_CONNECTING;
+            if (waehlt) p.add(Dienst.lautsprecher() ? LAUT_AUS : LAUT_AN);   // Punkts Foto: „Anruf…“ zeigt zuerst „Lautsprecher an“
+            p.add(LAUTSTAERKE);
+            if (!waehlt) p.add(Dienst.lautsprecher() ? LAUT_AUS : LAUT_AN);
+            p.add(Dienst.stumm() ? STUMM_AUS : STUMM);
+            if (Dienst.bluetooth()) p.add(BLUETOOTH);   // wie Punkt: nur mit verbundenem Geraet
+            p.add(HINZU);
         }
         // Auswahl bleibt stehen; nur wenn sich der Zustand aendert (z. B. Klingeln -> Gespraech), wieder oben
         String schluessel = s + "/" + Dienst.anrufe.size();
         String alt = tafel.gewaehlt();
         int sel = p.indexOf(alt);
-        if (alt != null && (alt.equals(LAUT_AN) || alt.equals(LAUT_AUS))) sel = 0;
-        if (alt != null && (alt.equals(STUMM) || alt.equals(STUMM_AUS))) sel = 1;
+        if (alt != null && (alt.equals(LAUT_AN) || alt.equals(LAUT_AUS))) sel = Math.max(p.indexOf(LAUT_AN), p.indexOf(LAUT_AUS));
+        if (alt != null && (alt.equals(STUMM) || alt.equals(STUMM_AUS))) sel = Math.max(p.indexOf(STUMM), p.indexOf(STUMM_AUS));
         if (!schluessel.equals(zuletzt) || sel < 0) sel = 0;
         zuletzt = schluessel;
         tafel.punkte(p, sel);
@@ -174,8 +184,13 @@ public class Anruf extends Activity {
     void melde(String m) { meldung = m; tafel.removeCallbacks(weg); tafel.postDelayed(weg, 2500); zeigen(); }
 
     void lautstaerke(int richtung) {
+        // Wie Punkt (SimInCallActivity): eigener Bildschirm mit der Zahl, verschwindet 2 s nach der letzten Taste
         audio.adjustStreamVolume(AudioManager.STREAM_VOICE_CALL, richtung, 0);
-        melde(getString(R.string.volume_of, audio.getStreamVolume(AudioManager.STREAM_VOICE_CALL), audio.getStreamMaxVolume(AudioManager.STREAM_VOICE_CALL)));
+        wahl = true;
+        tafel.laut = audio.getStreamVolume(AudioManager.STREAM_VOICE_CALL);
+        tafel.invalidate();
+        tafel.removeCallbacks(lautWeg);
+        tafel.postDelayed(lautWeg, 2000);
     }
 
     void lautsprecher() {
@@ -206,6 +221,37 @@ public class Anruf extends Activity {
             case WEITER: case WECHSELN: { Call g = mit(Call.STATE_HOLDING); if (g != null) g.unhold(); break; }
             case LAUTER: lautstaerke(AudioManager.ADJUST_RAISE); break;
             case LEISER: lautstaerke(AudioManager.ADJUST_LOWER); break;
+            case BLUETOOTH:
+                if (Dienst.ich != null) Dienst.ich.setAudioRoute(Dienst.ueberBluetooth() ? CallAudioState.ROUTE_WIRED_OR_EARPIECE : CallAudioState.ROUTE_BLUETOOTH);
+                break;
+            case LAUTSTAERKE: lautstaerke(AudioManager.ADJUST_SAME); break;
+            case NACHRICHT: {
+                String n = nummer(h); h.reject(false, null);
+                try { startActivity(new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + n)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
+                break;
+            }
+            case SPAETER: {   // wie Punkt: ablehnen und in 10 Minuten mit einem Wecker erinnern
+                String w = wer(h); h.reject(false, null);
+                java.util.Calendar z = java.util.Calendar.getInstance(); z.add(java.util.Calendar.MINUTE, 10);
+                try {
+                    startActivity(new Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+                        .putExtra(android.provider.AlarmClock.EXTRA_HOUR, z.get(java.util.Calendar.HOUR_OF_DAY))
+                        .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, z.get(java.util.Calendar.MINUTE))
+                        .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, getString(R.string.call_reminder, w))
+                        .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (Exception ignored) { }
+                break;
+            }
+            case SPERREN: {
+                String n = nummer(h); h.reject(false, null);
+                try {
+                    android.content.ContentValues v = new android.content.ContentValues();
+                    v.put(android.provider.BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER, n);
+                    getContentResolver().insert(android.provider.BlockedNumberContract.BlockedNumbers.CONTENT_URI, v);
+                    android.widget.Toast.makeText(this, R.string.number_blocked, android.widget.Toast.LENGTH_SHORT).show();
+                } catch (Exception ignored) { }
+                break;
+            }
             case HINZU: startActivity(new Intent(this, Waehlen.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); break;
             case AUFLEGEN: h.disconnect(); break;
             default: break;
@@ -228,17 +274,17 @@ public class Anruf extends Activity {
         switch (c) {
             case KeyEvent.KEYCODE_DPAD_UP: case KeyEvent.KEYCODE_DPAD_DOWN: {
                 boolean hoch = c == KeyEvent.KEYCODE_DPAD_UP;
-                if (klingelt || wahl) tafel.bewege(hoch ? -1 : 1, false);
-                else lautstaerke(hoch ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER);
+                // Wie Punkt: die Handlungen sind eine gewoehnliche Liste; nur nach „Lautstaerke“ stellen hoch/runter die Lautstaerke
+                if (wahl && !klingelt) lautstaerke(hoch ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER);
+                else tafel.bewege(hoch ? -1 : 1, false);
                 return true;
             }
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
-                if (klingelt || wahl) { wahl = false; ausfuehren(h, tafel.gewaehlt()); }
-                else { wahl = true; melde(getString(R.string.choose_updown_dot)); }
+                if (wahl) lautWeg.run(); else ausfuehren(h, tafel.gewaehlt());
                 return true;
             case KeyEvent.KEYCODE_CALL: case KeyEvent.KEYCODE_STAR: lang = false; e.startTracking(); return true;
             case KeyEvent.KEYCODE_BACK: case KeyEvent.KEYCODE_ENDCALL:
-                if (wahl && c == KeyEvent.KEYCODE_BACK) { wahl = false; melde(""); return true; }
+                if (wahl && c == KeyEvent.KEYCODE_BACK) { lautWeg.run(); return true; }
                 if (klingelt) h.reject(false, null); else h.disconnect();
                 return true;
             default: break;

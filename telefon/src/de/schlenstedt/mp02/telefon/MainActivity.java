@@ -161,7 +161,7 @@ public class MainActivity extends Activity {
     String wann(long t) {
         Calendar a = Calendar.getInstance(), b = Calendar.getInstance();
         b.setTimeInMillis(t);
-        String zeit = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(t));
+        String zeit = android.text.format.DateFormat.getTimeFormat(this).format(new Date(t));   // wie die Uhrzeit rechts: Format des Telefons
         if (a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)) return getString(R.string.today_at, zeit);
         a.add(Calendar.DAY_OF_YEAR, -1);
         if (a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)) return getString(R.string.yesterday_at, zeit);
@@ -221,6 +221,18 @@ public class MainActivity extends Activity {
 
     int trennerListe = -1;
 
+    /** Wie Punkts Anrufliste: Pfeil und Nummer, rechts die Uhrzeit; gewaehlt steht der Zeitpunkt mit Anzahl darueber. */
+    Punkt.Item eintrag(Eintrag e, Object tag) {
+        String wer = e.name != null ? e.name : e.nummer.isEmpty() ? getString(R.string.unknown) : e.nummer;
+        boolean verpasst = e.typ == CallLog.Calls.MISSED_TYPE;
+        Punkt.Item z = new Punkt.Item(wer, null, tag);
+        long t = e.anrufe.get(0)[2];
+        z.pfeil = verpasst || e.typ == CallLog.Calls.REJECTED_TYPE ? 3 : e.typ == CallLog.Calls.OUTGOING_TYPE ? 2 : 1;
+        z.ueber = wann(t); z.kreis = e.anrufe.size();
+        z.rechts = android.text.format.DateFormat.getTimeFormat(this).format(new Date(t));
+        return z;
+    }
+
     void zeige(int m) {
         if (modus == LISTE && m != LISTE) selListe = liste.selected();
         modus = m;
@@ -229,26 +241,19 @@ public class MainActivity extends Activity {
         if (m == LISTE) {
             if (!Standard.istStandard(this)) it.add(new Punkt.Item(text(STANDARD), getString(R.string.only_once), STANDARD));
             it.add(new Punkt.Item(text(ALLE_LOESCHEN), null, ALLE_LOESCHEN));
-            it.add(new Punkt.Item(text(nurVerpasst ? ALLE : VERPASSTE), null, VERPASSTE));
+            if (!nurVerpasst) it.add(new Punkt.Item(text(VERPASSTE), null, VERPASSTE));   // wie Punkt: in „Verpasste Anrufe“ nur „Alles löschen“, Zurück fuehrt zur Gesamtliste
             int kopf = it.size();
             trennerListe = kopf;
-            for (Eintrag e : eintraege) {
-                String wer = e.name != null ? e.name : e.nummer.isEmpty() ? getString(R.string.unknown) : e.nummer;
-                boolean verpasst = e.typ == CallLog.Calls.MISSED_TYPE;
-                // wie Punkts Anrufliste: Pfeil und Nummer, rechts die Uhrzeit; gewaehlt steht der Zeitpunkt mit Anzahl darueber
-                Punkt.Item z = new Punkt.Item(wer, null, e);
-                long t = e.anrufe.get(0)[2];
-                z.pfeil = verpasst || e.typ == CallLog.Calls.REJECTED_TYPE ? 3 : e.typ == CallLog.Calls.OUTGOING_TYPE ? 2 : 1;
-                z.ueber = wann(t); z.kreis = e.anrufe.size();
-                z.rechts = android.text.format.DateFormat.getTimeFormat(this).format(new Date(t));
-                it.add(z);
-            }
+            for (Eintrag e : eintraege) it.add(eintrag(e, e));
             if (eintraege.isEmpty()) it.add(new Punkt.Item(getString(nurVerpasst ? R.string.no_missed_calls : R.string.call_log_empty), null, null));
             sel = selListe >= 0 ? selListe : kopf; // wie im Original: Fokus auf dem neuesten Anruf, das Menue liegt darueber
             liste.hint = getString(R.string.hint_log);
         } else if (m == OPTIONEN) {
             boolean nr = !offen.nummer.isEmpty();
-            if (nr) { it.add(new Punkt.Item(text(ANRUFEN), offen.nummer, ANRUFEN)); it.add(new Punkt.Item(text(SMS), null, SMS)); }
+            // wie Punkt (Bogen 02_anrufliste, L3/L4): oben der Eintrag selbst, gewaehlt gross mit Zeitpunkt darueber,
+            // darunter die Handlungen; geht die Auswahl weiter, steht er als Zeile mit Pfeil und Uhrzeit darueber
+            it.add(eintrag(offen, null));   // wie Punkt: OK auf dem Eintrag selbst tut nichts, Anrufen steht darunter
+            if (nr) { it.add(new Punkt.Item(text(ANRUFEN), null, ANRUFEN)); it.add(new Punkt.Item(text(SMS), null, SMS)); }
             if (offen.kontakt != null) it.add(new Punkt.Item(text(ANZEIGEN), offen.name, ANZEIGEN));
             else if (nr) it.add(new Punkt.Item(text(SPEICHERN), null, SPEICHERN));
             it.add(new Punkt.Item(text(LOESCHEN), null, LOESCHEN));
@@ -256,15 +261,15 @@ public class MainActivity extends Activity {
                 it.add(new Punkt.Item(wann(a[2]), art((int) a[1]) + (a[3] > 0 ? ", " + dauer(a[3]) : ""), null));
             liste.hint = "";
         } else if (m == FRAGE) {
+            it.add(new Punkt.Item(getString(R.string.yes), null, LOESCHEN));   // wie bei Punkt: „Alle Anrufe löschen?“ mit Ja vorn
             it.add(new Punkt.Item(text(NEIN), null, NEIN));
-            it.add(new Punkt.Item(getString(R.string.yes), null, LOESCHEN));
         } else if (m == SICHERN) {
             it.add(new Punkt.Item(text(NEU), null, NEU));
             it.add(new Punkt.Item(text(VORHANDEN), null, VORHANDEN));
         }
         liste.set(it, sel);
         if (m == LISTE) liste.trenner = trennerListe;
-        if (m == FRAGE) liste.frage = getString(frageAlle ? (nurVerpasst ? R.string.delete_missed : R.string.delete_all_calls) : R.string.delete_entry) + "?";
+        if (m == FRAGE) liste.frage = getString(frageAlle ? R.string.delete_all_calls : R.string.delete_entry) + "?";
     }
 
     void loeschen() {
@@ -292,6 +297,7 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
             case KeyEvent.KEYCODE_BACK:
+                if (modus == LISTE && nurVerpasst) { punkt(VERPASSTE); return true; }
                 if (modus == LISTE) return super.onKeyDown(c, e);
                 zeige(modus == SICHERN || (modus == FRAGE && !frageAlle) ? OPTIONEN : LISTE);
                 return true;
@@ -304,6 +310,15 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
                 punkt(tag);
                 return true;
+            case KeyEvent.KEYCODE_F1: case KeyEvent.KEYCODE_F3: { // wie Punkt: F1 = Nachricht an die Nummer, F3 = Kontakt anzeigen bzw. Nummer speichern
+                Eintrag x = tag instanceof Eintrag ? (Eintrag) tag : modus != LISTE ? offen : null;
+                if (x == null || x.nummer.isEmpty()) return true;
+                offen = x;
+                if (c == KeyEvent.KEYCODE_F1) sms(this, x.nummer);
+                else if (x.kontakt != null) punkt(ANZEIGEN);
+                else zeige(SICHERN);
+                return true;
+            }
         }
         if (modus == LISTE && ((c >= KeyEvent.KEYCODE_0 && c <= KeyEvent.KEYCODE_9) || c == KeyEvent.KEYCODE_STAR || c == KeyEvent.KEYCODE_POUND)) {
             startActivity(new Intent(this, Waehlen.class).putExtra("taste", c)); // Ziffer beginnt das Waehlen
@@ -324,7 +339,7 @@ public class MainActivity extends Activity {
         else if (ANZEIGEN.equals(tag)) {
             if (!Apps.starte(this, new Intent(Intent.ACTION_VIEW, offen.kontakt), Apps.KONTAKTE)) Punkt.toast(this, getString(R.string.no_contacts_app));
         }
-        else if (LOESCHEN.equals(tag)) { if (modus == FRAGE) loeschen(); else { frageAlle = false; zeige(FRAGE); } }
+        else if (LOESCHEN.equals(tag)) { if (modus != FRAGE) frageAlle = false; loeschen(); }   // einzelner Eintrag: wie bei Punkt ohne Rueckfrage
         else if (NEIN.equals(tag)) zeige(frageAlle ? LISTE : OPTIONEN);
     }
 }

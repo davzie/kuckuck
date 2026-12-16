@@ -4,5 +4,5 @@
     <string name="clear">Löschen</string>
     <string name="help">Hilfe</string>
     <string name="quit">Beenden</string>
-    <string name="help_tips">* drücken für + − × ÷\n# drücken für . ( ) %</string>
+    <string name="help_tips">* drücken für + - x ÷\n# drücken für . ( ) %</string>
 </resources>

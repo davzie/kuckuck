@@ -205,7 +205,7 @@ public class Alarm extends Activity {
         /** Andere Telefone: Ereignis-Bildschirm – Zustand klein mit Punkt, die Uhrzeit gross auf der Ankerlinie, Handlungen darunter. */
         void hoch(Canvas c) {
             float B = Punkt.grund(this, k);
-            Punkt.zustandszeile(c, this, p, k, getString("timer".equals(art) ? R.string.timer_done : "aufwachen".equals(art) ? R.string.wake_up : R.string.alarm), true);
+            Punkt.zustandszeile(c, this, p, k, (einst != null && !einst.name.isEmpty() && !"timer".equals(art) ? einst.name : getString("timer".equals(art) ? R.string.timer_done : "aufwachen".equals(art) ? R.string.wake_up : R.string.alarm)), true);
             p.setColor(Punkt.FG); p.setTextSize(Punkt.FOCUS_T * k);
             c.drawText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()), Punkt.FOCUS_X, B, p);
             String[] w = wahl();
@@ -225,7 +225,7 @@ public class Alarm extends Activity {
             if (!Punkt.MP02) { hoch(c); return; }
             c.save(); c.translate(0, Punkt.tiefer(this, k));   // andere Telefone: Auswahl auf die Ankerlinie (MP02: 0)
             p.setColor(Punkt.FG); p.setTextSize(Punkt.ROW_T * k);
-            c.drawText(getString("timer".equals(art) ? R.string.timer_done : "aufwachen".equals(art) ? R.string.wake_up : R.string.alarm), Punkt.FOCUS_X, 30 * k, p);
+            c.drawText((einst != null && !einst.name.isEmpty() && !"timer".equals(art) ? einst.name : getString("timer".equals(art) ? R.string.timer_done : "aufwachen".equals(art) ? R.string.wake_up : R.string.alarm)), Punkt.FOCUS_X, 30 * k, p);
             p.setColor(Punkt.DIM);
             c.drawText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()), Punkt.ROW_X, 62 * k, p);
             String[] w = wahl();

@@ -7,7 +7,6 @@
     <string name="common_not_mapped">This place is not mapped</string>
     <string name="common_locating_unreachable">Location service unreachable</string>
     <string name="common_no_connection">No connection</string>
-    <string name="common_no_server">No server set up (MP02/server.txt)</string>
     <string name="common_home">Home</string>
     <string name="new_message">New message</string>
     <string name="yes">Yes</string>
@@ -52,4 +51,7 @@
     <string name="mms_not_shown">Picture or group message – cannot be shown here.</string>
     <string name="unknown">Unknown</string>
     <string name="channel_messages">Messages</string>
+    <string name="add_number">Add number</string>
+    <string name="search">Search</string>
+    <string name="save">Save</string>
 </resources>

@@ -19,8 +19,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Listen (Einkauf, Erledigen …), abgeglichen ueber einen eigenen Server (server/api.php, Adresse in /sdcard/MP02/server.txt);
- * andere Geraete koennen ueber dieselbe Schnittstelle eintragen.
+ * Listen (Einkauf, Erledigen …), abgeglichen ueber deinen Server – auch Claude und dein iPhone koennen eintragen.
  * Uebersicht: Punkt = Liste oeffnen. In der Liste: Punkt = abhaken, # = neuer Eintrag, 0 zweimal = Erledigtes entfernen, * = neu laden.
  */
 public class MainActivity extends Activity {
@@ -76,7 +75,7 @@ public class MainActivity extends Activity {
                 JSONObject o = new JSONObject(Netz.call(this, "a=listen"));
                 data = o.getJSONArray("listen");
                 cache.edit().putString("daten", data.toString()).apply();
-            } catch (Exception e) { err = e.getMessage() != null && e.getMessage().equals(getString(R.string.common_no_server)) ? e.getMessage() : getString(e.getMessage() != null && e.getMessage().startsWith(getString(R.string.common_no_access)) ? R.string.no_connection_no_access : R.string.common_no_connection); }
+            } catch (Exception e) { err = getString(e.getMessage() != null && e.getMessage().startsWith(getString(R.string.common_no_access)) ? R.string.no_connection_no_access : R.string.common_no_connection); }
             final String m = err;
             runOnUiThread(() -> { busy = false; show(); status(m); if (!warte.isEmpty()) netz(getString(R.string.saving), warte.poll()); });
         }).start();

@@ -64,7 +64,8 @@ public class MainActivity extends Activity {
     Faden fadenView;
     Punkt.Liste liste;
     Eingabe eingabe;
-    TextView toast, hinweis;
+    TextView toast;
+    Punkt.Liste hinweis;   // nicht eingerichtet: wie Punkts leere Listen (Zeile gross, Erklaerung als gewoehnliche Zeile)
     LinearLayout spalte, box;
     Anzeige anzeige;
     ImageView bild;
@@ -116,13 +117,11 @@ public class MainActivity extends Activity {
         spalte.setOrientation(LinearLayout.VERTICAL);
         spalte.addView(fadenView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         spalte.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        hinweis = text(20, Punkt.DIM);
-        hinweis.setGravity(Gravity.CENTER);
-        hinweis.setPadding(16, 16, 16, 16);
-        toast = text(16, Punkt.DIM);
+        hinweis = new Punkt.Liste(this);
+        toast = text(24, Punkt.FG);   // wie Punkts Meldung: allein und mittig, Zeilengroesse
         toast.setGravity(Gravity.CENTER);
-        toast.setPadding(5, 4, 5, 4);
-        toast.setSingleLine(true);
+        toast.setPadding(Punkt.ROW_X, 0, Punkt.ROW_X, 0);
+        toast.setSingleLine(false);
         FrameLayout root = new FrameLayout(this);
         root.addView(zeilen);
         root.addView(spalte);
@@ -130,7 +129,7 @@ public class MainActivity extends Activity {
         root.addView(anzeige);
         root.addView(bild);
         root.addView(hinweis, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        root.addView(toast, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        root.addView(toast, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         toast.setVisibility(View.GONE);
         String[] rechte = {Manifest.permission.RECORD_AUDIO, Manifest.permission.WRITE_EXTERNAL_STORAGE};
@@ -145,7 +144,6 @@ public class MainActivity extends Activity {
         Punkt.fenster(this);
         toast.setBackgroundColor(Punkt.BG);
         bild.setBackgroundColor(Punkt.BG);
-        hinweis.setBackgroundColor(Punkt.BG);
         sichtbar = true;
         Melder.appOffen = true;
         ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(Melder.JOB);
@@ -169,7 +167,7 @@ public class MainActivity extends Activity {
     void verbinden() {
         gw = Gw.laden(this);
         Melder.planen(this);
-        if (gw == null) { zeige(LEER); hinweis.setText(getString(R.string.not_set_up, Gw.DATEI)); return; }
+        if (gw == null) { zeige(LEER); { String[] t = getString(R.string.not_set_up, Gw.DATEI).split("\n", 2); hinweis.set(java.util.Collections.singletonList(new Punkt.Item(t[0].replaceAll("\\.$", ""), t.length > 1 ? t[1] : null, null)), 0); } return; }
         if (modus == LEER) zeige(LISTE);
         ladeListe();
         if (modus == FADEN || modus == SCHREIBEN) ladeFaden(false);
@@ -681,7 +679,7 @@ public class MainActivity extends Activity {
         return super.onKeyDown(c, e);
     }
 
-    /** Aufnahmeanzeige: roter Punkt, Laufzeit, Tastenhinweis. */
+    /** Aufnahmeanzeige wie Punkts Stoppuhr. */
     final class Anzeige extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final float k = Punkt.scale(MainActivity.this);
@@ -689,23 +687,11 @@ public class MainActivity extends Activity {
         Anzeige() { super(MainActivity.this); setFocusable(true); setDefaultFocusHighlightEnabled(false); p.setTypeface(Punkt.FONT); }
 
         @Override protected void onDraw(Canvas c) {
-            c.drawColor(Punkt.BG);
-            float w = getWidth(), hh = getHeight();
+            // wie Punkts Stoppuhr: Zeit gross und mittig, darunter grau der Raum, davor der Zustandspunkt (nimmt auf)
             long ms = SystemClock.elapsedRealtime() - aufnahmeStart;
-            p.setColor(0xffff3b30);
-            if ((ms / 500) % 2 == 0) c.drawCircle(w / 2, hh * 0.3f, 14 * k, p);
-            p.setColor(Punkt.FG);
-            p.setTextSize(48 * k);
             String t = dauer((int) ms).trim();
-            if (t.isEmpty()) t = "0:00";
-            c.drawText(t, (w - p.measureText(t)) / 2, hh * 0.3f + 70 * k, p);
-            p.setTextSize(18 * k);
-            p.setColor(Punkt.DIM);
-            String a = raumName;
-            c.drawText(Punkt.fit(p, a, w - 20), (w - Math.min(w - 20, p.measureText(a))) / 2, hh * 0.3f + 105 * k, p);
-            String hint = getString(R.string.record_hint);
-            p.setTextSize(15 * k);
-            c.drawText(Punkt.fit(p, hint, w - 10), Math.max(5, (w - p.measureText(hint)) / 2), hh - 10 * k, p);
+            Punkt.zeit(c, this, p, k, t.isEmpty() ? "0:00" : t, raumName, true);
+            postInvalidateDelayed(500);
         }
     }
 }

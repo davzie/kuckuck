@@ -2,7 +2,7 @@
 <title>kuckuck</title>
 <style>
 .l{fill:none;stroke:#f2f2ee;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.b{fill:#000e00}
+.b{fill:#000000}
 .d{fill:#f2f2ee}
 .wl,.wr,.e2{transform-box:fill-box}
 .wl{transform-origin:100% 0;animation:fl 8s ease-in-out infinite}

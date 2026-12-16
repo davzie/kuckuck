@@ -7,6 +7,8 @@ import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -73,7 +75,7 @@ import org.json.JSONObject;
  * gleich die Suche oeffnen; 0 auf einem Treffer speichert ihn als Zuhause und kehrt zurueck.
  */
 public class MainActivity extends Activity implements LocationListener {
-    static final String UA = "MP02Rebirth/0.2 (+https://github.com/moschle/mp02-rebirth)";
+    static final String UA = "MP02Rebirth/0.2 (+https://moritzschlenstedt.de)";
     static final String ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/%s/MapServer/tile/%d/%d/%d";
     static final String API = "https://api.transitous.org/api/";
     static final int KARTE = 0, SUCHE = 1, TREFFER = 2, MENUE = 3, WEG = 4, FAHRTEN = 5, ABSCHNITTE = 6, TAFEL = 7, FAVORITEN = 8;
@@ -109,6 +111,9 @@ public class MainActivity extends Activity implements LocationListener {
     boolean ladePlan, wartetFahrt, wartetNahe;
     Trip fahrt; // auf der Karte gezeigte Verbindung
     int abschnitt, halt; // Fuehrung: aktueller Abschnitt, zuletzt erreichter Halt darin
+    int gezeigt = -1;     // Abschnitt, auf den die Karte zuletzt eingepasst wurde (-2: Uebersicht der ganzen Fahrt)
+    float dreh;           // Gehrichtung oben: Drehung der Karte in Grad (0 = Norden oben)
+    boolean gehen;        // zu Fuss unterwegs: Gehrichtung oben, gekippte Ansicht
     // Haltestellen und Tafel
     final List<Ort> favs = new ArrayList<>();
     int selFav, scroll, tafelZurueck = FAVORITEN;
@@ -205,7 +210,10 @@ public class MainActivity extends Activity implements LocationListener {
         eingabe.setOnEditorActionListener((v, a, e) -> { suchen(); return true; });
         suchBox = new LinearLayout(this);
         suchBox.setOrientation(LinearLayout.VERTICAL);
-        suchBox.setPadding(Punkt.ROW_X - 4, 8, 16, 0);
+        // wie Punkts Suchfeld: Zeile in Auswahlgroesse (40) auf der Hoehe der Auswahl, ab 5, ohne Linie
+        eingabe.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Punkt.FOCUS_T * Punkt.scale(this));
+        eingabe.setPadding(Punkt.FOCUS_X, 0, (int) (6 * Punkt.scale(this)), 0);
+        suchBox.setPadding(0, (int) (Punkt.kopf(getResources().getDisplayMetrics().heightPixels / Punkt.scale(this)) * Punkt.scale(this)), 0, 0);
         suchBox.addView(eingabe, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         FrameLayout root = new FrameLayout(this);
         root.addView(karte);
@@ -303,9 +311,16 @@ public class MainActivity extends Activity implements LocationListener {
         if (meldung.equals(getString(R.string.locating))) meldung = "";
         if (wartetFahrt && ziel != null) { wartetFahrt = false; fahrtenSuchen(); }
         if (wartetNahe) { wartetNahe = false; nahe(); }
-        if (fahrt != null) fuehreFahrt();
+        if (fahrt != null) { int vor = abschnitt; fuehreFahrt(); if (gezeigt >= 0 && abschnitt != vor) abschnittZeigen(); }   // neue Etappe erreicht: mitgehen
         else if (!zielOev && !schritte.isEmpty()) fuehren();
         else if (!zielOev && ziel != null && route.isEmpty() && System.currentTimeMillis() - letzteNeuberechnung > 60000) weg(); // ohne Weg hoechstens jede Minute
+        // Zu Fuss unterwegs: Gehrichtung nach oben, die Karte folgt (wie beim Light Phone); im Stand bleibt die Richtung
+        boolean zuFuss = fahrt != null ? abschnitt < fahrt.legs.size() && fahrt.legs.get(abschnitt).fuss() : !schritte.isEmpty();
+        if (zuFuss && l.hasBearing() && l.hasSpeed() && l.getSpeed() > 0.6f) {
+            float d = ((l.getBearing() - dreh) % 360 + 540) % 360 - 180;
+            dreh = (dreh + d * 0.5f + 360) % 360;
+            lat = l.getLatitude(); lon = l.getLongitude(); folgen = true; gehen = true;
+        } else if (!zuFuss) { dreh = 0; gehen = false; }
         karte.invalidate();
     }
     @Override public void onStatusChanged(String p, int s, Bundle e) { }
@@ -903,6 +918,27 @@ public class MainActivity extends Activity implements LocationListener {
         passend(alle);
         zeige(KARTE);
         fuehreFahrt();
+        gezeigt = -2; // erst immer die Totale; runter/hoch blaettern durch die Etappen
+        karte.invalidate();
+    }
+
+    /** Karte auf den aktuellen Abschnitt (und den eigenen Standort) einpassen. */
+    void abschnittZeigen() { etappe(abschnitt); }
+
+    /** Etappe i gezoomt zeigen; -1 = Totale der ganzen Verbindung. */
+    void etappe(int i) {
+        if (fahrt == null || fahrt.legs.isEmpty()) return;
+        if (i < 0) {
+            List<double[]> alle = new ArrayList<>();
+            for (Leg g : fahrt.legs) alle.addAll(g.form);
+            gezeigt = -2; passend(alle); karte.invalidate(); return;
+        }
+        int abschnitt = Math.min(i, fahrt.legs.size() - 1);
+        Leg g = fahrt.legs.get(abschnitt);
+        List<double[]> pts = new ArrayList<>(g.form);
+        if (abschnitt == this.abschnitt && ich != null && System.currentTimeMillis() - letzteOrtung < 120000) pts.add(new double[]{ich.getLatitude(), ich.getLongitude()});
+        gezeigt = abschnitt;
+        passend(pts);
         karte.invalidate();
     }
 
@@ -1195,6 +1231,12 @@ public class MainActivity extends Activity implements LocationListener {
 
     // ---------- Tasten ----------
 
+    // Das Suchfeld schluckt die Mitteltaste: dort sucht sie, wie Enter
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (modus == SUCHE && e.getKeyCode() == KeyEvent.KEYCODE_DPAD_CENTER) { if (e.getAction() == KeyEvent.ACTION_DOWN) suchen(); return true; }
+        return super.dispatchKeyEvent(e);
+    }
+
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         boolean punkt = c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER;
         if (modus == SUCHE) {
@@ -1250,8 +1292,13 @@ public class MainActivity extends Activity implements LocationListener {
         boolean mitFahrt = fahrt != null;
         if (c != KeyEvent.KEYCODE_0 && loeschen) { loeschen = false; if (meldung.equals(getString(R.string.press_0_again_delete))) meldung = ""; }
         switch (c) {
-            case KeyEvent.KEYCODE_DPAD_UP: schiebe(0, -d); return true;
-            case KeyEvent.KEYCODE_DPAD_DOWN: case KeyEvent.KEYCODE_8: schiebe(0, d); return true;
+            case KeyEvent.KEYCODE_DPAD_UP:   // mit Verbindung: Etappen zurueck bis zur Totale; sonst verschieben
+                if (mitFahrt) { etappe(gezeigt <= -2 ? -1 : gezeigt - 1); return true; }
+                schiebe(0, -d); return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                if (mitFahrt) { etappe(Math.min(fahrt.legs.size() - 1, gezeigt + 1 < 0 ? 0 : gezeigt + 1)); return true; }
+                schiebe(0, d); return true;
+            case KeyEvent.KEYCODE_8: schiebe(0, d); return true;
             case KeyEvent.KEYCODE_DPAD_LEFT: schiebe(-d, 0); return true;
             case KeyEvent.KEYCODE_DPAD_RIGHT: schiebe(d, 0); return true;
             case KeyEvent.KEYCODE_4: if (mitFahrt) blaettern(-1); else schiebe(-d, 0); return true;
@@ -1262,6 +1309,9 @@ public class MainActivity extends Activity implements LocationListener {
             case KeyEvent.KEYCODE_STAR: zuMir(); return true;
             case KeyEvent.KEYCODE_POUND: zeige(SUCHE); return true;
             case KeyEvent.KEYCODE_2: zeige(FAVORITEN); return true;
+            case KeyEvent.KEYCODE_BACK: // mit Verbindungen: zurueck zur Auswahl statt die App zu schliessen
+                if (fahrt != null && !trips.isEmpty()) { zeige(FAHRTEN); return true; }
+                break;
             case KeyEvent.KEYCODE_7: // zu Fuss <-> Bus und Bahn; mit Ziel gleich neu berechnen
                 merkeArt(!oev);
                 if (ziel != null) { Ort o = ziel; if (oev) mitBahn(o, 0); else zuFuss(o); }
@@ -1348,6 +1398,24 @@ public class MainActivity extends Activity implements LocationListener {
 
     final class Karte extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), bild = new Paint(Paint.FILTER_BITMAP_FLAG);
+        int farbeFuer = 1; // Grundfarbe, fuer die der Kachelfilter gebaut ist
+        final android.graphics.Camera kamera = new android.graphics.Camera();
+        final android.graphics.Matrix kippM = new android.graphics.Matrix();
+        boolean kippen = true; int langsam;
+
+        /** Esri Dark Gray auf Punkts Farben: Land (Grau 71) wird zur Grundfarbe, Flaechen dunkelgrau,
+         *  Strassen grau, Namen weiss. Linear in der Helligkeit, damit nichts kippt. */
+        ColorMatrix farben(int bg) {
+            float f = 4.2f; // Spreizung: 71 -> 0, 100 -> ~120, 132 -> 255
+            float[] m = new float[20];
+            int[] g = {(bg >> 16) & 0xff, (bg >> 8) & 0xff, bg & 0xff};
+            for (int i = 0; i < 3; i++) {
+                float s = f * (1 - g[i] / 255f) / 3f;
+                m[i * 5] = s; m[i * 5 + 1] = s; m[i * 5 + 2] = s; m[i * 5 + 4] = g[i] - s * 3 * 72;
+            }
+            m[18] = 1;
+            return new ColorMatrix(m);
+        }
         final Path linie = new Path();
         final RectF r = new RectF();
         final float k;
@@ -1370,8 +1438,21 @@ public class MainActivity extends Activity implements LocationListener {
             int W = getWidth(), H = getHeight();
             double n = Math.pow(2, z), w = 256 * n;
             double ox = lonX(lon, w) - W / 2.0, oy = latY(lat, w) - H / 2.0;
-            int x0 = (int) Math.floor(ox / 256), x1 = (int) Math.floor((ox + W) / 256);
-            int y0 = (int) Math.floor(oy / 256), y1 = (int) Math.floor((oy + H) / 256);
+            if (fahrt == null && schritte.isEmpty()) { dreh = 0; gehen = false; }
+            boolean kipp = gehen && kippen;   // zu Fuss: gekippte Ansicht wie in Navi-Apps, Standort im unteren Drittel
+            long t0 = android.os.SystemClock.uptimeMillis();
+            double rand = !gehen ? 0 : kipp ? Math.max(W, H) * 1.6 : (Math.hypot(W, H) - Math.min(W, H)) / 2 + 2; // gedreht: Kacheln bis in die Ecken
+            int x0 = (int) Math.floor((ox - rand) / 256), x1 = (int) Math.floor((ox + W + rand) / 256);
+            int y0 = (int) Math.floor((oy - rand) / 256), y1 = (int) Math.floor((oy + H + rand) / 256);
+            if (farbeFuer != Punkt.BG) { farbeFuer = Punkt.BG; bild.setColorFilter(new ColorMatrixColorFilter(farben(Punkt.BG))); }
+            c.save();
+            if (kipp) {
+                kamera.save(); kamera.rotateX(50); kamera.getMatrix(kippM); kamera.restore();
+                kippM.preTranslate(-W / 2f, -H * 0.68f); kippM.postTranslate(W / 2f, H * 0.68f);
+                c.translate(0, H * 0.18f);
+                c.concat(kippM);
+            }
+            if (gehen) c.rotate(-dreh, W / 2f, H / 2f);
             Set<String> jetzt = new HashSet<>();
             for (int tx = x0; tx <= x1; tx++)
                 for (int ty = y0; ty <= y1; ty++)
@@ -1408,6 +1489,12 @@ public class MainActivity extends Activity implements LocationListener {
                 p.setColor(Punkt.FAINT); c.drawCircle(x, y, rr, p);
                 p.setColor(Punkt.BG); c.drawCircle(x, y, 8 * k, p);
                 p.setColor(Punkt.FG); c.drawCircle(x, y, 6 * k, p);
+            }
+            c.restore();
+            if (kipp) {   // schwaches Telefon: dauert das Zeichnen zu lange, bleibt die Karte flach
+                long dt = android.os.SystemClock.uptimeMillis() - t0;
+                langsam = dt > 60 ? langsam + 1 : Math.max(0, langsam - 1);
+                if (langsam > 8) kippen = false;
             }
             String oben = "";
             if (fahrt != null) oben = hm(fahrt.start) + " – " + hm(fahrt.end) + (ziel != null ? " · " + ziel.name : "");
@@ -1471,8 +1558,22 @@ public class MainActivity extends Activity implements LocationListener {
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xe6000000 | (Punkt.BG & 0xffffff)); c.drawRect(0, top, W, bottom, p);
             p.setTextSize(size * k); p.setColor(farbe);
-            c.drawText(Punkt.fit(p, s, W - 2 * Punkt.FOCUS_X - 4), Punkt.FOCUS_X + 2, bottom - (bottom - top - size * k * 0.72f) / 2, p);
+            float b = W - 2 * Punkt.FOCUS_X - 4, x = Punkt.FOCUS_X + 2, y = bottom - (bottom - top - size * k * 0.72f) / 2;
+            if (p.measureText(s) > b) p.setTextSize(Math.max(size * 0.8f, size * b / p.measureText(s)) * k); // erst etwas kleiner
+            float tw = p.measureText(s);
+            if (tw <= b) { c.drawText(s, x, y, p); return; }
+            // immer noch zu lang: laeuft langsam durch wie Punkts Lauftext (nach kurzer Pause, dann wieder von vorn)
+            long jetzt = android.os.SystemClock.uptimeMillis();
+            if (!s.equals(bandText)) { bandText = s; bandAb = jetzt + 1500; }
+            float luecke = 40 * k, weg = Math.max(0, (jetzt - bandAb) * 0.028f * k);
+            if (weg >= tw + luecke) { bandAb = jetzt + 1500; weg = 0; }
+            c.save(); c.clipRect(x, top, x + b, bottom);
+            c.drawText(s, x - weg, y, p);
+            if (weg > 0) c.drawText(s, x - weg + tw + luecke, y, p);
+            c.restore();
+            postInvalidateDelayed(weg > 0 ? 50 : Math.max(50, bandAb - jetzt));
         }
+        String bandText; long bandAb;
     }
 
     /** Abfahrtstafel einer Haltestelle (wie frueher in Abfahrten): Linie, Richtung, Gleis, Minuten, Verspaetung. */

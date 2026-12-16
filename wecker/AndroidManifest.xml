@@ -25,7 +25,12 @@
             android:excludeFromRecents="true" android:taskAffinity="de.schlenstedt.mp02.wecker.morgen" />
         <activity android:name=".Einschlafen" android:screenOrientation="nosensor" android:launchMode="singleInstance"
             android:excludeFromRecents="true" android:taskAffinity="de.schlenstedt.mp02.wecker.schlaf" />
-        <activity android:name=".Welt" android:screenOrientation="nosensor" />
+        <!-- „Wecker stellen“ aus anderen Apps (Waehlfeld: Ziffern als Uhrzeit, wie bei Punkt) -->
+        <activity android:name=".Stellen" android:theme="@android:style/Theme.NoDisplay" android:exported="true" android:excludeFromRecents="true">
+            <intent-filter><action android:name="android.intent.action.SET_ALARM" /><category android:name="android.intent.category.DEFAULT" /></intent-filter>
+            <intent-filter><action android:name="android.intent.action.SET_TIMER" /><category android:name="android.intent.category.DEFAULT" /></intent-filter>
+        </activity>
+        <activity android:name=".Welt" android:screenOrientation="nosensor" android:exported="true" />
         <receiver android:name=".Vorwecken" android:exported="false" />
         <receiver android:name=".Schlaf" android:exported="false" />
         <receiver android:name=".Plan">

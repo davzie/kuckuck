@@ -28,6 +28,7 @@ final class Tafel extends View {
     String name(String s) { String n = namen.get(s); return n == null ? s : n; }
     final List<String> punkte = new ArrayList<>();
     int sel = -1;
+    int marke = -1; // Waehlfeld: Schreibmarke in der Nummer (-1 = keine)
     boolean grossOben = true; // true: Waehlfeld · false: Anruf
     private boolean bewegt;   // Anruf: erst nach „runter/hoch“ steht eine Handlung gross
 
@@ -43,11 +44,10 @@ final class Tafel extends View {
     /** Auswahl bewegen; von der grossen Zeile (-1) nach unten in die Auswahl und zurueck. */
     boolean bewege(int d, boolean grossWaehlbar) {
         int n = Math.max(grossWaehlbar ? -1 : 0, Math.min(punkte.size() - 1, sel + d));
-        if (!grossOben && !bewegt) {   // Anruf: der erste Druck nach unten oeffnet die Handlungen auf der ersten
-            if (d < 0 || punkte.isEmpty()) return false;
-            bewegt = true; sel = Math.max(sel, 0); invalidate(); return true;
+        if (!grossOben) {   // Anruf wie auf Punkts Fotos: unten steht eine Handlung, hoch/runter blaettert im Kreis
+            if (punkte.isEmpty()) return false;
+            sel = ((Math.max(sel, 0) + d) % punkte.size() + punkte.size()) % punkte.size(); invalidate(); return true;
         }
-        if (!grossOben && d < 0 && sel == 0) { bewegt = false; invalidate(); return true; }   // zurueck zum Namen
         if (n == sel) return false;
         sel = n; invalidate(); return true;
     }
@@ -70,6 +70,13 @@ final class Tafel extends View {
             s = "…" + s;
         }
         text(c, s, Punkt.FOCUS_X, y, g, farbe, platz);
+        if (nummer && marke >= 0 && marke <= s.length() && !s.startsWith("…") && grossOben && sel < 0) { // wie Punkt: blinkende Schreibmarke
+            if ((android.os.SystemClock.uptimeMillis() / 500) % 2 == 0) {
+                float x = Punkt.FOCUS_X + p.measureText(s, 0, marke) + 1 * k;
+                p.setColor(farbe); c.drawRect(x, y - 30 * k, x + 1.5f * k, y + 4 * k, p);
+            }
+            postInvalidateDelayed(500);
+        }
     }
 
     private void zeile(Canvas c, String s, float y) {
@@ -87,15 +94,34 @@ final class Tafel extends View {
         }
     }
 
+    /** Punkts Lautstaerke-Bildschirm im Gespraech (SimDialer volume_layout): >= 0 zeigt diese Zahl. */
+    int laut = -1;
+
     @Override protected void onDraw(Canvas c) {
         c.drawColor(Punkt.BG);
         float w = getWidth();
+        if (laut >= 0) {
+            // wie Punkt: oben und unten ein 24 hoher grauer Verlauf (#1e1e1e), dazwischen die Zahl 77 gross, mittig
+            c.translate(0, Punkt.tiefer(this, k));
+            android.graphics.Paint g = new android.graphics.Paint();
+            g.setShader(new android.graphics.LinearGradient(0, 0, 0, 24 * k, 0xff1e1e1e, 0x001e1e1e, android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, 24 * k, g);
+            g.setShader(new android.graphics.LinearGradient(0, 216 * k, 0, 240 * k, 0x001e1e1e, 0xff1e1e1e, android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(0, 216 * k, w, 240 * k, g);
+            p.setColor(Punkt.FG); p.setTextSize(77 * k);
+            String s = String.valueOf(laut);
+            c.drawText(s, (w - p.measureText(s)) / 2, (24 + 29) * k - p.ascent(), p);
+            return;
+        }
         c.translate(0, Punkt.tiefer(this, k));   // andere Telefone: derselbe Aufbau, auf der Ankerlinie (MP02: 0)
         List<String> z = new ArrayList<>();
         if (grossOben) {
             // ---------- Waehlfeld ----------
             if (sel < 0) {
-                if (gross.isEmpty()) { if (leer != null) text(c, leer, Punkt.ROW_X, ZUSTAND * k, Punkt.ROW_T * k, Punkt.DIM, w - Punkt.ROW_X - 6); }
+                if (gross.isEmpty()) {   // wie Punkt: leeres Feld zeigt nur die Schreibmarke, keinen Hinweis
+                    if ((android.os.SystemClock.uptimeMillis() / 500) % 2 == 0) { p.setColor(Punkt.FG); c.drawRect(Punkt.FOCUS_X * k + 2 * k, ZUSTAND * k - 30 * k, Punkt.FOCUS_X * k + 3.5f * k, ZUSTAND * k + 4 * k, p); }
+                    postInvalidateDelayed(500);
+                }
                 else grosseZeile(c, gross, ZUSTAND * k, Punkt.FG, true);
                 if (klein != null && !klein.isEmpty()) zeile(c, klein, 34 * k);
                 for (int i = 0; i < punkte.size(); i++) zeile(c, name(punkte.get(i)), (107 + i * SCHRITT) * k);
@@ -108,7 +134,7 @@ final class Tafel extends View {
         }
         // ---------- Anruf ----------
         String wer = links != null ? links : "";
-        boolean menue = bewegt && sel >= 0 && !punkte.isEmpty();
+        boolean menue = false;   // Punkts Fotos: keine Liste, nur eine Handlung unten
         float rw = 0;
         if (rechts != null) { p.setTextSize(Punkt.ROW_T * k); rw = p.measureText(rechts); }
         if (!menue) {
@@ -118,7 +144,8 @@ final class Tafel extends View {
             if (rechts != null) text(c, rechts, w - rw - 4 * k, ZUSTAND * k, Punkt.ROW_T * k, Punkt.FG, rw + 1);
             if (zs != null) text(c, zs, x, ZUSTAND * k, Punkt.ROW_T * k, Punkt.FG, w - x - rw - 12 * k);
             grosseZeile(c, wer, FOKUS * k, Punkt.FG, true);
-            for (int i = 0; i < punkte.size(); i++) zeile(c, name(punkte.get(i)), (DRUNTER + i * SCHRITT) * k);
+            String h = gewaehlt();
+            if (h != null) text(c, name(h), Punkt.FOCUS_X * k, 224 * k, Punkt.ROW_T * k, Punkt.DIM, w - 2 * Punkt.FOCUS_X * k);
             return;
         }
         // Handlungen gewaehlt: oben schmal Name und Dauer, die Handlung gross

@@ -10,6 +10,7 @@ import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.os.Bundle;
 import android.text.InputType;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -739,27 +740,34 @@ public class MainActivity extends Activity {
     }
 
     // ---------------------------------------------------------------- Einrichtung
+    /** Einrichtung wie Punkts Eingabezeilen: Titel 24 weiss, gewaehlte Zeile 40 weiss, die anderen 24 grau; „Speichern“ als Zeile. */
     private View buildSetup() {
+        final float k = Punkt.scale(this);
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setBackgroundColor(Punkt.BG);
-        l.setPadding(20, 10, 20, 10);
+        l.setPadding(0, (int) (14 * k), 0, 0);
         TextView t = new TextView(this);
         t.setText(status.isEmpty() ? getString(R.string.connect_icloud) : status);
-        t.setTextColor(Punkt.FG); t.setTextSize(18); t.setTypeface(font);
+        t.setTextColor(Punkt.FG); t.setTextSize(TypedValue.COMPLEX_UNIT_PX, Punkt.ROW_T * k); t.setTypeface(font);
+        t.setPadding((int) ((Punkt.FOCUS_X + 3) * k), 0, (int) (6 * k), (int) (4 * k));
+        t.setSingleLine(true); t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         l.addView(t);
         final EditText user = field(getString(R.string.apple_id), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         user.setText(Sync.prefs(this).getString("user", ""));
         final EditText pass = field(getString(R.string.app_password), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        l.addView(user); l.addView(pass);
-        TextView hint = new TextView(this);
-        hint.setText(getString(R.string.dot_key_save));
-        hint.setTextColor(Punkt.DIM); hint.setTextSize(14); hint.setTypeface(font);
-        l.addView(hint);
+        final TextView speichern = new TextView(this);
+        speichern.setText(getString(R.string.save)); speichern.setTypeface(font);
+        speichern.setFocusable(true); speichern.setDefaultFocusHighlightEnabled(false);
+        speichern.setOnFocusChangeListener((v, f) -> zeile(speichern, f));
+        zeile(speichern, false);
+        l.addView(user); l.addView(pass); l.addView(speichern);
         View.OnKeyListener save = new View.OnKeyListener() {
-            @Override public boolean onKey(View v, int k, KeyEvent e) {
-                if (e.getAction() != KeyEvent.ACTION_DOWN || (k != KeyEvent.KEYCODE_DPAD_CENTER && k != KeyEvent.KEYCODE_ENTER)) return false;
-                if (user.getText().toString().trim().isEmpty() || pass.getText().toString().trim().isEmpty()) return false;
+            @Override public boolean onKey(View v, int c, KeyEvent e) {
+                if (e.getAction() != KeyEvent.ACTION_DOWN || (c != KeyEvent.KEYCODE_DPAD_CENTER && c != KeyEvent.KEYCODE_ENTER)) return false;
+                if (v != speichern) { View n = v == user ? pass : speichern; n.requestFocus(); return true; }   // Punkt: weiter zur naechsten Zeile
+                if (user.getText().toString().trim().isEmpty()) { user.requestFocus(); return true; }
+                if (pass.getText().toString().trim().isEmpty()) { pass.requestFocus(); return true; }
                 Sync.prefs(MainActivity.this).edit().putString("user", user.getText().toString().trim())
                         .putString("pass", pass.getText().toString().trim()).apply();
                 status = "";
@@ -768,18 +776,30 @@ public class MainActivity extends Activity {
                 return true;
             }
         };
-        user.setOnKeyListener(save); pass.setOnKeyListener(save);
+        user.setOnKeyListener(save); pass.setOnKeyListener(save); speichern.setOnKeyListener(save);
         return l;
     }
 
+    /** Zeile wie in Punkts Listen: gewaehlt 40 weiss ab 5, sonst 24 grau ab 30. */
+    private void zeile(TextView v, boolean gewaehlt) {
+        float k = Punkt.scale(this);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_PX, (gewaehlt ? Punkt.FOCUS_T : Punkt.ROW_T) * k);
+        v.setTextColor(gewaehlt ? Punkt.FG : Punkt.DIM);
+        if (v instanceof EditText) v.setHintTextColor(gewaehlt ? Punkt.FAINT : Punkt.DIM);
+        v.setPadding((int) ((gewaehlt ? Punkt.FOCUS_X : Punkt.ROW_X) * k), 0, (int) (6 * k), 0);
+        v.setMinHeight((int) ((gewaehlt ? Punkt.FOCUS_H : Punkt.ROW_H) * k));
+    }
+
     private EditText field(String hint, int type) {
-        EditText e = new EditText(this);
-        e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Punkt.FG));
+        final EditText e = new EditText(this);
+        e.setBackground(null);
         e.setDefaultFocusHighlightEnabled(false);
         e.setHint(hint); e.setInputType(type); e.setSingleLine(true);
-        e.setTextColor(Punkt.FG); e.setHintTextColor(Punkt.DIM); e.setTypeface(font); e.setTextSize(16);
+        e.setTypeface(font);
         e.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         e.setGravity(Gravity.CENTER_VERTICAL);
+        e.setOnFocusChangeListener((v, f) -> zeile(e, f));
+        zeile(e, false);
         return e;
     }
 }

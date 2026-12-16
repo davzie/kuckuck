@@ -1,6 +1,5 @@
-# Einmalige Ergaenzung von de.json (zweite Uebersetzungsrunde); bereits eingearbeitet, bleibt als Beispiel.
 import json, os
-p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'de.json')
+p = os.path.expanduser('~/Projects/mp02/overlay/de.json')
 d = json.load(open(p))
 d['com.android.settings'].update({
     "security_status_summary_unknown": "Dienst eingestellt",

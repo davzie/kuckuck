@@ -235,7 +235,7 @@ public class MainActivity extends Activity {
         return true;
     }
 
-    /** Laufende Ansicht: grosse Ziffern wie auf dem Punkt-Sperrbildschirm, darunter eine duenne Fortschrittslinie. */
+    /** Laufende Ansicht wie Punkts Timer: grosse Zeit, darunter eine Zeile. */
     final class Screen extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         Screen(Context c) { super(c); setDefaultFocusHighlightEnabled(false); p.setTypeface(Punkt.FONT); }
@@ -253,13 +253,9 @@ public class MainActivity extends Activity {
             long left = on ? Math.max(0, s.getLong("end", 0) - System.currentTimeMillis()) : s.getLong("left", 0);
             long total = Math.max(1, s.getLong("total", 1));
             long sec = (left + 999) / 1000;
-            text(c, s.getString("label", ""), Punkt.ROW_X, 52 * k, Punkt.ROW_T, Punkt.DIM);
-            text(c, String.format(Locale.ROOT, "%d:%02d", sec / 60, sec % 60), Punkt.FOCUS_X + 3, 128 * k, 72, Punkt.FG);
-            float w = getWidth() - 2 * Punkt.ROW_X;
-            p.setColor(Punkt.FAINT); c.drawRect(Punkt.ROW_X, 146 * k, Punkt.ROW_X + w, 147 * k, p);
-            p.setColor(Punkt.FG); c.drawRect(Punkt.ROW_X, 146 * k, Punkt.ROW_X + w * (total - left) / total, 147 * k, p);
-            String state = getString(beenden ? R.string.again_0_end : on ? R.string.running : left > 0 ? R.string.pause : R.string.finished);
-            text(c, state, Punkt.ROW_X, 186 * k, Punkt.ROW_T, Punkt.DIM);
+            // wie Punkts laufender Timer: Zeit 77 mittig auf Schwarz, darunter grau eine Zeile (was laeuft bzw. der Zustand)
+            String state = beenden ? getString(R.string.again_0_end) : on ? s.getString("label", "") : getString(left > 0 ? R.string.pause : R.string.finished);
+            Punkt.zeit(c, this, p, k, String.format(Locale.ROOT, "%d:%02d", sec / 60, sec % 60), state, on && !beenden);
         }
 
         void breath(Canvas c, SharedPreferences s) {

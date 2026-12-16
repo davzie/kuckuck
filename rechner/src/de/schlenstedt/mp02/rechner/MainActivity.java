@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
@@ -141,10 +142,13 @@ public class MainActivity extends Activity {
     class Anzeige extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final float k;
-        Anzeige(Context c) { super(c); k = Punkt.scale(c); p.setTypeface(Punkt.FONT); setFocusable(true); setFocusableInTouchMode(true); setDefaultFocusHighlightEnabled(false); }
+        // Rechnung und Ergebnis in Punkts duenner Schrift (sans-serif-light = Noto Sans Display Light), Menue regulaer
+        Typeface duenn = Punkt.FONT;
+        Anzeige(Context c) { super(c); k = Punkt.scale(c); p.setTypeface(Punkt.FONT);
+            try { duenn = Typeface.createFromAsset(c.getAssets(), "noto_sans_display_light.ttf"); } catch (Exception ignored) { } setFocusable(true); setFocusableInTouchMode(true); setDefaultFocusHighlightEnabled(false); }
 
         void rechts(Canvas c, String t, float rand, float y, float groesse, int farbe) {
-            p.setTextSize(groesse * k);
+            p.setTextSize(groesse * k); p.setTypeface(duenn);
             float w = getWidth(), platz = w - rand * k - Punkt.FOCUS_X;
             while (t.length() > 1 && p.measureText(t) > platz) t = t.substring(1);   // zu lang: das Ende bleibt sichtbar
             float x = w - rand * k - p.measureText(t);
@@ -153,6 +157,7 @@ public class MainActivity extends Activity {
                 p.setColor(farbe == Punkt.FG && OPS.indexOf(z) >= 0 && i > 0 ? Punkt.DIM : farbe);
                 c.drawText(z, x, y, p); x += p.measureText(z);
             }
+            p.setTypeface(Punkt.FONT);
         }
 
         @Override protected void onDraw(Canvas c) {

@@ -133,9 +133,10 @@ startseite_setzen() {
 
 # Ab Android 10 vergibt das System Standard-Apps als „Rollen“; auf dem MP02 (Android 8.1) gibt es den Befehl nicht (bleibt still).
 rolle() { adb shell cmd role add-role-holder --user 0 "android.app.role.$1" "$2" </dev/null >/dev/null 2>&1; }
+# standard_setzen [ohne_start]: Stufe 2 setzt nur Telefon und Nachrichten, der neue Startbildschirm gehoert zu Stufe 3
 standard_setzen() {
   local da; da=$(adb shell pm list packages "$P" </dev/null | tr -d '\r')
-  case "$da" in *"$P.start"*) rolle HOME "$P.start"; startseite_setzen ;; esac
+  [ "${1:-}" = ohne_start ] || case "$da" in *"$P.start"*) rolle HOME "$P.start"; startseite_setzen ;; esac
   case "$da" in *"$P.telefon"*) adb shell telecom set-default-dialer "$P.telefon" </dev/null >/dev/null 2>&1; rolle DIALER "$P.telefon" ;; esac
   case "$da" in *"$P.nachrichten"*)
     adb shell settings put secure sms_default_application "$P.nachrichten" </dev/null
@@ -173,4 +174,15 @@ zugang_senden() {
   c="am broadcast -n $P.kalender/ch.punkt.mp02.calendar.Zugang --es user $(sq "$1") --es pass $(sq "$2")"
   [ -n "${3:-}" ] && c="$c --es url $(sq "$3")"
   printf '%s\n' "$c" | adb shell sh 2>/dev/null | tr -d '\r' | grep -q 'result=1'
+}
+
+# Chat-Zugang vom Rechner (Stufe 2): schreibt Download/mp02_chat.txt aufs Telefon; die Chat-App uebernimmt die Datei beim
+# naechsten Start in ihre privaten Einstellungen und loescht sie. Werte gehen ueber die Standardeingabe, nicht als Argument.
+# chat_zugang_senden <url> <token> [cf_id] [cf_secret]
+chat_zugang_senden() {
+  case "$1" in https://*) ;; *) return 1 ;; esac
+  [ -n "$2" ] || return 1
+  { printf 'url=%s\ntoken=%s\n' "$1" "$2"; [ -n "${3:-}" ] && printf 'cf_id=%s\ncf_secret=%s\n' "$3" "${4:-}"; } \
+    | adb shell 'mkdir -p /sdcard/Download && cat > /sdcard/Download/mp02_chat.txt' 2>/dev/null
+  adb shell 'test -s /sdcard/Download/mp02_chat.txt && echo ok' </dev/null 2>/dev/null | tr -d '\r' | grep -q ok
 }

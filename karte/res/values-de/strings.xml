@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Karten</string>
-    <string name="search_hint">Ort, Adresse oder Haltestelle</string>
+    <string name="search_hint">Suchen</string>
     <string name="searching">Sucht …</string>
     <string name="searching_stops">Sucht Haltestellen …</string>
     <string name="searching_place">Sucht den Ort …</string>
@@ -83,7 +83,6 @@
     <string name="common_not_mapped">Ort hier nicht kartiert</string>
     <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
     <string name="common_no_connection">Keine Verbindung</string>
-    <string name="common_no_server">Kein Server eingerichtet (MP02/server.txt)</string>
     <string name="common_home">Zuhause</string>
     <string name="setup_home_hint">Adresse eintippen, dann Punkt sucht</string>
     <string name="setup_home_pick">Zuhause wählen, dann 0 speichert es</string>

@@ -22,8 +22,7 @@ import org.json.JSONObject;
 
 /**
  * Claude als Hilfe „wenn man nicht weiterkommt“: Frage tippen, Punkt senden, Antwort lesen (hoch/runter blaettert).
- * Laeuft ueber einen eigenen Server (server/api.php, Adresse in /sdcard/MP02/server.txt); kann auch Eintraege auf
- * die Listen setzen („Milch auf die Einkaufsliste“).
+ * Laeuft ueber deinen Server; kann auch Eintraege auf deine Listen setzen („Milch auf die Einkaufsliste“).
  * # = neue Frage.
  */
 public class MainActivity extends Activity {
@@ -31,6 +30,7 @@ public class MainActivity extends Activity {
     Eingabe eingabe;
     Antwort antwort;
     volatile boolean busy;
+    LinearLayout box;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -38,21 +38,36 @@ public class MainActivity extends Activity {
         Punkt.fenster(this); // liest die Farbe neu (frage hat keine Punkt.Liste, die das sonst tut)
         Netz.token(this);    // Zugangsschluessel gleich beim Start aus Download uebernehmen (Datei liegt dort nur kurz)
         store = getSharedPreferences("frage", MODE_PRIVATE);
-        eingabe = new Eingabe(this, getString(R.string.ask_hint));
-        eingabe.setOnEditorActionListener((v, a, e) -> { senden(); return true; });
+        // Wie Punkts „Notiz schreiben“: leeres Blatt, Text 24 weiss ab 5, darunter grau die Handlung („Fragen“) bei 30
+        float k = Punkt.scale(this);
+        eingabe = new Eingabe(this, "");
+        eingabe.setSingleLine(false);
+        eingabe.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        eingabe.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        eingabe.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_ENTER_ACTION);
+        eingabe.setHorizontallyScrolling(false);
+        eingabe.setMaxLines(6); eingabe.setMinLines(5);
+        eingabe.setBackground(null);
+        eingabe.setPadding(5, (int) (15 * k), (int) (19 * k), 0);
+        android.widget.TextView fragen = new android.widget.TextView(this);
+        fragen.setTypeface(Punkt.FONT); fragen.setTextColor(Punkt.DIM);
+        fragen.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Punkt.ROW_T * k);
+        fragen.setText(getString(R.string.ask));
+        fragen.setPadding(Punkt.ROW_X, (int) (8 * k), 5, (int) (15 * k));
         antwort = new Antwort(this);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout box = new LinearLayout(this);
-        box.setPadding(Punkt.ROW_X - 4, 8, 16, 0);
+        box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackgroundColor(Punkt.BG);
         box.addView(eingabe, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(antwort, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        box.addView(fragen);
+        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.addView(antwort);
+        root.addView(box, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
         antwort.set(store.getString("q", ""), store.getString("a", ""));
-        if (store.getString("a", "").isEmpty()) eingabe.requestFocus(); else { eingabe.setVisibility(View.GONE); antwort.requestFocus(); }
+        if (store.getString("a", "").isEmpty()) eingabe.requestFocus(); else { box.setVisibility(View.GONE); antwort.requestFocus(); }
     }
 
     @Override protected void onResume() { super.onResume(); Punkt.fenster(this); antwort.invalidate(); }
@@ -63,13 +78,13 @@ public class MainActivity extends Activity {
         busy = true;
         eingabe.hideKeyboard();
         eingabe.setText("");
-        eingabe.setVisibility(View.GONE);
+        box.setVisibility(View.GONE);
         antwort.requestFocus();
-        antwort.set(q, getString(R.string.thinking));
+        antwort.set(q, "");
         new Thread(() -> {
             String a;
             try { a = new JSONObject(Netz.call(this, null, "a", "frage", "q", q)).optString("antwort", getString(R.string.no_answer)); }
-            catch (Exception e) { a = e.getMessage() != null && e.getMessage().equals(getString(R.string.common_no_server)) ? e.getMessage() : getString(e.getMessage() != null && e.getMessage().startsWith(getString(R.string.common_no_access)) ? R.string.no_connection_no_access : R.string.common_no_connection); }
+            catch (Exception e) { a = getString(e.getMessage() != null && e.getMessage().startsWith(getString(R.string.common_no_access)) ? R.string.no_connection_no_access : R.string.common_no_connection); }
             final String r = a;
             store.edit().putString("q", q).putString("a", r).apply();
             runOnUiThread(() -> { busy = false; antwort.set(q, r); });
@@ -77,10 +92,10 @@ public class MainActivity extends Activity {
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        if (eingabe.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
+        if (box.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
             int k = e.getKeyCode();
-            if (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER) { senden(); return true; }
-            if (k == KeyEvent.KEYCODE_BACK && !antwort.empty()) { eingabe.hideKeyboard(); eingabe.setVisibility(View.GONE); antwort.requestFocus(); return true; }
+            if (k == KeyEvent.KEYCODE_DPAD_CENTER) { senden(); return true; }
+            if (k == KeyEvent.KEYCODE_BACK && !antwort.empty()) { eingabe.hideKeyboard(); box.setVisibility(View.GONE); antwort.requestFocus(); return true; }
         }
         return super.dispatchKeyEvent(e);
     }
@@ -90,53 +105,74 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_UP: antwort.scroll(-1); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: antwort.scroll(1); return true;
             case KeyEvent.KEYCODE_POUND: case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
-                eingabe.setVisibility(View.VISIBLE);
+                box.setVisibility(View.VISIBLE);
                 eingabe.requestFocus();
                 return true;
             default: return super.onKeyDown(c, e);
         }
     }
 
-    /** Frage klein und grau, Antwort in Lesegroesse, umbrochen; hoch/runter blaettert zeilenweise. */
+    /** Wie Punkts Notiz lesen: Text 24 ab 5 von links, die Frage grau, die Antwort weiss; hoch/runter blaettert seitenweise.
+     *  Waehrend Claude antwortet, steht unter der Frage nur der pulsierende Punkt. */
     final class Antwort extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final float k = Punkt.scale(getContext());
         String q = "", a = "";
-        List<String> lines = new ArrayList<>();
-        int top;
+        final List<String> lines = new ArrayList<>();
+        int frageZeilen, top, breite = -1;
 
         Antwort(Context c) { super(c); setFocusable(true); setDefaultFocusHighlightEnabled(false); p.setTypeface(Punkt.FONT); }
 
-        boolean empty() { return a.isEmpty(); }
+        boolean empty() { return a.isEmpty() && !busy; }
 
-        void set(String q, String a) { this.q = q; this.a = a; top = 0; lines.clear(); invalidate(); }
+        void set(String q, String a) { this.q = q; this.a = a; top = 0; breite = -1; invalidate(); }
 
-        void scroll(int d) { top = Math.max(0, Math.min(Math.max(0, lines.size() - 3), top + d)); invalidate(); }
+        float zh() { return Punkt.ROW_T * k * 1.25f; }
+        int sichtbar() { return Math.max(3, (int) (getHeight() / zh())); }
 
-        void wrap(float w) {
-            lines.clear();
-            p.setTextSize(22 * k);
-            for (String para : a.split("\n")) {
+        void scroll(int d) {
+            int max = Math.max(0, lines.size() - sichtbar());
+            top = Math.max(0, Math.min(max, top + d * Math.max(1, sichtbar() - 2)));
+            invalidate();
+        }
+
+        void wrap(String s, float w) {
+            for (String para : s.split("\n", -1)) {
                 String rest = para.trim();
+                if (rest.isEmpty()) { lines.add(""); continue; }
                 while (!rest.isEmpty()) {
                     int n = p.breakText(rest, true, w, null);
                     if (n < rest.length()) { int sp = rest.lastIndexOf(' ', n); if (sp > 0) n = sp; }
-                    lines.add(rest.substring(0, n).trim());
-                    rest = rest.substring(n).trim();
+                    lines.add(rest.substring(0, Math.max(1, n)).trim());
+                    rest = rest.substring(Math.max(1, n)).trim();
                 }
             }
         }
 
         @Override protected void onDraw(Canvas c) {
             c.drawColor(Punkt.BG);
-            float w = getWidth() - Punkt.FOCUS_X - 8;
-            if (lines.isEmpty() && !a.isEmpty()) wrap(w);
-            p.setTextSize(16 * k); p.setColor(Punkt.DIM);
-            if (!q.isEmpty()) c.drawText(Punkt.fit(p, q, getWidth() - Punkt.ROW_X - 6), Punkt.ROW_X, 22 * k, p);
-            p.setTextSize(22 * k); p.setColor(Punkt.FG);
-            float y = 52 * k, lh = 28 * k;
-            for (int i = top; i < lines.size() && y < getHeight() - 4; i++, y += lh) c.drawText(lines.get(i), Punkt.FOCUS_X + 3, y, p);
-            if (a.isEmpty()) { p.setColor(Punkt.DIM); c.drawText(getString(R.string.type_question), Punkt.ROW_X, 52 * k, p); }
+            p.setTextSize(Punkt.ROW_T * k);
+            if (getWidth() != breite) {
+                breite = getWidth(); lines.clear();
+                float w = getWidth() - Punkt.FOCUS_X - 12 * k;
+                if (!q.isEmpty()) wrap(q, w);
+                frageZeilen = lines.size();
+                if (!q.isEmpty() && !a.isEmpty()) { lines.add(""); frageZeilen++; }
+                if (!a.isEmpty()) wrap(a, w);
+            }
+            int n = sichtbar();
+            float y = 0;
+            for (int i = top; i < Math.min(lines.size(), top + n); i++) {
+                p.setColor(i < frageZeilen ? Punkt.DIM : Punkt.FG);
+                y = 6 * k + (i - top + 1) * zh() - zh() * 0.22f;
+                c.drawText(lines.get(i), Punkt.FOCUS_X, y, p);
+            }
+            if (busy) { Punkt.puls(c, p, Punkt.FOCUS_X + 5 * k, y + zh(), k); postInvalidateDelayed(50); }
+            if (lines.size() > n) {   // Lage im Text: duenner Balken rechts, wie in Punkts Notizen
+                float h = getHeight(), len = Math.max(8 * k, h * n / lines.size()), yy = (h - len) * top / Math.max(1, lines.size() - n);
+                p.setColor(Punkt.FAINT);
+                c.drawRect(getWidth() - 4 * k, yy, getWidth() - 1, yy + len, p);
+            }
         }
     }
 }

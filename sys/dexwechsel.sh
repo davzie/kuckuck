@@ -4,7 +4,7 @@
 # sonst nimmt es die gespeicherten Zertifikate. Wir behalten Name, Datum (2008-12-31), Rechte und SELinux-Etikett.
 # Aufruf: dexwechsel.sh <Pfad im Abbild, z. B. /priv-app/SimLauncher/SimLauncher.apk> <neue classes.dex> <abbild.img>
 set -euo pipefail
-export PATH=/opt/homebrew/opt/e2fsprogs/sbin:/opt/homebrew/bin:/usr/sbin:/sbin:$PATH
+export PATH=/opt/homebrew/opt/e2fsprogs/sbin:/opt/homebrew/bin:$PATH
 P=$1; DEX=$2; IMG=$3
 W=$(mktemp -d)
 debugfs -R "dump $P $W/orig.apk" "$IMG" >/dev/null 2>&1
@@ -13,7 +13,7 @@ cp "$W/orig.apk" "$W/neu.apk"
 mkdir -p "$W/z" && cp "$DEX" "$W/z/classes.dex"
 (cd "$W/z" && zip -q -X "$W/neu.apk" classes.dex)   # wie im Original komprimiert
 # zip verschiebt die unkomprimierten Eintraege (resources.arsc): wieder auf 4 Byte ausrichten, sonst kein mmap (mehr RAM)
-ZA=$(command -v zipalign || ls "${ANDROID_SDK:-$(dirname "$0")/../sdk}"/build-tools/*/zipalign 2>/dev/null | tail -1 || true)
+ZA=$(command -v zipalign || ls ~/Projects/mp02/sdk/build-tools/*/zipalign 2>/dev/null | tail -1 || true)
 if [ -n "$ZA" ]; then "$ZA" -f -p 4 "$W/neu.apk" "$W/neu_a.apk" && mv "$W/neu_a.apk" "$W/neu.apk"
 else echo "WARNUNG: zipalign nicht gefunden – APK bleibt unausgerichtet" >&2; fi
 printf 'u:object_r:system_file:s0\0' > "$W/sel.bin"

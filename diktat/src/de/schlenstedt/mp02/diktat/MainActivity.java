@@ -196,14 +196,13 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Laufende Aufnahme/Wiedergabe: grosse Zeit wie auf dem Punkt-Sperrbildschirm, darunter Zustand und Tasten. */
+    /** Laufende Aufnahme/Wiedergabe: wie Punkts Stoppuhr (Zeit gross, mittig, darunter der Zustand). */
     final class Anzeige extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         Anzeige(Context c) { super(c); setFocusable(true); setDefaultFocusHighlightEnabled(false); p.setTypeface(Punkt.FONT); }
 
         @Override protected void onDraw(Canvas c) {
-            c.drawColor(Punkt.BG);
             long ms; String zustand, tasten;
             if (rec != null) {
                 ms = (pause ? pauseSeit : SystemClock.elapsedRealtime()) - start - pausiert;
@@ -213,15 +212,9 @@ public class MainActivity extends Activity {
                 ms = play.getCurrentPosition();
                 zustand = getString(play.isPlaying() ? R.string.playback : R.string.pause) + " · " + zeit(play.getDuration());
                 tasten = getString(R.string.keys_playback);
-            } else return;
-            p.setColor(Punkt.FG); p.setTextSize(80 * k);
-            c.drawText(zeit(ms), Punkt.FOCUS_X, 110 * k, p);
-            p.setColor(Punkt.DIM); p.setTextSize(Punkt.ROW_T * k);
-            c.drawText(zustand, Punkt.ROW_X, 150 * k, p);
-            if (rec != null && !pause && (SystemClock.elapsedRealtime() / 500) % 2 == 0) {
-                p.setColor(Punkt.FG);
-                c.drawCircle(getWidth() - 24 * k, 142 * k, 6 * k, p); // weisser Punkt blinkt waehrend der Aufnahme
-            }
+            } else { c.drawColor(Punkt.BG); return; }
+            // wie Punkts Stoppuhr: Zeit gross und mittig, darunter grau der Zustand; nimmt es auf, steht davor der Zustandspunkt
+            Punkt.zeit(c, this, p, k, zeit(ms), zustand, rec != null && !pause);
         }
     }
 }

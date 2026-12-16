@@ -1,24 +1,23 @@
 #!/bin/bash
-# Baut alle eigenen Apps und prueft sie: Java-Compiler mit allen Warnungen, optional SpotBugs. Ergebnis: pruefung.txt
-#   SPOTBUGS=<pfad zu spotbugs/bin/spotbugs>  (optional; ohne nur Compiler-Warnungen)
-M="$(cd "$(dirname "$0")" && pwd)"
-LISTE=$M/apps.txt; . "$M/release/gemeinsam.sh"
-. "$M/common/bau.sh"    # SDK, JAR, LAMBDA, Schluessel
-SB="${SPOTBUGS:-}"
+# Baut alle eigenen Apps und prueft sie: Java-Compiler mit allen Warnungen + SpotBugs. Ergebnis: pruefung.txt
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17
+export PATH=$JAVA_HOME/bin:$PATH
+M=~/Projects/mp02
+SB=$M/extern/spotbugs-4.9.3/bin/spotbugs
+JAR=$M/sdk/platforms/android-27/android.jar
 AUX="$JAR:$M/tickets/libs/zxing-core.jar"
+LISTE=$M/apps.txt; . $M/release/gemeinsam.sh
 APPS=$(namen)   # alle Apps aus apps.txt
-OUT=$M/pruefung.txt; : > "$OUT"
+: > $M/pruefung.txt
 for a in $APPS; do
-  (baue "$a" "$M" >/dev/null 2>&1) || echo "BAUFEHLER $a" >> "$OUT"
+  (baue "$a" "$M" >/dev/null 2>&1) || echo "BAUFEHLER $a" >> $M/pruefung.txt
 done
-T=$(mktemp -d)
 for a in $APPS; do
-  echo "== $a" >> "$OUT"
-  mkdir -p "$T/$a"
+  echo "== $a" >> $M/pruefung.txt
+  mkdir -p /tmp/lint/$a
   javac -source 8 -target 8 -Xlint:all,-options,-deprecation -encoding UTF-8 \
-    -bootclasspath "$LAMBDA:$JAR" -cp "$M/tickets/libs/zxing-core.jar" -d "$T/$a" \
-    $(find "$M/$a/src" "$M/$a/build/gen" "$M/common" -name '*.java') 2>&1 | grep -E 'warning|error' >> "$OUT"
-  if [ -n "$SB" ]; then "$SB" -textui -effort:max -medium -auxclasspath "$AUX" "$M/$a/build/classes" 2>/dev/null >> "$OUT"; fi
+    -bootclasspath "$M/sdk/lambdastub/out:$JAR" -cp "$M/tickets/libs/zxing-core.jar" -d /tmp/lint/$a \
+    $(find $M/$a/src $M/$a/build/gen $M/common -name '*.java') 2>&1 | grep -E 'warning|error' >> $M/pruefung.txt
+  $SB -textui -effort:max -medium -auxclasspath "$AUX" $M/$a/build/classes 2>/dev/null >> $M/pruefung.txt
 done
-rm -rf "$T"
-echo FERTIG >> "$OUT"
+echo FERTIG >> $M/pruefung.txt

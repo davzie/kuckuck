@@ -1,60 +1,51 @@
 # Nur eigener Quellcode gehoert ins Repo.
-# Abbilder, Punkt-Software (auch vom eigenen Telefon gezogene APKs/Ressourcen), Werkzeuge und Schluessel bleiben lokal.
-
-# Bauergebnisse
-build/
+# Abbilder, Punkt-Software, Werkzeuge und Schluessel bleiben lokal.
+*.img
 *.apk
-*.dex
-*.class
+*.jks
+*.png
+*.zip
+*.log
+build/
+backup/
+review/
+extern/
+sdk/
+jadx/
+pt33/
+venv/
+vdexExtractor/
+boot/
+apks/
+repo/
+patch/*
+!patch/*.sh
+overlay/out/
+overlay/tools/
+overlay/work/
+lk2nd*
+apktool.jar
+
+libs/
+overlay/tools/mp02_token
+
+*-audio.img
+
+shots/
+extern/crashlog.txt
+extern/kmsg.txt
+*.log
+sys/*.img
+sys/*.apk
+sys/*_d/
+sys/*_dex/
+sys/cal_dex/
+extern/magisk/
+sys/mms_src/
+sys/mms_res/
+mms_smali/
+mms_neu.apk
+mms_neu.dex
 release/dist/
 site/download/
 pruefung.txt
-
-# Signaturschluessel und Zugangsdaten (siehe common/schluessel.sh, einrichten.sh)
-keys/
-*.jks
-*.keystore
-*.p12
-keypass
-mp02_token*
-server.txt
-.env
-
-# Abbilder und Sicherungen des eigenen Telefons
-*.img
-backup/
-lk2nd*
-
-# Werkzeuge und SDK (selbst besorgen, siehe README.md)
-sdk/
-apktool.jar
-*.jar
-!**/gradle-wrapper.jar
-venv/
-
-# Von Punkt stammende Dateien und Zwischenstaende (nie veroeffentlichen)
-review/
-jadx/
-overlay/work/
-overlay/out/
-overlay/tools/
-sys/mms.apk
-sys/mms_smali/
-sys/mms_neu*
-sys/*_d/
-sys/*_dex/
-extern/*
-!extern/boot/
-extern/boot/*
-!extern/boot/kuckuck.py
-!extern/boot/bootanimation.zip
-*.zip
-
-# Logs, Bildschirmfotos
-logs/
-*.log
-shots/
-*.png
-
-# Systemdateien
-.DS_Store

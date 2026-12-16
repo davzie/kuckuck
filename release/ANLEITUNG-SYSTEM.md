@@ -39,10 +39,6 @@ Vorher Akku über 60 %, Telefon am Kabel.
 
 Ablauf: Abbild sichern → Skript baut das geänderte Abbild → `sys/system_flash.sh <abbild>` spielt es per lk2nd auf.
 
-Werkzeuge (nicht im Repo): `e2fsprogs` (debugfs, e2fsck), `adb`/`fastboot`, ein lk2nd-Abbild für das MP02
-(`LK2ND=<pfad>`), für die Smali-Änderungen `apktool.jar` (`APKTOOL=<pfad>`). Alle Abbilder, gezogenen APKs und
-Zwischenstände bleiben lokal und dürfen nicht veröffentlicht werden (sie enthalten Punkt-Software).
-
 ## Sprache · Language
 
 Die eigenen Apps von kuckuck folgen der Sprache des Telefons: Deutsch, wenn das Telefon auf Deutsch steht,

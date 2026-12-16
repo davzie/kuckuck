@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Chat</string>
     <string name="write_message">Bericht schrijven</string>
-    <string name="not_set_up">Nog niet ingesteld.\nZet %1$s met url= en token= in Download/.</string>
+    <string name="not_set_up">Nog niet ingesteld\nToegang op de Mac invoeren</string>
     <string name="no_access">Geen toegang (token)</string>
     <string name="blocked_by_access">Geblokkeerd door Cloudflare Access</string>
     <string name="no_connection">Geen verbinding</string>

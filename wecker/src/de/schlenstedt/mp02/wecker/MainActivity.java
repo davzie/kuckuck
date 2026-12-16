@@ -80,15 +80,15 @@ public class MainActivity extends Activity {
         gross = new Gross(this);
         titel = text(24, Punkt.FG);
         titel.setPadding(Punkt.FOCUS_X, (int) (10 * k), 5, (int) (10 * k));
-        toast = text(16, Punkt.DIM);
-        toast.setGravity(Gravity.CENTER);
-        toast.setPadding(5, 4, 5, 4);
+        toast = text(24, Punkt.FG);   // wie Punkts Meldung: allein und mittig, Zeilengroesse
+        toast.setGravity(Gravity.CENTER); toast.setSingleLine(false);
+        toast.setPadding(Punkt.ROW_X, 0, Punkt.ROW_X, 0);
         FrameLayout root = new FrameLayout(this);
         root.addView(liste);
         root.addView(stellen);
         root.addView(gross);
         root.addView(titel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
-        root.addView(toast, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        root.addView(toast, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         toast.setVisibility(View.GONE);
         haupt();
@@ -105,6 +105,18 @@ public class MainActivity extends Activity {
         String seite = i == null ? null : i.getStringExtra("seite");
         if ("einstellungen".equals(seite)) einstellungen(0);
         else if ("schlafenszeit".equals(seite)) schlafenszeit(0);
+        else if (i != null && i.getIntExtra("timer", 0) > 0) {
+            long ms = i.getIntExtra("timer", 0) * 1000L;
+            Plan.sp(this).edit().putLong("timerDauer", ms).putLong("timer", System.currentTimeMillis() + ms).putLong("timerRest", 0).apply();
+            Plan.planen(this);
+            uhrZeigen = false;
+            zeige(GROSS);
+        } else if (i != null && i.hasExtra("neu")) {
+            neu(); w.name = i.getStringExtra("neu");
+        } else if (i != null && i.hasExtra("wiederholung")) {
+            int id = i.getIntExtra("wiederholung", -1);
+            for (Plan.W x : Plan.laden(this)) if (x.id == id) { w = x; nachNeu = true; wiederholung(); break; }
+        }
     }
 
     @Override protected void onResume() {
@@ -146,7 +158,8 @@ public class MainActivity extends Activity {
         for (String s : e) it.add(new Punkt.Item(s));
         liste.set(it, sel);
         liste.hint = "";
-        titel.setText(t == null ? "" : t);
+        titel.setText(""); liste.ueberschrift = t == null || t.isEmpty() ? null : t;   // Titel wie bei Punkt direkt ueber der Auswahl
+        if (e.size() == 2 && e.get(0).equals(getString(R.string.no))) { liste.frage = t; titel.setText(""); }   // Rueckfrage wie bei Punkt: grauer Grund
         wahl = wa; menueZurueck = zurueck;
         zeige(MENUE);
     }
@@ -155,7 +168,7 @@ public class MainActivity extends Activity {
     void menueMit(String t, List<Punkt.Item> it, int sel, Wahl wa, Runnable zurueck) {
         liste.set(it, sel);
         liste.hint = "";
-        titel.setText(t == null ? "" : t);
+        titel.setText(""); liste.ueberschrift = t == null || t.isEmpty() ? null : t;   // Titel wie bei Punkt direkt ueber der Auswahl
         wahl = e -> { Punkt.Item x = liste.current(); if (x != null) wa.nimm((String) x.tag); };
         menueZurueck = zurueck;
         zeige(MENUE);
@@ -167,6 +180,12 @@ public class MainActivity extends Activity {
     }
 
     long timerEnde() { return Plan.sp(this).getLong("timer", 0); }
+    /** Angehaltener Timer: verbleibende Zeit (sonst 0). */
+    long timerRest() { return Plan.sp(this).getLong("timerRest", 0); }
+    void timerStellen() {
+        long d = Plan.sp(this).getLong("timerDauer", 0) / 1000;
+        stellen.start(getString(R.string.timer), new int[]{(int) (d / 3600), (int) (d / 60 % 60), (int) (d % 60)}, new int[]{23, 59, 59}, new String[]{getString(R.string.unit_h), getString(R.string.unit_min), getString(R.string.unit_s)}, 77, 2);
+    }
 
     // ---------- Hauptliste (ClockMain) ----------
 
@@ -406,6 +425,13 @@ public class MainActivity extends Activity {
 
     static final String[] SCHLAF_KEY = {Schlaf.WT_BETT, Schlaf.WT_AUF, Schlaf.WE_BETT, Schlaf.WE_AUF};
 
+    boolean nachNeu;
+    /** Neuer Wecker fertig: zur Liste, mit der Meldung wie bisher. */
+    void neuFertig() {
+        nachNeu = false; zurWecker();
+        melde(getString(R.string.alarm_time, String.format(Locale.ROOT, "%02d:%02d", w.h, w.m) + ", " + Plan.bis(this, Plan.naechste(w, System.currentTimeMillis()))));
+    }
+    void nachWiederholung() { if (nachNeu) neuFertig(); else bearbeiten(1); }
     void wiederholung() {
         int t = w.tage, sel = t == 0 ? 0 : t == 0x7f ? 1 : t == 0x1f ? 2 : t == 0x60 ? 3 : 4;
         final List<String> optionen = Arrays.asList(getString(R.string.once), getString(R.string.every_day), getString(R.string.weekdays), getString(R.string.weekend), getString(R.string.choose_days));
@@ -414,8 +440,8 @@ public class MainActivity extends Activity {
             if (j == 4) { tage(0); return; }
             w.tage = j == 0 ? 0 : j == 1 ? 0x7f : j == 2 ? 0x1f : 0x60;
             sichern();
-            bearbeiten(1);
-        }, () -> bearbeiten(1));
+            nachWiederholung();
+        }, this::nachWiederholung);
     }
 
     /** Tage bestimmen: Einstellen oben, darunter die Tage mit Haken (wie AlarmDefineDay). */
@@ -426,10 +452,10 @@ public class MainActivity extends Activity {
         for (int i = 0; i < 7; i++) e.add(((w.tage & (1 << i)) != 0 ? "✓ " : "    ") + tageLang[i]);
         menue(getString(R.string.choose_days), e, sel, x -> {
             int i = liste.selected() - 1;
-            if (i < 0) { sichern(); bearbeiten(1); return; }
+            if (i < 0) { sichern(); nachWiederholung(); return; }
             w.tage ^= 1 << i;
             tage(i + 1);
-        }, () -> { sichern(); bearbeiten(1); });
+        }, () -> { sichern(); nachWiederholung(); });
     }
 
     String tonName(String pfad) {
@@ -498,7 +524,7 @@ public class MainActivity extends Activity {
         w.h = v[0]; w.m = v[1];
         if (zweck == 0) w.an = true;
         sichern();
-        if (zweck == 0) { zurWecker(); melde(getString(R.string.alarm_time, String.format(Locale.ROOT, "%02d:%02d", w.h, w.m) + ", " + Plan.bis(this, Plan.naechste(w, System.currentTimeMillis())))); }
+        if (zweck == 0) { nachNeu = true; wiederholung(); }   // wie Punkt: nach der Zeit die Wiederholung
         else bearbeiten(0);
     }
 
@@ -534,8 +560,8 @@ public class MainActivity extends Activity {
                     selHaupt = liste.selected();
                     if ("wecker".equals(it.tag)) wecker(-1);
                     else if ("timer".equals(it.tag)) {
-                        if (timerEnde() > System.currentTimeMillis()) { uhrZeigen = false; zeige(GROSS); }
-                        else { long d = Plan.sp(this).getLong("timerDauer", 300000) / 1000; stellen.start(getString(R.string.timer), new int[]{(int) (d / 3600), (int) (d / 60 % 60), (int) (d % 60)}, new int[]{23, 59, 59}, new String[]{getString(R.string.unit_h), getString(R.string.unit_min), getString(R.string.unit_s)}, 77, 2); }
+                        if (timerEnde() > System.currentTimeMillis() || timerRest() > 0) { uhrZeigen = false; zeige(GROSS); }
+                        else timerStellen();
                     } else if ("schlaf".equals(it.tag)) schlafenszeit(0);
                     else if ("einst".equals(it.tag)) einstellungen(0);
                     else if ("welt".equals(it.tag) && !Punkt.MP02) startActivity(new Intent(this, Welt.class));   // andere Telefone: eigene Weltuhr
@@ -601,33 +627,36 @@ public class MainActivity extends Activity {
             return true;
         }
 
+        /** Wie Punkts „Neuer Alarm“ und Timer, am echten MP02 fotografiert (live.sh): schwarzer Grund, die ganze Zeit
+         *  77 gross und mittig (Grundlinie 136), das gewaehlte Feld weiss, die anderen Felder und die Doppelpunkte grau;
+         *  beim Timer unter jedem Feld „Std. / Min. / Sek.“ (24, Grundlinie 176), das gewaehlte Wort weiss. */
         @Override protected void onDraw(Canvas c) {
-            c.drawColor(Punkt.BG);
-            // wie Punkts „Neuer Alarm“: nur die Zahlen, mittig, aktives Feld weiss, kein Titel, keine Linie
-            float g = groesse * k;
-            p.setTextSize(g);
+            c.drawColor(Punkt.schwarz());
+            c.translate(0, Punkt.tiefer(this, k));   // andere Telefone: auf die Ankerlinie (MP02: 0)
+            int n = wert.length;
+            float g = 77 * k;
             StringBuilder alles = new StringBuilder();
-            for (int i = 0; i < wert.length; i++) alles.append(i > 0 ? ":" : "").append(zwei(wert[i]));
+            for (int i = 0; i < n; i++) alles.append(i > 0 ? ":" : "").append(zwei(wert[i]));
+            p.setTextSize(g);
             while (p.measureText(alles.toString()) > getWidth() - 10 && g > 30) { g -= 3; p.setTextSize(g); }
-            float x = (getWidth() - p.measureText(alles.toString())) / 2f, y = getHeight() / 2f + g * 0.35f;
-            for (int i = 0; i < wert.length; i++) {
-                if (i > 0) { p.setTextSize(g); p.setColor(Punkt.DIM); c.drawText(":", x, y, p); x += p.measureText(":"); }
-                String s = zwei(wert[i]);
+            float x = (getWidth() - p.measureText(alles.toString())) / 2f, y = 136 * k;
+            for (int i = 0; i < n; i++) {
                 p.setTextSize(g);
-                float sw = p.measureText(s);
-                p.setColor(i == feld ? Punkt.FG : Punkt.DIM);
-                c.drawText(s, x, y, p);
+                if (i > 0) { p.setColor(0xff989898); c.drawText(":", x, y, p); x += p.measureText(":"); }
+                String z = zwei(wert[i]);
+                float zw = p.measureText(z);
+                p.setColor(i == feld ? Punkt.FG : 0xff989898);
+                c.drawText(z, x, y, p);
                 if (!namen[i].isEmpty()) {
                     p.setTextSize(Punkt.ROW_T * k);
-                    c.drawText(namen[i], x + (sw - p.measureText(namen[i])) / 2, y - g * 0.8f, p);
+                    c.drawText(namen[i], x + (zw - p.measureText(namen[i])) / 2, 176 * k, p);
                 }
-                x += sw;
-            }
-            if (Punkt.hinweiseAn(getContext())) {
-                p.setTextSize(15 * k); p.setColor(Punkt.DIM);
-                c.drawText(Punkt.fit(p, getString(R.string.hint_set_time), getWidth() - 10), 5, getHeight() - 5 * k, p);
+                x += zw;
             }
         }
+
+        String zahl(int i, int v) { return namen[0].isEmpty() && i > 0 ? zwei(v) : String.valueOf(v); }
+        void mitte(Canvas c, String t, float m, float y) { c.drawText(t, m - p.measureText(t) / 2, y, p); }
     }
 
     // ---------- Laufender Timer / Stoppuhr (TimerOngoingActivity / StopwatchActivity) ----------
@@ -639,6 +668,7 @@ public class MainActivity extends Activity {
             @Override public void run() {
                 invalidate();
                 if (modus != GROSS) return;
+                if (!uhrZeigen && timerRest() > 0) return;   // angehalten
                 if (!uhrZeigen && timerEnde() <= System.currentTimeMillis()) { haupt(); return; } // der Alarm uebernimmt
                 if (uhrZeigen && !laeuft()) return;
                 long ms = uhrZeigen ? zeit() : timerEnde() - System.currentTimeMillis();
@@ -658,11 +688,23 @@ public class MainActivity extends Activity {
         boolean taste(int c) {
             if (c == KeyEvent.KEYCODE_BACK) { haupt(); return true; }
             if (!uhrZeigen) {
-                if (c != KeyEvent.KEYCODE_DPAD_CENTER && c != KeyEvent.KEYCODE_ENTER) return false;
-                final String zurueck = getString(R.string.reset);
-                menue(getString(R.string.timer), Arrays.asList(zurueck, getString(R.string.cancel)), 0, e -> {
-                    if (e.equals(zurueck)) { Plan.sp(MainActivity.this).edit().putLong("timer", 0).apply(); Plan.planen(MainActivity.this); haupt(); }
-                    else zeige(GROSS);
+                if (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) {   // wie Punkt: Pause / Weiter
+                    android.content.SharedPreferences sp = Plan.sp(MainActivity.this);
+                    long rest = sp.getLong("timerRest", 0);
+                    if (rest > 0) sp.edit().putLong("timer", System.currentTimeMillis() + rest).putLong("timerRest", 0).apply();
+                    else {   // nur einen laufenden Timer anhalten; ein abgelaufener bleibt dem Ablauf ueberlassen
+                        long bleibt = timerEnde() - System.currentTimeMillis();
+                        if (bleibt <= 0) return true;
+                        sp.edit().putLong("timerRest", Math.max(1000, bleibt)).putLong("timer", 0).apply();
+                    }
+                    Plan.planen(MainActivity.this); weiter(); invalidate();
+                    return true;
+                }
+                if (c != KeyEvent.KEYCODE_DPAD_DOWN) return false;
+                final String zurueck = getString(R.string.reset), ende = getString(R.string.cancel);
+                menue(getString(R.string.timer), Arrays.asList(zurueck, ende), 0, e -> {
+                    Plan.sp(MainActivity.this).edit().putLong("timer", 0).putLong("timerRest", 0).apply(); Plan.planen(MainActivity.this);
+                    if (e.equals(zurueck)) timerStellen(); else haupt();
                 }, () -> zeige(GROSS));
                 return true;
             }
@@ -679,17 +721,16 @@ public class MainActivity extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             c.drawColor(Punkt.BG);
-            p.setTextSize(Punkt.ROW_T * k); p.setColor(Punkt.DIM);
-            c.drawText(getString(uhrZeigen ? R.string.stopwatch : R.string.timer), Punkt.ROW_X, 36 * k, p);
-            String t = hms(uhrZeigen ? zeit() : Math.max(0, timerEnde() - System.currentTimeMillis() + 999));
+            // wie Punkts Stoppuhr und laufender Timer (am MP02 fotografiert): schwarzer Grund, nur die Zeit, 77 gross, mittig
+            c.drawColor(Punkt.schwarz());
+            c.translate(0, Punkt.tiefer(this, k));
+            String t = hms(uhrZeigen ? zeit() : timerRest() > 0 ? timerRest() + 999 : Math.max(0, timerEnde() - System.currentTimeMillis() + 999));
             float g = 77 * k;
             p.setTextSize(g);
             while (p.measureText(t) > getWidth() - 10 && g > 30) { g -= 3; p.setTextSize(g); }
-            p.setColor(Punkt.FG);
-            c.drawText(t, Punkt.FOCUS_X, getHeight() / 2f + g * 0.35f, p);
-            p.setTextSize(Punkt.ROW_T * k); p.setColor(Punkt.DIM);
-            String unten = getString(uhrZeigen ? (laeuft() ? R.string.dot_stop : R.string.dot_start_0_reset) : R.string.dot_reset);
-            c.drawText(Punkt.fit(p, unten, getWidth() - Punkt.ROW_X - 5), Punkt.ROW_X, getHeight() - 12 * k, p);
+            p.setColor(Punkt.FG);   // wie bei Punkt: die Zeit ist immer weiss
+            c.drawText(t, (getWidth() - p.measureText(t)) / 2, 136 * k, p);
+            if (!uhrZeigen) { p.setTextSize(Punkt.ROW_T * k); p.setColor(Punkt.DIM); c.drawText(getString(R.string.reset), Punkt.ROW_X, 200 * k, p); }
         }
     }
 }

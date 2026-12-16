@@ -1,6 +1,6 @@
 # MP02 Rebirth – die eine Liste aller eigenen Apps.
-# Gelesen von: pruefen.sh, release/bauen.sh, release/installer.sh, release/deinstallieren.sh,
-# release/Assistent.applescript (ueber release/gemeinsam.sh). Neue App = eine Zeile hier, sonst nirgends.
+# Gelesen von: einrichten.sh, installieren.sh, langsam.sh, pruefen.sh, release/bauen.sh, release/installer.sh,
+# release/deinstallieren.sh (ueber release/gemeinsam.sh). Neue App = eine Zeile hier, sonst nirgends.
 #
 # Spalten (durch Leerzeichen getrennt):
 #   Ordner   Quellordner im Repo; im Release-Paket heisst die Datei apps/<Ordner>.apk
@@ -8,7 +8,7 @@
 #   Bau      -    = bash build.sh
 #            test = bash build.sh test (Kalender: eigener Paketname neben Punkts altem Kalender)
 #   APK      Datei unter <Ordner>/build/
-#   Umfang   release = im Paket fuer alle · privat = braucht einen eigenen Server (Listen, Frage, Chat), nicht im Paket
+#   Umfang   release = im Paket fuer alle · privat = braucht den eigenen Server (Listen, Claude, Chat), nur einrichten.sh
 #
 # Reihenfolge = Reihenfolge beim Aufspielen: erst der Helfer (Rechte, Tasten), dann die Apps, die Punkts Apps ersetzen.
 helfer       de.schlenstedt.mp02.helfer       -     helfer.apk         release
@@ -30,4 +30,4 @@ codes        de.schlenstedt.mp02.codes        -     codes.apk          release
 rechner      de.schlenstedt.mp02.rechner      -     rechner.apk        release
 listen       de.schlenstedt.mp02.listen       -     listen.apk         privat
 frage        de.schlenstedt.mp02.frage        -     frage.apk          privat
-chat         de.schlenstedt.mp02.chat         -     chat.apk           privat
+chat         de.schlenstedt.mp02.chat         -     chat.apk           release

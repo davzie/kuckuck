@@ -7,13 +7,12 @@
     <string name="common_not_mapped">This place is not mapped</string>
     <string name="common_locating_unreachable">Location service unreachable</string>
     <string name="common_no_connection">No connection</string>
-    <string name="common_no_server">No server set up (MP02/server.txt)</string>
     <string name="common_home">Home</string>
     <string name="name">Name</string>
     <string name="number">Number</string>
     <string name="contact_not_found">Contact not found</string>
     <string name="speed_dial_n">Speed dial %1$d</string>
-    <string name="new_contact">New contact</string>
+    <string name="new_contact">Add contact</string>
     <string name="search">Search</string>
     <string name="my_number">My number</string>
     <string name="speed_dial">Speed dial</string>
@@ -57,8 +56,14 @@
     <string name="no_mail_app">No mail app</string>
     <string name="remove_speed_dial_n">Remove speed dial %1$d</string>
     <string name="type_digits_help">Type digits: 2 = abc, 3 = def …</string>
-    <string name="delete_name">Delete %1$s</string>
+    <string name="delete_name">Delete contact?</string>
     <string name="name_deleted">%1$s deleted</string>
     <string name="delete_not_allowed">Deleting not allowed</string>
     <string name="another_number">Another number</string>
+    <string name="no">No</string>
+    <string name="yes">Yes</string>
+    <string name="discard_changes">Discard changes?</string>
+    <string name="share_sms">Share via SMS</string>
+    <string name="copy_sim">Copy to phone/SIM</string>
+    <string name="sim_not_possible">On this phone only the built-in contacts app can write to the SIM</string>
 </resources>
