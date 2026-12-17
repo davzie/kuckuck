@@ -90,7 +90,7 @@ public final class Punkt {
                 if (!balkenOhneUhr) c.drawText(zeit, x, y, bp);
                 zeichneAkku(c, bp, w - x, y, rand * 0.6f, akkuStand(a));
                 if (netz < 0) netzHoeren(a);
-                float rn = w - x - rand * 1.6f;
+                float rn = w - x - rand * 1.15f;
                 if (netz > 0) { zeichneNetz(c, bp, rn, y, rand * 0.6f, netz - 1); rn -= rand * 1.5f; }
                 int wl = wlan(a);
                 if (wl >= 0) zeichneWlan(c, bp, rn, y, rand * 0.6f, wl);
@@ -105,17 +105,16 @@ public final class Punkt {
         decor.getOverlay().add(d);
     }
 
-    /** Akku als Umriss mit Fuellung, rechtsbuendig bis rechts, Grundlinie y, Hoehe etwa h (Versalhoehe der Uhrzeit). */
+    /** Akku: ohne Rand, eine runde Kapsel – dunkelgrau, darin der Ladestand hellgrau. Rechtsbuendig bis rechts, Grundlinie y. */
     private static void zeichneAkku(Canvas c, Paint p, float rechts, float y, float h, int prozent) {
-        float hh = h * 0.72f, bb = hh * 1.9f, st = Math.max(1.5f, hh * 0.1f), nase = st * 1.6f;
-        float l = rechts - bb - nase, o = y - hh;
-        Paint.Style alt = p.getStyle(); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(st);
-        c.drawRoundRect(new android.graphics.RectF(l, o, l + bb, y), st, st, p);
-        p.setStyle(Paint.Style.FILL);
-        c.drawRect(l + bb + st * 0.5f, o + hh * 0.3f, l + bb + nase, y - hh * 0.3f, p);
-        float innen = bb - st * 3, f = Math.max(0, Math.min(100, prozent)) / 100f;
-        if (prozent >= 0) c.drawRect(l + st * 1.5f, o + st * 1.5f, l + st * 1.5f + innen * f, y - st * 1.5f, p);
-        p.setStyle(alt);
+        float hh = h * 0.62f, bb = hh * 2.1f, l = rechts - bb, o = y - hh * 1.05f, rr = hh / 2; int alpha = p.getAlpha();
+        android.graphics.RectF ganz = new android.graphics.RectF(l, o, rechts, o + hh);
+        p.setAlpha(alpha / 3); c.drawRoundRect(ganz, rr, rr, p);
+        p.setAlpha(alpha);
+        if (prozent > 0) {
+            c.save(); c.clipRect(l, o, l + bb * Math.min(100, prozent) / 100f, o + hh);
+            c.drawRoundRect(ganz, rr, rr, p); c.restore();
+        }
     }
 
     /** Netz: vier Punkte in einer Reihe, empfangene Staerke hell, die uebrigen dunkel (Punkt-Motiv). */
@@ -128,18 +127,18 @@ public final class Punkt {
         p.setAlpha(alpha);
     }
 
-    /** WLAN: Punkte in drei Boegen wie das WLAN-Zeichen (1, 3, 5 Punkte), Staerke 0..3 hell, der Rest dunkel. */
+    /** WLAN: das klassische Zeichen – Punkt und zwei Boegen mit runden Enden; Staerke 0..3 hell, der Rest dunkel. */
     private static void zeichneWlan(Canvas c, Paint p, float rechts, float y, float h, int stufe) {
-        float r = h * 0.11f, mx = rechts - h * 0.62f, my = y - r; int alpha = p.getAlpha();
-        for (int b = 0; b < 3; b++) {
-            int n = 2 * b + 1; float rad = b * h * 0.33f;
-            p.setAlpha(b <= stufe ? alpha : alpha / 4);
-            for (int j = 0; j < n; j++) {
-                double wkl = n == 1 ? -Math.PI / 2 : -Math.PI / 2 - Math.PI / 4 + j * (Math.PI / 2) / (n - 1);
-                c.drawCircle(mx + (float) (rad * Math.cos(wkl)), my + (float) (rad * Math.sin(wkl)), r, p);
-            }
+        float st = h * 0.15f, mx = rechts - h * 0.6f, my = y - h * 0.05f; int alpha = p.getAlpha();
+        Paint.Style alt = p.getStyle(); Paint.Cap cap = p.getStrokeCap();
+        p.setAlpha(alpha); c.drawCircle(mx, my - st * 0.6f, st * 0.75f, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(st); p.setStrokeCap(Paint.Cap.ROUND);
+        for (int b = 1; b <= 2; b++) {
+            float rad = b * h * 0.36f;
+            p.setAlpha(b <= Math.min(2, stufe) ? alpha : alpha / 3);
+            c.drawArc(new android.graphics.RectF(mx - rad, my - st * 0.6f - rad, mx + rad, my - st * 0.6f + rad), 225, 90, false, p);
         }
-        p.setAlpha(alpha);
+        p.setStyle(alt); p.setStrokeCap(cap); p.setAlpha(alpha);
     }
 
     private static int wlanStufe = -1; private static long wlanSeit;
