@@ -150,8 +150,19 @@ final class Gw {
 
     /** Wartet auf Neues (Version groesser als seit); gibt die aktuelle Version zurueck. */
     long warten(long seit, int sek) throws Exception {
-        return get("/v1/wait?since=" + seit + "&s=" + sek, (sek + 15) * 1000).optLong("version", seit);
+        HttpURLConnection h = oeffnen("/v1/wait?since=" + seit + "&s=" + sek, (sek + 15) * 1000);
+        wartend = h;
+        try { return new JSONObject(new String(antwort(h), "UTF-8")).optLong("version", seit); }
+        finally { wartend = null; h.disconnect(); }
     }
+
+    /** Laufendes Warten abbrechen (die Leitung haengt): warten() endet dann mit einer Ausnahme. */
+    void abbrechen() {
+        HttpURLConnection h = wartend;
+        if (h != null) h.disconnect();
+    }
+
+    private volatile HttpURLConnection wartend;
 
     static JSONArray leer() { return new JSONArray(); }
 }

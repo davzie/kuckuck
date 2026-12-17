@@ -484,7 +484,7 @@ public class MainActivity extends Activity {
         aufnahme = new File(getCacheDir(), adts ? "aufnahme.aac" : "aufnahme.m4a");
         try {
             rec = new MediaRecorder();
-            rec.setAudioSource(MediaRecorder.AudioSource.MIC);
+            rec.setAudioSource(de.schlenstedt.mp02.ui.Punkt.rauschfilter(this) ? MediaRecorder.AudioSource.VOICE_COMMUNICATION : MediaRecorder.AudioSource.MIC); // Rauschfilter: Androids Sprachvorverarbeitung (Rauschunterdrueckung, Pegel, Echo)
             rec.setOutputFormat(adts ? MediaRecorder.OutputFormat.AAC_ADTS : MediaRecorder.OutputFormat.MPEG_4);
             rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
             rec.setAudioSamplingRate(16000);

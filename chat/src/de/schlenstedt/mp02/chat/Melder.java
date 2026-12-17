@@ -18,7 +18,8 @@ import org.json.JSONObject;
 
 /**
  * Schaut alle 15 Minuten (nur mit Netz) bei der Gateway nach Ungelesenem und meldet es leise mit einer
- * Benachrichtigung. Kein Dauerkontakt: das schont den Akku. Ist die App offen, wartet sie selbst auf Neues.
+ * Benachrichtigung. Mit offener Leitung (Leitung, Standard) kommt Neues sofort; dieser Auftrag ist dann nur das Netz
+ * darunter. Ist die App offen, wartet sie selbst auf Neues.
  */
 public final class Melder extends JobService {
     static final int JOB = 71;
@@ -27,6 +28,7 @@ public final class Melder extends JobService {
 
     static void planen(Context c) {
         JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+        Leitung.pruefeStart(c);
         if (Gw.laden(c) == null) { js.cancel(JOB); return; }
         js.schedule(new JobInfo.Builder(JOB, new ComponentName(c, Melder.class))
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
@@ -36,6 +38,7 @@ public final class Melder extends JobService {
     }
 
     @Override public boolean onStartJob(final JobParameters p) {
+        Leitung.pruefeStart(this); // offene Leitung wiederbeleben, falls sie beendet wurde
         new Thread(() -> { pruefen(this); jobFinished(p, false); }).start();
         return true;
     }

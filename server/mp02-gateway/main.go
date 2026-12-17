@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -42,6 +43,7 @@ type config struct {
 	Listen     string // e.g. :8090
 	IPHeader   string // header with the client IP set by your reverse proxy (e.g. CF-Connecting-IP, X-Real-IP); empty = connection address
 	AllowAll   bool   // also show rooms without a bridge (DMs, groups)
+	WaitMax    int    // longest /v1/wait in seconds (default 60: Cloudflare cuts requests after 100 s)
 	Debug      bool
 }
 
@@ -53,8 +55,21 @@ func loadConfig() config {
 		Listen:     envOr("MP02GW_LISTEN", "127.0.0.1:8090"),
 		IPHeader:   os.Getenv("MP02GW_IP_HEADER"),
 		AllowAll:   os.Getenv("MP02GW_ALLOW_ALL") == "1",
+		WaitMax:    waitMax(os.Getenv("MP02GW_WAIT_MAX")),
 		Debug:      os.Getenv("MP02GW_DEBUG") == "1",
 	}
+}
+
+// waitMax: 60 s unless set; at most 900 s (carrier NATs often drop idle connections after 15 min or less).
+func waitMax(v string) int {
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 10 {
+		return 60
+	}
+	if n > 900 {
+		return 900
+	}
+	return n
 }
 
 func envOr(k, d string) string {

@@ -69,7 +69,10 @@ rechte_vergeben() {
   fi
   #    Wecker: darf klingelnd auf den Bildschirm, auch wenn das Telefon schlaeft (ab Android 10 sonst gesperrt)
   adb shell appops set "$P.wecker" SYSTEM_ALERT_WINDOW allow </dev/null >/dev/null 2>&1
-  # 4. Gemeinsame Ordner: Klangraeume (Fokus), MP02 (Wetter/Termine/Ort fuer „Guten Morgen“ und die Karten-Apps), Notizen
+  # 4. Chat: von der Akku-Optimierung ausnehmen, damit die offene Leitung im Hintergrund laufen darf (sie schlaeft
+  #    zwischen den Nachrichten; ohne Ausnahme bleibt es beim Nachschauen alle 15 min)
+  adb shell dumpsys deviceidle whitelist "+$P.chat" </dev/null >/dev/null 2>&1
+  # 5. Gemeinsame Ordner: Klangraeume (Fokus), MP02 (Wetter/Termine/Ort fuer „Guten Morgen“ und die Karten-Apps), Notizen
   adb shell mkdir -p /sdcard/Klangraeume /sdcard/MP02 /sdcard/Notizen </dev/null >/dev/null 2>&1
 }
 

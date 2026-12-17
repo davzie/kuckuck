@@ -452,4 +452,9 @@
         <item>Green</item>
         <item>Blue</item>
     </string-array>
+    <string name="noise_filter">Noise filter</string>
+    <string name="noise_filter_on">on · Chat, Dictation</string>
+    <string name="chat_instant">Chat</string>
+    <string name="chat_instant_on">at once · open line</string>
+    <string name="chat_instant_off">every 15 min · saves battery</string>
 </resources>

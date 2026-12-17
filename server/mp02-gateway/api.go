@@ -247,13 +247,17 @@ func (g *gateway) hMedia(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(data)
 }
 
-// hWait waits up to ?s= seconds (default 50, max 60; Cloudflare cuts requests after 100 s)
-// until the version is greater than ?since=.
+// hWait waits up to ?s= seconds (default 50, at most MP02GW_WAIT_MAX, default 60; Cloudflare cuts
+// requests after 100 s) until the version is greater than ?since=. A longer ?s= is shortened, not refused,
+// so phones may ask for 600 s and still work with a gateway behind Cloudflare.
 func (g *gateway) hWait(w http.ResponseWriter, r *http.Request) {
 	since, _ := strconv.ParseInt(r.URL.Query().Get("since"), 10, 64)
 	secs, _ := strconv.Atoi(r.URL.Query().Get("s"))
-	if secs <= 0 || secs > 60 {
+	if secs <= 0 {
 		secs = 50
+	}
+	if max := g.cfg.WaitMax; secs > max {
+		secs = max
 	}
 	deadline := time.After(time.Duration(secs) * time.Second)
 	for {

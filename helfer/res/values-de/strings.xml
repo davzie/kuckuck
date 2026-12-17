@@ -452,4 +452,9 @@
         <item>Grün</item>
         <item>Blau</item>
     </string-array>
+    <string name="noise_filter">Rauschfilter</string>
+    <string name="noise_filter_on">an · Chat, Diktat</string>
+    <string name="chat_instant">Chat</string>
+    <string name="chat_instant_on">sofort · offene Leitung</string>
+    <string name="chat_instant_off">alle 15 min · spart Akku</string>
 </resources>

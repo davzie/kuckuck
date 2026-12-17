@@ -242,6 +242,11 @@ public final class Punkt {
 
     /** Tastenhilfe zum Kennenlernen: im Helfer ein-/ausschaltbar, ab Werk aus. Gilt fuer alle eigenen Apps. */
     public static final String HINWEISE = "mp02_tastenhilfe";
+    /** Einstellungen › Toene › „Rauschfilter bei Aufnahmen“ (Chat-Sprachnachrichten, Diktat), Standard an. */
+    public static final String RAUSCHFILTER = "mp02_rauschfilter";
+    public static boolean rauschfilter(android.content.Context c) {
+        return android.provider.Settings.Global.getInt(c.getContentResolver(), RAUSCHFILTER, 1) == 1;
+    }
 
     public static boolean hinweiseAn(Context c) {
         return false;   // wie bei Punkt: keine Tastenhinweise auf dem Bildschirm

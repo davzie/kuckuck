@@ -72,6 +72,9 @@ public class Einstellungen extends Activity {
             it.add(new Punkt.Item(getString(R.string.silent_in_status_menu), getString(sys("vibrate_when_ringing", 0) == 1 ? R.string.with_vibration : R.string.fully_silent), "lautlos"));
             it.add(new Punkt.Item(getString(R.string.menu_sounds), sys("sound_effects_enabled", 1) == 1 ? getString(R.string.on) : aus, "menuton"));
             it.add(new Punkt.Item(getString(R.string.lock_sounds), sys("lockscreen_sounds_enabled", 1) == 1 ? getString(R.string.on) : aus, "sperrton"));
+            it.add(new Punkt.Item(getString(R.string.noise_filter), Punkt.rauschfilter(this) ? getString(R.string.noise_filter_on) : aus, Punkt.RAUSCHFILTER));
+            if (chatDa())
+                it.add(new Punkt.Item(getString(R.string.chat_instant), glob(LEITUNG, 1) == 1 ? getString(R.string.chat_instant_on) : getString(R.string.chat_instant_off), LEITUNG));
             it.add(new Punkt.Item(getString(R.string.og_more), null, "og:Settings$SoundSettingsActivity"));
         } else if (seite == WECKER) {
             it.add(new Punkt.Item(getString(R.string.gentle_wake), null, "wecker_einst"));
@@ -125,6 +128,18 @@ public class Einstellungen extends Activity {
         int i = 0;
         for (int j = 0; j < ZEIT.length; j++) if (ZEIT[j] <= zeit()) i = j;
         putSys(android.provider.Settings.System.SCREEN_OFF_TIMEOUT, ZEIT[(i + d) % ZEIT.length]);
+    }
+
+    static final String LEITUNG = "mp02_chat_leitung"; // Chat: offene Leitung (Leitung.SCHALTER)
+
+    boolean chatDa() {
+        try { getPackageManager().getPackageInfo("de.schlenstedt.mp02.chat", 0); return true; } catch (Exception e) { return false; }
+    }
+
+    int glob(String k, int def) { return android.provider.Settings.Global.getInt(getContentResolver(), k, def); }
+
+    void putGlob(String k, int v) {
+        try { android.provider.Settings.Global.putInt(getContentResolver(), k, v); } catch (Exception ex) { liste.status(getString(R.string.no_permission)); }
     }
 
     int sys(String k, int def) { return android.provider.Settings.System.getInt(getContentResolver(), k, def); }
@@ -205,6 +220,11 @@ public class Einstellungen extends Activity {
                     else liste.status(getString(R.string.no_permission));
                 }
                 else if (k.equals("hilfe")) { try { android.provider.Settings.Global.putInt(getContentResolver(), Punkt.HINWEISE, Punkt.hinweiseAn(this) ? 0 : 1); } catch (SecurityException se) { liste.status(getString(R.string.no_permission)); } }
+                else if (k.equals(Punkt.RAUSCHFILTER)) putGlob(k, Punkt.rauschfilter(this) ? 0 : 1);
+                else if (k.equals(LEITUNG)) {
+                    putGlob(k, glob(k, 1) == 1 ? 0 : 1);
+                    try { sendBroadcast(new android.content.Intent().setClassName("de.schlenstedt.mp02.chat", "de.schlenstedt.mp02.chat.Leitung$Wach")); } catch (Exception ignored) { } // sofort an-/abschalten
+                }
                 else if (k.equals("menuton")) putSys("sound_effects_enabled", sys("sound_effects_enabled", 1) == 1 ? 0 : 1);
                 else if (k.equals("sperrton")) putSys("lockscreen_sounds_enabled", sys("lockscreen_sounds_enabled", 1) == 1 ? 0 : 1);
                 else if (k.equals("hell")) hell(hell() == HELL.length ? -(HELL.length - 1) : 1); // Punkt: reihum

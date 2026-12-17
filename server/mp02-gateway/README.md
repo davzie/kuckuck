@@ -55,6 +55,7 @@ Without Cloudflare nothing else is needed: the phone token is the access control
 | `MP02GW_LISTEN` | listen address (container: `:8090`) |
 | `MP02GW_IP_HEADER` | client-IP header set by your proxy (`CF-Connecting-IP`, `X-Real-IP`); empty = connection address |
 | `MP02GW_ALLOW_ALL` | `1` = also show chats without a bridge (default: only bridged chats) |
+| `MP02GW_WAIT_MAX` | longest wait for new messages in seconds (default `60`, up to `900`). Without Cloudflare in front, `600` lets the phone sleep 10 min between checks: messages still arrive at once, with far less battery |
 | `MP02GW_DEBUG` | `1` = debug log |
 
 ## Day to day
