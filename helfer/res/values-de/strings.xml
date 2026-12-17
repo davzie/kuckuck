@@ -458,6 +458,5 @@
     <string name="chat_instant_on">sofort · offene Leitung</string>
     <string name="chat_instant_off">alle 15 min · spart Akku</string>
     <string name="idle_screen">Ruhebildschirm</string>
-    <string name="idle_hints">mit Hinweisen</string>
-    <string name="idle_clock_only">nur Uhr</string>
+    <string-array name="idle_modes"><item>nur Uhr</item><item>mit Wecker</item><item>mit Wecker und Wetter</item></string-array>
 </resources>

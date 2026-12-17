@@ -857,19 +857,19 @@ public class Start extends Activity {
             else if (akku >= 0 && akku <= 10) z.add(getString(R.string.low_battery, akku));
             if (z.size() < 3 && ((AudioManager) getSystemService(AUDIO_SERVICE)).getRingerMode() != AudioManager.RINGER_MODE_NORMAL)
                 z.add(getString(R.string.silent_on)); // neu: es gibt keine Statusleiste
-            if (!Punkt.MP02 && Punkt.ruheHinweise(Start.this)) ruhig(z); // andere Telefone: die hohe Seite ruhig fuellen
+            if (!Punkt.MP02) ruhig(z, Punkt.ruheHinweise(Start.this)); // andere Telefone: die hohe Seite ruhig fuellen
             return z;
         }
 
         /** Andere Telefone: bis zu drei graue Zeilen unter der Uhr – naechster Wecker, Wetter jetzt (aus /sdcard/MP02/wetter.txt). */
-        void ruhig(List<String> z) {
-            if (z.size() < 3) {
+        void ruhig(List<String> z, int stufe) {
+            if (stufe >= 1 && z.size() < 3) {
                 AlarmManager.AlarmClockInfo w = null;
                 try { w = ((AlarmManager) getSystemService(ALARM_SERVICE)).getNextAlarmClock(); } catch (Exception ignored) { }
                 if (w != null && w.getTriggerTime() - System.currentTimeMillis() < 24 * 3600000L)
                     z.add(getString(R.string.alarm_at, zeit(new Date(w.getTriggerTime()))));
             }
-            if (z.size() < 3) {
+            if (stufe >= 2 && z.size() < 3) {
                 java.io.File f = new java.io.File(android.os.Environment.getExternalStorageDirectory(), "MP02/wetter.txt");
                 if (f.isFile() && System.currentTimeMillis() - f.lastModified() < 6 * 3600000L) {
                     try {

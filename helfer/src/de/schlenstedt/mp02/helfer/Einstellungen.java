@@ -67,7 +67,7 @@ public class Einstellungen extends Activity {
             it.add(new Punkt.Item(getString(R.string.warm_light), wm[Warm.modus(this)], Warm.MODUS));
             if (Warm.modus(this) != 0) it.add(new Punkt.Item(getString(R.string.warmth), ws[Warm.staerke(this)], Warm.STAERKE));
             it.add(new Punkt.Item(getString(R.string.language), getResources().getStringArray(R.array.sprachen)[Sprache.aktuell()], "sprache"));
-            if (!Punkt.MP02) it.add(new Punkt.Item(getString(R.string.idle_screen), getString(Punkt.ruheHinweise(this) ? R.string.idle_hints : R.string.idle_clock_only), Punkt.RUHE_HINWEISE));
+            if (!Punkt.MP02) it.add(new Punkt.Item(getString(R.string.idle_screen), getResources().getStringArray(R.array.idle_modes)[Math.max(0, Math.min(2, Punkt.ruheHinweise(this)))], Punkt.RUHE_HINWEISE));
             it.add(new Punkt.Item(getString(R.string.og_more), null, "og:Settings$PreferencesDashboardActivity"));
         } else if (seite == TOENE) {
             it.add(new Punkt.Item(getString(R.string.silent_in_status_menu), getString(sys("vibrate_when_ringing", 0) == 1 ? R.string.with_vibration : R.string.fully_silent), "lautlos"));
@@ -222,7 +222,7 @@ public class Einstellungen extends Activity {
                 }
                 else if (k.equals("hilfe")) { try { android.provider.Settings.Global.putInt(getContentResolver(), Punkt.HINWEISE, Punkt.hinweiseAn(this) ? 0 : 1); } catch (SecurityException se) { liste.status(getString(R.string.no_permission)); } }
                 else if (k.equals(Punkt.RAUSCHFILTER)) putGlob(k, Punkt.rauschfilter(this) ? 0 : 1);
-                else if (k.equals(Punkt.RUHE_HINWEISE)) putGlob(k, Punkt.ruheHinweise(this) ? 0 : 1);
+                else if (k.equals(Punkt.RUHE_HINWEISE)) putGlob(k, (Punkt.ruheHinweise(this) + 1) % 3);
                 else if (k.equals(LEITUNG)) {
                     putGlob(k, glob(k, 1) == 1 ? 0 : 1);
                     try { sendBroadcast(new android.content.Intent().setClassName("de.schlenstedt.mp02.chat", "de.schlenstedt.mp02.chat.Leitung$Wach")); } catch (Exception ignored) { } // sofort an-/abschalten

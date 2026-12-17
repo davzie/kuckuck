@@ -350,10 +350,11 @@ public final class Punkt {
     public static final String HINWEISE = "mp02_tastenhilfe";
     /** Einstellungen › Toene › „Rauschfilter bei Aufnahmen“ (Chat-Sprachnachrichten, Diktat), Standard an. */
     public static final String RAUSCHFILTER = "mp02_rauschfilter";
-    /** Andere Telefone: Ruhebildschirm „mit Hinweisen“ (Wecker, Wetter) oder „nur Uhr“. Standard: mit Hinweisen. */
+    /** Andere Telefone, Ruhebildschirm unter der Uhr: 0 = nur Uhr, 1 = mit Wecker (Standard), 2 = mit Wecker und Wetter.
+     *  Benachrichtigungen (verpasste Anrufe, neue Nachrichten, Akku) stehen immer da, wie bei Punkt. */
     public static final String RUHE_HINWEISE = "mp02_ruhe_hinweise";
-    public static boolean ruheHinweise(android.content.Context c) {
-        return android.provider.Settings.Global.getInt(c.getContentResolver(), RUHE_HINWEISE, 1) == 1;
+    public static int ruheHinweise(android.content.Context c) {
+        return android.provider.Settings.Global.getInt(c.getContentResolver(), RUHE_HINWEISE, 1);
     }
 
     public static boolean rauschfilter(android.content.Context c) {
