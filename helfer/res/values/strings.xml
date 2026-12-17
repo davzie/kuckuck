@@ -457,4 +457,7 @@
     <string name="chat_instant">Chat</string>
     <string name="chat_instant_on">at once · open line</string>
     <string name="chat_instant_off">every 15 min · saves battery</string>
+    <string name="idle_screen">Idle screen</string>
+    <string name="idle_hints">with hints</string>
+    <string name="idle_clock_only">clock only</string>
 </resources>

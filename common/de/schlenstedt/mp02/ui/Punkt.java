@@ -74,9 +74,11 @@ public final class Punkt {
      * Uhrzeit links, Akku rechts, klein und grau wie Punkts Statusleiste; keine Linie, keine Symbole. Auf dem
      * Ruhebildschirm (grosse Uhr) nur der Akku. Auf kleinen Bildschirmen (Rand unter 24 Bildpunkten) entfaellt er.
      */
+    /** Ruhebildschirm mit grosser Uhr: der Balken zeigt dann nur den Akku (setzt der Startbildschirm). */
+    public static volatile boolean balkenOhneUhr;
+
     private static void statusbalken(final android.app.Activity a) {
         final View decor = a.getWindow().getDecorView();
-        final boolean ruhe = a.getPackageName().endsWith(".start");
         final Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG);
         android.graphics.drawable.Drawable d = new android.graphics.drawable.Drawable() {
             @Override public void draw(Canvas c) {
@@ -84,9 +86,11 @@ public final class Punkt {
                 if (rand < 24 || decor.getHeight() < w) return; // nur Hochformat mit Platz im Rand
                 bp.setTypeface(FONT); bp.setColor(DIM); bp.setTextSize(rand * 0.6f);
                 float y = rand * 0.8f, x = rand * 1.25f; // links buendig mit der Auswahlzeile
-                String akku = akku(a), zeit = uhrzeit(a);
-                if (!ruhe) c.drawText(zeit, x, y, bp);
-                c.drawText(akku, w - x - bp.measureText(akku), y, bp);
+                String zeit = uhrzeit(a);
+                if (!balkenOhneUhr) c.drawText(zeit, x, y, bp);
+                zeichneAkku(c, bp, w - x, y, rand * 0.6f, akkuStand(a));
+                if (netz < 0) netzHoeren(a);
+                if (netz > 0) zeichneNetz(c, bp, w - x - rand * 1.6f, y, rand * 0.6f, netz - 1);
                 decor.postInvalidateDelayed(60050 - System.currentTimeMillis() % 60000);
             }
             @Override public void setAlpha(int alpha) { }
@@ -96,6 +100,49 @@ public final class Punkt {
         decor.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> d.setBounds(0, 0, r - l, b - t));
         d.setBounds(0, 0, Math.max(1, decor.getWidth()), Math.max(1, decor.getHeight()));
         decor.getOverlay().add(d);
+    }
+
+    /** Akku als Umriss mit Fuellung, rechtsbuendig bis rechts, Grundlinie y, Hoehe etwa h (Versalhoehe der Uhrzeit). */
+    private static void zeichneAkku(Canvas c, Paint p, float rechts, float y, float h, int prozent) {
+        float hh = h * 0.72f, bb = hh * 1.9f, st = Math.max(1.5f, hh * 0.1f), nase = st * 1.6f;
+        float l = rechts - bb - nase, o = y - hh;
+        Paint.Style alt = p.getStyle(); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(st);
+        c.drawRoundRect(new android.graphics.RectF(l, o, l + bb, y), st, st, p);
+        p.setStyle(Paint.Style.FILL);
+        c.drawRect(l + bb + st * 0.5f, o + hh * 0.3f, l + bb + nase, y - hh * 0.3f, p);
+        float innen = bb - st * 3, f = Math.max(0, Math.min(100, prozent)) / 100f;
+        if (prozent >= 0) c.drawRect(l + st * 1.5f, o + st * 1.5f, l + st * 1.5f + innen * f, y - st * 1.5f, p);
+        p.setStyle(alt);
+    }
+
+    /** Netz: vier steigende Balken, gefuellt bis zur Stufe (0..4), die uebrigen nur angedeutet. */
+    private static void zeichneNetz(Canvas c, Paint p, float rechts, float y, float h, int stufe) {
+        float hh = h * 0.8f, bw = hh * 0.22f, gap = bw * 0.6f; int alpha = p.getAlpha();
+        for (int i = 3; i >= 0; i--) {
+            float r = rechts - (3 - i) * (bw + gap), hoehe = hh * (i + 1) / 4f;
+            p.setAlpha(i < stufe ? alpha : alpha / 3);
+            c.drawRect(r - bw, y - hoehe, r, y, p);
+        }
+        p.setAlpha(alpha);
+    }
+
+    private static int akkuStand(Context c) {
+        String t = akku(c).replace("%", "").trim();
+        try { return Integer.parseInt(t); } catch (Exception e) { return -1; }
+    }
+
+    /** Netzstufe + 1 (1..5); 0 = keine SIM, -1 = noch nicht gefragt. Ein Zuhoerer fuer die ganze App, ohne Berechtigung. */
+    private static volatile int netz = -1;
+    private static void netzHoeren(Context ctx) {
+        netz = 0;
+        try {
+            final android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) ctx.getApplicationContext().getSystemService(Context.TELEPHONY_SERVICE);
+            if (tm == null || tm.getSimState() != android.telephony.TelephonyManager.SIM_STATE_READY) return;
+            netz = 1;
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> tm.listen(new android.telephony.PhoneStateListener() {
+                @Override public void onSignalStrengthsChanged(android.telephony.SignalStrength s) { netz = 1 + s.getLevel(); }
+            }, android.telephony.PhoneStateListener.LISTEN_SIGNAL_STRENGTHS));
+        } catch (Exception ignored) { netz = 0; }
     }
 
     /** MP02 selbst: dort bleibt alles, wie es ist. */
@@ -273,6 +320,12 @@ public final class Punkt {
     public static final String HINWEISE = "mp02_tastenhilfe";
     /** Einstellungen › Toene › „Rauschfilter bei Aufnahmen“ (Chat-Sprachnachrichten, Diktat), Standard an. */
     public static final String RAUSCHFILTER = "mp02_rauschfilter";
+    /** Andere Telefone: Ruhebildschirm „mit Hinweisen“ (Wecker, Wetter) oder „nur Uhr“. Standard: mit Hinweisen. */
+    public static final String RUHE_HINWEISE = "mp02_ruhe_hinweise";
+    public static boolean ruheHinweise(android.content.Context c) {
+        return android.provider.Settings.Global.getInt(c.getContentResolver(), RUHE_HINWEISE, 1) == 1;
+    }
+
     public static boolean rauschfilter(android.content.Context c) {
         return android.provider.Settings.Global.getInt(c.getContentResolver(), RAUSCHFILTER, 1) == 1;
     }

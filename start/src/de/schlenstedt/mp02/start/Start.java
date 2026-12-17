@@ -238,6 +238,7 @@ public class Start extends Activity {
         if (a != MENUE) imOrdner = false;
         ansicht = a;
         uhr.setVisibility(a == RUHE ? View.VISIBLE : View.GONE);
+        Punkt.balkenOhneUhr = a == RUHE; getWindow().getDecorView().invalidate(); // Uhrzeit oben nur, wo keine grosse Uhr steht
         liste.setVisibility(a == RUHE ? View.GONE : View.VISIBLE);
         kopf.setVisibility(a == MELDUNGEN ? View.VISIBLE : View.GONE);
         liste.hint = "";
@@ -856,7 +857,7 @@ public class Start extends Activity {
             else if (akku >= 0 && akku <= 10) z.add(getString(R.string.low_battery, akku));
             if (z.size() < 3 && ((AudioManager) getSystemService(AUDIO_SERVICE)).getRingerMode() != AudioManager.RINGER_MODE_NORMAL)
                 z.add(getString(R.string.silent_on)); // neu: es gibt keine Statusleiste
-            if (!Punkt.MP02) ruhig(z); // andere Telefone: die hohe Seite ruhig fuellen
+            if (!Punkt.MP02 && Punkt.ruheHinweise(Start.this)) ruhig(z); // andere Telefone: die hohe Seite ruhig fuellen
             return z;
         }
 
