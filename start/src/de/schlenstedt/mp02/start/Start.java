@@ -804,8 +804,9 @@ public class Start extends Activity {
             boolean wartet = verpassteAnrufe > 0 || ungeleseneSms > 0;
             for (String s : zeilen()) {
                 if (y > getHeight() - 4 * k) break;
-                if (wartet) { Punkt.zustand(c, p, Punkt.FOCUS_X, y, Punkt.ROW_T * k, k); wartet = false; }
-                if (s.startsWith(GLOCKE)) { glocke(c, p, Punkt.FOCUS_X, y, Punkt.ROW_T * k); s = s.substring(1); }
+                if (wartet && !s.startsWith(KREIS)) { Punkt.zustand(c, p, Punkt.FOCUS_X, y, Punkt.ROW_T * k, k); }
+                wartet = false;
+                s = zeichen(c, p, s, y, k);
                 c.drawText(Punkt.fit(p, s, getWidth() - Punkt.ROW_X - Punkt.FOCUS_X), Punkt.ROW_X, y, p);
                 y += Punkt.ROW_H * k;
             }
@@ -837,14 +838,26 @@ public class Start extends Activity {
             float y = 162 * k;
             for (String s : zeilen()) {
                 if (y > getHeight() - tiefer - 4 * k) break;
-                if (s.startsWith(GLOCKE)) { glocke(c, p, Punkt.FOCUS_X, y, Punkt.ROW_T * k); s = s.substring(1); }
+                s = zeichen(c, p, s, y, k);
                 c.drawText(Punkt.fit(p, s, getWidth() - Punkt.ROW_X - 4), Punkt.ROW_X, y, p);
                 y += Punkt.ROW_H * k;
             }
         }
 
         /** Zeilenanfang fuer die Weckzeit: davor steht Punkts Glocke (nachgezeichnet nach alarm_normal.png in SystemUI). */
-        static final String GLOCKE = "\u0001";
+        static final String GLOCKE = "\u0001", KREIS = "\u0002";
+        /** Anzahl als Umriss-Kreis mit Zahl (Punkts Muster, Zahl 16), in der Spalte des Signalpunkts. */
+        void kreis(Canvas c, Paint p, float x, float grund, float h, String n, float k) {
+            float r = h * 0.42f, my = grund - h * 0.34f; int alt = p.getColor();
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * k); c.drawCircle(x + r, my, r - k, p);
+            p.setStyle(Paint.Style.FILL); float ts = p.getTextSize(); p.setTextSize(16 * k * (n.length() > 1 ? 0.85f : 1));
+            c.drawText(n, x + r - p.measureText(n) / 2, my + p.getTextSize() * 0.36f, p); p.setTextSize(ts); p.setColor(alt);
+        }
+        String zeichen(Canvas c, Paint p, String s, float y, float k) {
+            if (s.startsWith(GLOCKE)) { glocke(c, p, Punkt.FOCUS_X, y, Punkt.ROW_T * k); return s.substring(1); }
+            if (s.startsWith(KREIS)) { int e = s.indexOf(KREIS, 1); kreis(c, p, Punkt.FOCUS_X - 4 * k, y, Punkt.ROW_T * k, s.substring(1, e), k); return s.substring(e + 1); }
+            return s;
+        }
         void glocke(Canvas c, Paint p, float x, float grund, float h) {
             float hh = h * 0.62f, b = hh * 0.86f, o = grund - hh, mx = x + b / 2;
             android.graphics.Path g = new android.graphics.Path();
@@ -861,10 +874,18 @@ public class Start extends Activity {
         List<String> zeilen() {
             List<String> z = new ArrayList<>();
             if (meldung != null && SystemClock.uptimeMillis() - meldungSeit < 3000) z.add(meldung);
+            String hinweis = null;
             if (verpassteAnrufe > 0 && ungeleseneSms > 0) // neu: bei nur einer Art steht sie direkt da
-                z.add(getString(R.string.n_notifications, verpassteAnrufe + ungeleseneSms));
-            else if (verpassteAnrufe > 0) z.add(anrufeText());
-            else if (ungeleseneSms > 0) z.add(smsText());
+                hinweis = getString(R.string.n_notifications, verpassteAnrufe + ungeleseneSms);
+            else if (verpassteAnrufe > 0) hinweis = anrufeText();
+            else if (ungeleseneSms > 0) hinweis = smsText();
+            if (hinweis != null) {
+                // andere Telefone, wie Punkt: die Anzahl im Kreis vor der Zeile (statt Zahl im Text); wahlweise unser Signalpunkt
+                if (!Punkt.MP02 && !Punkt.ruheSignal(Start.this))
+                    { String t = hinweis.replaceFirst("^\\d+\\s*", ""); if (!t.isEmpty()) t = Character.toUpperCase(t.charAt(0)) + t.substring(1);
+                      hinweis = KREIS + (verpassteAnrufe + ungeleseneSms) + KREIS + t; }
+                z.add(hinweis);
+            }
             String n = netzHinweis();
             if (n != null) z.add(n);
             if (voll || (laedt && akku == 100)) z.add(getString(R.string.fully_charged));

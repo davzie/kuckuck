@@ -107,10 +107,10 @@ public final class Punkt {
 
     /** Akku: ohne Rand, eine runde Kapsel – dunkelgrau, darin der Ladestand hellgrau. Rechtsbuendig bis rechts, Grundlinie y. */
     private static void zeichneAkku(Canvas c, Paint p, float rechts, float y, float h, int prozent) {
-        float hh = h * 0.62f, bb = hh * 2.1f, l = rechts - bb, o = y - hh * 1.05f, rr = hh / 2; int alpha = p.getAlpha();
+        float hh = h * 0.62f, bb = hh * 2.1f, l = rechts - bb, o = y - hh * 1.05f, rr = hh / 3; int alpha = p.getAlpha();
         android.graphics.RectF ganz = new android.graphics.RectF(l, o, rechts, o + hh);
-        p.setAlpha(alpha / 3); c.drawRoundRect(ganz, rr, rr, p);
-        p.setAlpha(alpha);
+        p.setColor(FAINT); c.drawRoundRect(ganz, rr, rr, p);
+        p.setColor(DIM);
         if (prozent > 0) {
             c.save(); c.clipRect(l, o, l + bb * Math.min(100, prozent) / 100f, o + hh);
             c.drawRoundRect(ganz, rr, rr, p); c.restore();
@@ -121,7 +121,7 @@ public final class Punkt {
     private static void zeichneNetz(Canvas c, Paint p, float rechts, float y, float h, int stufe) {
         float r = h * 0.17f, abst = r * 2.9f, my = y - h * 0.36f; int alpha = p.getAlpha();
         for (int i = 3; i >= 0; i--) {
-            p.setAlpha(i < stufe ? alpha : alpha / 4);
+            p.setColor(i < stufe ? DIM : FAINT);
             c.drawCircle(rechts - r - (3 - i) * abst, my, r, p);
         }
         p.setAlpha(alpha);
@@ -129,13 +129,13 @@ public final class Punkt {
 
     /** WLAN: das klassische Zeichen – Punkt und zwei Boegen mit runden Enden; Staerke 0..3 hell, der Rest dunkel. */
     private static void zeichneWlan(Canvas c, Paint p, float rechts, float y, float h, int stufe) {
-        float st = h * 0.15f, mx = rechts - h * 0.6f, my = y - h * 0.05f; int alpha = p.getAlpha();
+        float st = h * 0.1f, mx = rechts - h * 0.6f, my = y - h * 0.05f; int alpha = p.getAlpha();
         Paint.Style alt = p.getStyle(); Paint.Cap cap = p.getStrokeCap();
-        p.setAlpha(alpha); c.drawCircle(mx, my - st * 0.6f, st * 0.75f, p);
+        p.setColor(DIM); c.drawCircle(mx, my - st * 0.6f, st * 0.75f, p);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(st); p.setStrokeCap(Paint.Cap.ROUND);
         for (int b = 1; b <= 2; b++) {
             float rad = b * h * 0.36f;
-            p.setAlpha(b <= Math.min(2, stufe) ? alpha : alpha / 3);
+            p.setColor(b <= Math.min(2, stufe) ? DIM : FAINT);
             c.drawArc(new android.graphics.RectF(mx - rad, my - st * 0.6f - rad, mx + rad, my - st * 0.6f + rad), 225, 90, false, p);
         }
         p.setStyle(alt); p.setStrokeCap(cap); p.setAlpha(alpha);
@@ -356,6 +356,12 @@ public final class Punkt {
     public static final String RUHE_HINWEISE = "mp02_ruhe_hinweise";
     public static int ruheHinweise(android.content.Context c) {
         return android.provider.Settings.Global.getInt(c.getContentResolver(), RUHE_HINWEISE, 1);
+    }
+
+    /** Andere Telefone: Benachrichtigungen auf dem Ruhebildschirm mit unserem Signalpunkt statt Punkts Zahl im Kreis (Standard aus). */
+    public static final String RUHE_SIGNAL = "mp02_ruhe_signal";
+    public static boolean ruheSignal(android.content.Context c) {
+        return android.provider.Settings.Global.getInt(c.getContentResolver(), RUHE_SIGNAL, 0) == 1;
     }
 
     public static boolean rauschfilter(android.content.Context c) {

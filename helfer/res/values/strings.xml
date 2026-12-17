@@ -459,4 +459,7 @@
     <string name="chat_instant_off">every 15 min · saves battery</string>
     <string name="idle_screen">Idle screen</string>
     <string-array name="idle_modes"><item>clock only</item><item>with alarm</item><item>with alarm and weather</item><item>with alarm and world clock</item></string-array>
+    <string name="idle_signal">Notifications</string>
+    <string name="idle_signal_circle">number in circle</string>
+    <string name="idle_signal_dot">signal dot</string>
 </resources>
