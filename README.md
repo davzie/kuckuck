@@ -10,6 +10,12 @@ background that doesn't have to. Also runs as a plain app package on other Andro
 The apps follow the phone's language (English, or German if the phone is set to German); the setup assistant
 follows the computer's language. Key shortcuts: [GUIDE.md](GUIDE.md).
 
+**New in 2.1.1 (other phones):** status bar with Wi-Fi, signal dots and battery in the two greys of the design; idle screen like
+Punkt's (number in a circle for missed calls and messages, a bell before the next alarm), optionally with weather or world clock
+(Settings › Display › Idle screen); no half-cut rows at the top or bottom; example phones below.
+
+<img src="site/bilder/andere/en_720x1280_ruhe.png" width="180"> <img src="site/bilder/andere/en_720x1280_menue.png" width="180"> <img src="site/bilder/andere/en_480x640_ruhe.png" width="240">
+
 **New in 2.1:** Chat delivers messages at once over an open line and sleeps in between (Settings › Sounds › Chat;
 "every 15 min" saves the most battery; with your own gateway set `MP02GW_WAIT_MAX=600`). Noise filter for voice messages
 and Dictation (Settings › Sounds › Noise filter). Contacts everywhere: names instead of numbers in Chat, call key calls,

@@ -186,9 +186,9 @@ footer{border-top:2px solid var(--ink)}
     <div><h3>Home screen</h3><p>Built like Punkt’s own, with clock, menu and status menu, without the sensor running nonstop.</p></div>
   </div>
   <p class="t dim" style="margin:40px 0 0;font-size:17px">The phone UI is German for now; English strings are planned.</p>
-  <div class="apps" style="margin-top:48px"><div><h3>New in 2.1</h3><p>Chat delivers at once and sleeps in between, a noise filter for voice messages and Dictation, contacts in Chat, Calendar (birthdays) and Maps (address as destination).</p></div></div>
+  <div class="apps" style="margin-top:48px"><div><h3>New in 2.1 and 2.1.1</h3><p>Chat delivers at once and sleeps in between, a noise filter for voice messages and Dictation, contacts in Chat, Calendar (birthdays) and Maps (address as destination).</p></div></div>
   <h3 style="margin-top:48px">Other phones (preview)</h3><p class="dim" style="max-width:40em">The same layout on other keypad phones: selection on the golden section, a plain status bar on top, the idle screen with alarm and weather.</p>
-  <div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:16px"><img src="../bilder/hoch_start.png" width="180" loading="lazy" alt="" style="border:1px solid #000"><img src="../bilder/hoch_menue.png" width="180" loading="lazy" alt="" style="border:1px solid #000"><img src="../bilder/hoch_kontakte.png" width="180" loading="lazy" alt="" style="border:1px solid #000"></div>
+  <div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:16px;align-items:flex-start"><img src="../bilder/andere/en_720x1280_ruhe.png" width="180" loading="lazy" alt="" style="border:1px solid #000"><img src="../bilder/andere/en_720x1280_menue.png" width="180" loading="lazy" alt="" style="border:1px solid #000"><img src="../bilder/andere/en_720x1280_ruhe_weltuhr.png" width="180" loading="lazy" alt="" style="border:1px solid #000"><img src="../bilder/andere/en_480x640_ruhe.png" width="240" loading="lazy" alt="" style="border:1px solid #000"><img src="../bilder/andere/en_480x640_menue.png" width="240" loading="lazy" alt="" style="border:1px solid #000"></div>
   <p class="dim" style="max-width:40em;margin-top:16px">Example phones (untested except the MP02): Dumber Mini, Qin F21 Pro and Cat S22 Flip (480×640), Qin F22 Pro (640×960). Details in the README.</p>
 </div></section>
 
@@ -215,7 +215,7 @@ footer{border-top:2px solid var(--ink)}
     <li><div><h3>Turn on USB debugging</h3><p>Settings › About, press “Build number” seven times. Then Settings › System › Developer options › USB debugging. Plug in the phone and choose “Allow” on the phone.</p></div></li>
     <li><div><h3>Install adb</h3><p>The program the computer uses to talk to the phone.</p><pre><button class="cp" type="button">Copy</button><code>brew install android-platform-tools   # Mac
 sudo apt install adb                   # Linux</code></pre></div></li>
-    <li><div><h3>Start the installer</h3><p>Unpack the package and start it in the terminal.</p><pre><button class="cp" type="button">Copy</button><code>cd mp02-rebirth-2.1 && bash installer.sh</code></pre></div></li>
+    <li><div><h3>Start the installer</h3><p>Unpack the package and start it in the terminal.</p><pre><button class="cp" type="button">Copy</button><code>cd mp02-rebirth-2.1.1 && bash installer.sh</code></pre></div></li>
     <li><div><h3>Afterwards</h3><p>The first-time setup starts on the phone by itself: time, Wi-Fi, home, weather, calendar, speed dial, alarms – all with the keys, every step can be skipped. To learn the keys, turn on Settings › More › Key help. Once everything runs, turn USB debugging off again.</p></div></li>
   </ol>
   <p class="t dim" style="margin-top:28px">No MP02? As a preview, kuckuck also runs on other Android keypad phones such as the Qin F21 Pro, Sidephone SP-01 or CAT S22 Flip. The installer recognises the phone and installs the apps only: nothing in the system, no unlocking, everything removable. Checked in an emulated phone, not yet on real devices – if you try it, please open an issue on GitHub.</p>

@@ -5,6 +5,12 @@
 Ziel: die Gestaltung von Punkt behalten (Aufbau, Töne, Taube), Punkts fehlerhafte Apps durch eigene, sparsame ersetzen und neue ergänzen („kuckuck“, früher „MP02 Rebirth“).
 Leitregel: so wenig Akkuverbrauch wie möglich – nichts läuft im Hintergrund, was nicht muss.
 
+**Neu in 2.1.1 (andere Telefone):** Statusbalken mit WLAN, Empfangspunkten und Akku in den zwei Grautönen der Gestaltung;
+Ruhebildschirm wie bei Punkt (Zahl im Kreis für verpasste Anrufe und Nachrichten, Glocke vor dem nächsten Wecker), wahlweise mit
+Wetter oder Weltuhr (Einstellungen › Anzeige › Ruhebildschirm); keine angeschnittenen Zeilen oben und unten; Beispieltelefone unten.
+
+<img src="site/bilder/andere/de_720x1280_ruhe.png" width="180"> <img src="site/bilder/andere/de_720x1280_menue.png" width="180"> <img src="site/bilder/andere/de_480x640_ruhe.png" width="240">
+
 **Neu in 2.1:** Der Chat stellt Nachrichten über eine offene Leitung sofort zu und schläft dazwischen (Einstellungen ›
 Töne › Chat; „alle 15 min“ spart am meisten Akku; bei eigener Gateway `MP02GW_WAIT_MAX=600` setzen). Rauschfilter für
 Sprachnachrichten und Diktat (Einstellungen › Töne › Rauschfilter). Kontakte überall: Namen statt Nummern im Chat, die

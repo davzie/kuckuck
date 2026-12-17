@@ -185,9 +185,9 @@ footer{border-top:2px solid var(--ink)}
     <div><h3>Notizen</h3><p>Einfache Textnotizen, als .txt-Dateien im Ordner „Notizen“.</p></div>
     <div><h3>Startbildschirm</h3><p>Aufgebaut wie Punkts eigener, mit Uhr, Menü und Statusmenü, ohne den Sensor im Dauerbetrieb.</p></div>
   </div>
-  <div class="apps" style="margin-top:48px"><div><h3>Neu in 2.1</h3><p>Der Chat stellt sofort zu und schläft dazwischen, ein Rauschfilter für Sprachnachrichten und Diktat, Kontakte in Chat, Kalender (Geburtstage) und Karte (Adresse als Ziel).</p></div></div>
+  <div class="apps" style="margin-top:48px"><div><h3>Neu in 2.1 und 2.1.1</h3><p>Der Chat stellt sofort zu und schläft dazwischen, ein Rauschfilter für Sprachnachrichten und Diktat, Kontakte in Chat, Kalender (Geburtstage) und Karte (Adresse als Ziel).</p></div></div>
   <h3 style="margin-top:48px">Andere Telefone (Vorschau)</h3><p class="dim" style="max-width:40em">Auf anderen Tastentelefonen derselbe Satz: Auswahl auf dem Goldenen Schnitt, oben ein schlichter Statusbalken, der Ruhebildschirm mit Wecker und Wetter.</p>
-  <div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:16px"><img src="bilder/hoch_start.png" width="180" loading="lazy" alt="" style="border:1px solid #000"><img src="bilder/hoch_menue.png" width="180" loading="lazy" alt="" style="border:1px solid #000"><img src="bilder/hoch_kontakte.png" width="180" loading="lazy" alt="" style="border:1px solid #000"></div>
+  <div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:16px;align-items:flex-start"><img src="bilder/andere/de_720x1280_ruhe.png" width="180" loading="lazy" alt="" style="border:1px solid #000"><img src="bilder/andere/de_720x1280_menue.png" width="180" loading="lazy" alt="" style="border:1px solid #000"><img src="bilder/andere/de_720x1280_ruhe_weltuhr.png" width="180" loading="lazy" alt="" style="border:1px solid #000"><img src="bilder/andere/de_480x640_ruhe.png" width="240" loading="lazy" alt="" style="border:1px solid #000"><img src="bilder/andere/de_480x640_menue.png" width="240" loading="lazy" alt="" style="border:1px solid #000"></div>
   <p class="dim" style="max-width:40em;margin-top:16px">Beispieltelefone (ungetestet außer MP02): Dumber Mini, Qin F21 Pro und Cat S22 Flip (480×640), Qin F22 Pro (640×960). Details im README.</p>
 </div></section>
 
@@ -214,7 +214,7 @@ footer{border-top:2px solid var(--ink)}
     <li><div><h3>USB-Debugging einschalten</h3><p>Einstellungen › Info, siebenmal auf „Build-Nummer“ drücken. Dann Einstellungen › System › Entwickleroptionen › USB-Debugging. Telefon anstecken und auf dem Telefon „Zulassen“ wählen.</p></div></li>
     <li><div><h3>adb installieren</h3><p>Das Programm, über das der Rechner mit dem Telefon spricht.</p><pre><button class="cp" type="button">Kopieren</button><code>brew install android-platform-tools   # Mac
 sudo apt install adb                   # Linux</code></pre></div></li>
-    <li><div><h3>Installer starten</h3><p>Paket entpacken und im Terminal starten.</p><pre><button class="cp" type="button">Kopieren</button><code>cd mp02-rebirth-2.1 && bash installer.sh</code></pre></div></li>
+    <li><div><h3>Installer starten</h3><p>Paket entpacken und im Terminal starten.</p><pre><button class="cp" type="button">Kopieren</button><code>cd mp02-rebirth-2.1.1 && bash installer.sh</code></pre></div></li>
     <li><div><h3>Danach</h3><p>Am Telefon startet die Ersteinrichtung von selbst: Uhrzeit, WLAN, Zuhause, Wetter, Kalender, Kurzwahl, Wecker – alles mit den Tasten, jeder Schritt lässt sich überspringen. Zum Lernen der Tasten Einstellungen › Weitere › Tastenhilfe einschalten. Wenn alles läuft, USB-Debugging wieder ausschalten.</p></div></li>
   </ol>
   <p class="t dim" style="margin-top:28px">Kein MP02? kuckuck läuft als Vorschau auch auf anderen Tastentelefonen mit Android, etwa Qin F21 Pro, Sidephone SP-01 oder CAT S22 Flip. Der Installer erkennt das Telefon und spielt dort nur die Apps auf: nichts am System, kein Entsperren, alles wieder entfernbar. Geprüft im simulierten Telefon, auf echten Geräten noch nicht – wer es probiert, schreibt bitte ein Issue auf GitHub.</p>
