@@ -179,9 +179,10 @@ public class MainActivity extends Activity {
                 String e = letzte.isEmpty() || hatRechnung(formel) ? ergebnis(formel) : null;
                 if (e != null && hatRechnung(formel)) rechts(c, "=" + e, 7, 149 * k, Punkt.ROW_T, Punkt.FG);
                 p.setTextSize(Punkt.ROW_T * k); p.setColor(Punkt.DIM);
-                c.drawText(zeilen[0], Punkt.ROW_X, 205 * k, p);
-                c.drawText(zeilen[1], Punkt.ROW_X, 254 * k, p);
-                c.drawText(zeilen[2], Punkt.ROW_X, 286 * k, p);
+                // MP02: Punkts Lagen (Hilfe/Beenden liegen unter dem Bildschirmrand). Andere Telefone: alle drei sichtbar,
+                // daher als ruhige Liste im Zeilenraster (32) statt mit Punkts Luecke zwischen Loeschen und Hilfe
+                float[] ys = Punkt.MP02 ? new float[]{205, 254, 286} : new float[]{149 + Punkt.ROW_H, 149 + 2 * Punkt.ROW_H, 149 + 3 * Punkt.ROW_H};
+                for (int i = 0; i < 3; i++) c.drawText(zeilen[i], Punkt.ROW_X, ys[i] * k, p);
                 return;
             }
             // Loeschen / Hilfe / Beenden: Auswahl gross auf Punkts Linie, die anderen grau darueber und darunter
