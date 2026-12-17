@@ -63,10 +63,39 @@ public final class Punkt {
         if (inhalt == null) return;
         if (inhalt.getTag() == null) {
             inhalt.setTag("kuckuck");
-            if (!MP02) a.getWindow().getDecorView().setBackgroundColor(BG);
+            if (!MP02) { a.getWindow().getDecorView().setBackgroundColor(BG); statusbalken(a); }
             inhalt.getViewTreeObserver().addOnGlobalLayoutListener(() -> massstab(inhalt));
         }
         massstab(inhalt);
+    }
+
+    /**
+     * Andere Telefone: schlichter Statusbalken oben im Rand (unsere Fenster sind Vollbild, die Leiste des Telefons fehlt).
+     * Uhrzeit links, Akku rechts, klein und grau wie Punkts Statusleiste; keine Linie, keine Symbole. Auf dem
+     * Ruhebildschirm (grosse Uhr) nur der Akku. Auf kleinen Bildschirmen (Rand unter 24 Bildpunkten) entfaellt er.
+     */
+    private static void statusbalken(final android.app.Activity a) {
+        final View decor = a.getWindow().getDecorView();
+        final boolean ruhe = a.getPackageName().endsWith(".start");
+        final Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        android.graphics.drawable.Drawable d = new android.graphics.drawable.Drawable() {
+            @Override public void draw(Canvas c) {
+                float w = decor.getWidth(), rand = Math.round(w * RAND_TEIL);
+                if (rand < 24 || decor.getHeight() < w) return; // nur Hochformat mit Platz im Rand
+                bp.setTypeface(FONT); bp.setColor(DIM); bp.setTextSize(rand * 0.6f);
+                float y = rand * 0.8f, x = rand * 1.25f; // links buendig mit der Auswahlzeile
+                String akku = akku(a), zeit = uhrzeit(a);
+                if (!ruhe) c.drawText(zeit, x, y, bp);
+                c.drawText(akku, w - x - bp.measureText(akku), y, bp);
+                decor.postInvalidateDelayed(60050 - System.currentTimeMillis() % 60000);
+            }
+            @Override public void setAlpha(int alpha) { }
+            @Override public void setColorFilter(android.graphics.ColorFilter cf) { }
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
+        decor.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> d.setBounds(0, 0, r - l, b - t));
+        d.setBounds(0, 0, Math.max(1, decor.getWidth()), Math.max(1, decor.getHeight()));
+        decor.getOverlay().add(d);
     }
 
     /** MP02 selbst: dort bleibt alles, wie es ist. */
@@ -555,6 +584,7 @@ public final class Punkt {
                 if (y < -ROW_H || y > getHeight() + ROW_H) continue;
                 if (hasHint && y + 7 * k > getHeight() - 22 * k) continue;   // wie bei Punkt: Zeilen laufen am unteren Rand angeschnitten aus
                 p.setTextSize(ROW_T * k); p.setColor(DIM);
+                if (!MP02 && i < sel && y - ROW_T * k * 0.8f < 0) continue; // keine oben angeschnittene Zeile direkt unter dem Statusbalken
                 float x0 = ROW_X, platz = w - ROW_X - 6;
                 if (it.pfeil != 0) { pfeil(c, p, ROW_X, y, 12 * k, k, it.pfeil); x0 += 20 * k; platz -= 20 * k; }
                 if (it.rechts != null) { float rw = p.measureText(it.rechts); c.drawText(it.rechts, w - 6 * k - rw, y, p); platz -= rw + 12 * k; }
