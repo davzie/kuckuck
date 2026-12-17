@@ -14,7 +14,7 @@ import java.net.URL;
  * Die aufgespielte Version schreibt der Assistent beim Einrichten ins Telefon (Einstellung mp02_version).
  */
 final class Neu {
-    static final String ADRESSE = "https://api.github.com/repos/moschle/mp02-rebirth/releases/latest";
+    static final String ADRESSE = "https://api.github.com/repos/moschle/kuckuck/releases/latest";
     static final long WOCHE = 7L * 24 * 3600 * 1000;
 
     /** Nummer der neueren Version, sonst null. */

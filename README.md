@@ -6,7 +6,7 @@ Goal: keep Punkt's design (layout, sounds, dove), replace Punkt's buggy apps wit
 ones ("kuckuck", formerly "MP02 Rebirth"). Guiding rule: as little battery use as possible – nothing runs in the
 background that doesn't have to. Also runs as a plain app package on other Android keypad phones (preview).
 
-**Download and website:** https://moschle.github.io/mp02-rebirth/ · releases: https://github.com/moschle/mp02-rebirth/releases
+**Download and website:** https://moschle.github.io/kuckuck/ · releases: https://github.com/moschle/kuckuck/releases
 The apps follow the phone's language (English, or German if the phone is set to German); the setup assistant
 follows the computer's language. Key shortcuts: [GUIDE.md](GUIDE.md).
 

@@ -143,7 +143,7 @@ footer{border-top:2px solid var(--ink)}
 </head>
 <body>
 
-<nav><div class="w"><b><img src="../kuckuck.svg" alt="" width="30" height="30" style="vertical-align:middle;margin-right:8px">kuckuck</b><a href="#warum">Why</a><a href="#fehler">Fixes</a><a href="#apps">Apps</a><a href="#farben">Colours</a><a href="#anleitung">Keys</a><a href="#installation">Install</a><a href="#spenden">Donate</a><a href="https://github.com/moschle/mp02-rebirth" rel="noopener">GitHub</a><span class="lang"><a href="../" lang="de" hreflang="de">DE</a> · <a href="./" lang="en" hreflang="en" aria-current="page">EN</a></span></div></nav>
+<nav><div class="w"><b><img src="../kuckuck.svg" alt="" width="30" height="30" style="vertical-align:middle;margin-right:8px">kuckuck</b><a href="#warum">Why</a><a href="#fehler">Fixes</a><a href="#apps">Apps</a><a href="#farben">Colours</a><a href="#anleitung">Keys</a><a href="#installation">Install</a><a href="#spenden">Donate</a><a href="https://github.com/moschle/kuckuck" rel="noopener">GitHub</a><span class="lang"><a href="../" lang="de" hreflang="de">DE</a> · <a href="./" lang="en" hreflang="en" aria-current="page">EN</a></span></div></nav>
 
 <header><div class="w">
   <div>
@@ -208,7 +208,7 @@ footer{border-top:2px solid var(--ink)}
 <section id="installation"><div class="w">
   <h2>Installation</h2>
   <p class="t dim">You need a Mac or Linux computer, a USB-C cable and half an hour. The script walks you through it, and the apps can be removed again. You need an unlocked phone: Punkt’s stock firmware does not accept your own apps.</p>
-  <a class="btn p" href="https://github.com/moschle/mp02-rebirth/releases/latest/download/mp02-rebirth.zip">Download kuckuck</a>
+  <a class="btn p" href="https://github.com/moschle/kuckuck/releases/latest/download/mp02-rebirth.zip">Download kuckuck</a>
   <ol class="steps">
     <li><div><h3>Unlock the phone</h3><p>Punkt’s firmware refuses to install your own apps (<code>INSTALL_FAILED_NOT_SUPPORT</code>, a gate in <code>services.jar</code>). So first: unlock the bootloader, boot lk2nd and patch out the install gate. remowashere documented the whole chain: <a href="https://github.com/remowashere/punkt-mp02-gen1-unlock" rel="noopener">punkt-mp02-gen1-unlock</a> (MIT). Thank you! The installer checks for the gate right at the start and stops if it is still active.</p></div></li>
     <li><div><h3>Charge the battery</h3><p>At least 60 percent. Older batteries collapse under load, so the installer puts each app on one at a time with a pause and stops if the phone restarts.</p></div></li>
@@ -231,7 +231,7 @@ sudo apt install adb                   # Linux</code></pre></div></li>
   <p>The firmware is free and will stay free. If you like, you can help with a donation, above all with the search for spare parts and new batteries.</p>
   <p id="spk"></p>
   <p class="dim" id="spn">I’m setting up the donation accounts right now.</p>
-  <p class="dim">Please report bugs and wishes as a <a href="https://github.com/moschle/mp02-rebirth/issues" rel="noopener">GitHub issue</a>.</p>
+  <p class="dim">Please report bugs and wishes as a <a href="https://github.com/moschle/kuckuck/issues" rel="noopener">GitHub issue</a>.</p>
   <script>
   // Spendenkanaele: Benutzernamen eintragen, dann erscheinen die Knoepfe von selbst. Leer = kein Knopf.
   { const SPENDEN = { liberapay: 'moschle', kofi: 'moschle', github: '' };
@@ -245,7 +245,7 @@ sudo apt install adb                   # Linux</code></pre></div></li>
   <div class="w">
   <p>kuckuck is an independent project with no connection to Punkt Tronics or BlackBerry. “Punkt” and “MP02” are trademarks of their owners and are named only to describe the device. The screens above are captured in the simulator, the content shown is sample data.</p>
   <p>Map data in the app: Esri, HERE, Garmin, © OpenStreetMap contributors. Use at your own risk.</p>
-  <p>Source: <a href="https://github.com/moschle/mp02-rebirth" rel="noopener">github.com/moschle/mp02-rebirth</a> · <a href="https://github.com/moschle/mp02-rebirth/issues" rel="noopener">Report a bug</a> · <a href="../" lang="de" hreflang="de">Deutsch</a></p>
+  <p>Source: <a href="https://github.com/moschle/kuckuck" rel="noopener">github.com/moschle/kuckuck</a> · <a href="https://github.com/moschle/kuckuck/issues" rel="noopener">Report a bug</a> · <a href="../" lang="de" hreflang="de">Deutsch</a></p>
 </div></footer>
 
 <script>

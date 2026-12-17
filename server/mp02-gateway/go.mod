@@ -1,4 +1,4 @@
-module github.com/moschle/mp02-rebirth/server/mp02-gateway
+module github.com/moschle/kuckuck/server/mp02-gateway
 
 go 1.27.4
 
