@@ -638,6 +638,7 @@ public final class Punkt {
                 if (hasHint && y + 7 * k > getHeight() - 22 * k) continue;   // wie bei Punkt: Zeilen laufen am unteren Rand angeschnitten aus
                 p.setTextSize(ROW_T * k); p.setColor(DIM);
                 if (!MP02 && i < sel && y - ROW_T * k * 0.8f < 0) continue; // keine oben angeschnittene Zeile direkt unter dem Statusbalken
+                if (!MP02 && i > sel && y + ROW_T * k * 0.25f > getHeight()) continue; // und keine unten angeschnittene (Unterlaengen)
                 float x0 = ROW_X, platz = w - ROW_X - 6;
                 if (it.pfeil != 0) { pfeil(c, p, ROW_X, y, 12 * k, k, it.pfeil); x0 += 20 * k; platz -= 20 * k; }
                 if (it.rechts != null) { float rw = p.measureText(it.rechts); c.drawText(it.rechts, w - 6 * k - rw, y, p); platz -= rw + 12 * k; }

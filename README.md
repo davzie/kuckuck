@@ -43,6 +43,17 @@ The single list of all apps is `apps.txt` (folder, package name, build, scope); 
 | `common/` | – | shared UI (`Punkt`), input, network, location, `Apps` (own app first) |
 | `overlay/` | Translations | German texts for Punkt's apps as fixed overlays in the vendor image |
 
+## Example phones
+Tested only on the Punkt MP02. The others should work (Android 8 or newer, keypad), but are **untested**; figures from the linked spec pages.
+
+| Screen | Phone | Android | Source |
+|---|---|---|---|
+| 320×240 | Punkt MP02 | 8.1 | tested |
+| 480×640 | Dumber Mini (2.8″) | Android-based "Dumber OS" | [techeblog](https://www.techeblog.com/dumber-mini-phone-specs-price-release/) |
+| 480×640 | Qin F21 Pro (2.8″) | 11 | [UL Benchmarks](https://benchmarks.ul.com/hardware/phone/Qin+F21+Pro+review) |
+| 480×640 | Cat S22 Flip (2.8″) | 11 (Go) | [GSMArena](https://m.gsmarena.com/cat_s22_flip-11141.php) |
+| 640×960 | Qin F22 Pro (3.54″) | – | [UL Benchmarks](https://benchmarks.ul.com/hardware/phone/Xiaomi+Qin+F22+Pro+review) |
+
 ## How the apps work together
 - **Phone ↔ Contacts ↔ Messages:** "Send message", "Save number", "Show contact", "Call" always go to our own app first (`common/…/Apps.java`), otherwise to Punkt's.
 - **Speed dial:** Contacts writes `Settings.Global mp02_kurz2…9`; home screen and dial pad read them.

@@ -39,6 +39,17 @@ Stand: alle Apps bauen; am Gerät gelaufen sind bisher nur die älteren (siehe `
 | `common/` | – | gemeinsame Oberfläche (`Punkt`), Eingabe, Netz, Ortung, `Apps` (eigene App zuerst) |
 | `overlay/` | Übersetzungen | Deutsche Texte für die Punkt-Apps als feste Overlays im Vendor-Abbild |
 
+## Beispieltelefone
+Getestet nur auf dem Punkt MP02. Die anderen sollten laufen (Android 8 oder neuer, Tastatur), sind aber **ungetestet**; Angaben aus den verlinkten Datenblättern.
+
+| Bildschirm | Telefon | Android | Quelle |
+|---|---|---|---|
+| 320×240 | Punkt MP02 | 8.1 | getestet |
+| 480×640 | Dumber Mini (2,8″) | Android-basiert („Dumber OS“) | [techeblog](https://www.techeblog.com/dumber-mini-phone-specs-price-release/) |
+| 480×640 | Qin F21 Pro (2,8″) | 11 | [UL Benchmarks](https://benchmarks.ul.com/hardware/phone/Qin+F21+Pro+review) |
+| 480×640 | Cat S22 Flip (2,8″) | 11 (Go) | [GSMArena](https://m.gsmarena.com/cat_s22_flip-11141.php) |
+| 640×960 | Qin F22 Pro (3,54″) | – | [UL Benchmarks](https://benchmarks.ul.com/hardware/phone/Xiaomi+Qin+F22+Pro+review) |
+
 ## Wie die Apps zusammenarbeiten
 - **Telefon ↔ Kontakte ↔ Nachrichten:** „Nachricht senden“, „Nummer speichern“, „Kontakt anzeigen“, „Anrufen“ gehen immer zuerst an die eigene App (`common/…/Apps.java`), sonst an Punkts.
 - **Kurzwahl:** Kontakte schreibt `Settings.Global mp02_kurz2…9`; Startbildschirm und Wählfeld lesen sie.
