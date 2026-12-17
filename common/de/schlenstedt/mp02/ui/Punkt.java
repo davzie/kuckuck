@@ -90,7 +90,10 @@ public final class Punkt {
                 if (!balkenOhneUhr) c.drawText(zeit, x, y, bp);
                 zeichneAkku(c, bp, w - x, y, rand * 0.6f, akkuStand(a));
                 if (netz < 0) netzHoeren(a);
-                if (netz > 0) zeichneNetz(c, bp, w - x - rand * 1.6f, y, rand * 0.6f, netz - 1);
+                float rn = w - x - rand * 1.6f;
+                if (netz > 0) { zeichneNetz(c, bp, rn, y, rand * 0.6f, netz - 1); rn -= rand * 1.5f; }
+                int wl = wlan(a);
+                if (wl >= 0) zeichneWlan(c, bp, rn, y, rand * 0.6f, wl);
                 decor.postInvalidateDelayed(60050 - System.currentTimeMillis() % 60000);
             }
             @Override public void setAlpha(int alpha) { }
@@ -115,15 +118,43 @@ public final class Punkt {
         p.setStyle(alt);
     }
 
-    /** Netz: vier steigende Balken, gefuellt bis zur Stufe (0..4), die uebrigen nur angedeutet. */
+    /** Netz: vier Punkte in einer Reihe, empfangene Staerke hell, die uebrigen dunkel (Punkt-Motiv). */
     private static void zeichneNetz(Canvas c, Paint p, float rechts, float y, float h, int stufe) {
-        float hh = h * 0.8f, bw = hh * 0.22f, gap = bw * 0.6f; int alpha = p.getAlpha();
+        float r = h * 0.17f, abst = r * 2.9f, my = y - h * 0.36f; int alpha = p.getAlpha();
         for (int i = 3; i >= 0; i--) {
-            float r = rechts - (3 - i) * (bw + gap), hoehe = hh * (i + 1) / 4f;
-            p.setAlpha(i < stufe ? alpha : alpha / 3);
-            c.drawRect(r - bw, y - hoehe, r, y, p);
+            p.setAlpha(i < stufe ? alpha : alpha / 4);
+            c.drawCircle(rechts - r - (3 - i) * abst, my, r, p);
         }
         p.setAlpha(alpha);
+    }
+
+    /** WLAN: Punkte in drei Boegen wie das WLAN-Zeichen (1, 3, 5 Punkte), Staerke 0..3 hell, der Rest dunkel. */
+    private static void zeichneWlan(Canvas c, Paint p, float rechts, float y, float h, int stufe) {
+        float r = h * 0.11f, mx = rechts - h * 0.62f, my = y - r; int alpha = p.getAlpha();
+        for (int b = 0; b < 3; b++) {
+            int n = 2 * b + 1; float rad = b * h * 0.33f;
+            p.setAlpha(b <= stufe ? alpha : alpha / 4);
+            for (int j = 0; j < n; j++) {
+                double wkl = n == 1 ? -Math.PI / 2 : -Math.PI / 2 - Math.PI / 4 + j * (Math.PI / 2) / (n - 1);
+                c.drawCircle(mx + (float) (rad * Math.cos(wkl)), my + (float) (rad * Math.sin(wkl)), r, p);
+            }
+        }
+        p.setAlpha(alpha);
+    }
+
+    private static int wlanStufe = -1; private static long wlanSeit;
+    /** WLAN-Stufe 0..3, -1 = nicht verbunden (oder kein Recht). Hoechstens alle 30 s neu gefragt. */
+    private static int wlan(Context c) {
+        long jetzt = android.os.SystemClock.uptimeMillis();
+        if (wlanSeit != 0 && jetzt - wlanSeit < 30000) return wlanStufe;
+        wlanSeit = jetzt; wlanStufe = -1;
+        try {
+            if (c.checkSelfPermission(android.Manifest.permission.ACCESS_WIFI_STATE) != android.content.pm.PackageManager.PERMISSION_GRANTED) return -1;
+            android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) c.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            android.net.wifi.WifiInfo i = wm == null || !wm.isWifiEnabled() ? null : wm.getConnectionInfo();
+            if (i != null && i.getSupplicantState() == android.net.wifi.SupplicantState.COMPLETED && i.getRssi() > -127) wlanStufe = android.net.wifi.WifiManager.calculateSignalLevel(i.getRssi(), 4);
+        } catch (Exception ignored) { }
+        return wlanStufe;
     }
 
     private static int akkuStand(Context c) {
