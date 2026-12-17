@@ -352,6 +352,7 @@ public final class Punkt {
     public static final String RAUSCHFILTER = "mp02_rauschfilter";
     /** Andere Telefone, Ruhebildschirm unter der Uhr: 0 = nur Uhr, 1 = mit Wecker (Standard), 2 = mit Wecker und Wetter.
      *  Benachrichtigungen (verpasste Anrufe, neue Nachrichten, Akku) stehen immer da, wie bei Punkt. */
+    // 3 = mit Wecker und Weltuhr (Orte aus der eigenen Weltuhr; MP02: dort laeuft Punkts Uhr, der Startbildschirm zeigt die Zeile nicht)
     public static final String RUHE_HINWEISE = "mp02_ruhe_hinweise";
     public static int ruheHinweise(android.content.Context c) {
         return android.provider.Settings.Global.getInt(c.getContentResolver(), RUHE_HINWEISE, 1);

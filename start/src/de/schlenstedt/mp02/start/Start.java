@@ -805,6 +805,7 @@ public class Start extends Activity {
             for (String s : zeilen()) {
                 if (y > getHeight() - 4 * k) break;
                 if (wartet) { Punkt.zustand(c, p, Punkt.FOCUS_X, y, Punkt.ROW_T * k, k); wartet = false; }
+                if (s.startsWith(GLOCKE)) { glocke(c, p, Punkt.FOCUS_X, y, Punkt.ROW_T * k); s = s.substring(1); }
                 c.drawText(Punkt.fit(p, s, getWidth() - Punkt.ROW_X - Punkt.FOCUS_X), Punkt.ROW_X, y, p);
                 y += Punkt.ROW_H * k;
             }
@@ -836,9 +837,24 @@ public class Start extends Activity {
             float y = 162 * k;
             for (String s : zeilen()) {
                 if (y > getHeight() - tiefer - 4 * k) break;
+                if (s.startsWith(GLOCKE)) { glocke(c, p, Punkt.FOCUS_X, y, Punkt.ROW_T * k); s = s.substring(1); }
                 c.drawText(Punkt.fit(p, s, getWidth() - Punkt.ROW_X - 4), Punkt.ROW_X, y, p);
                 y += Punkt.ROW_H * k;
             }
+        }
+
+        /** Zeilenanfang fuer die Weckzeit: davor steht Punkts Glocke (nachgezeichnet nach alarm_normal.png in SystemUI). */
+        static final String GLOCKE = "\u0001";
+        void glocke(Canvas c, Paint p, float x, float grund, float h) {
+            float hh = h * 0.62f, b = hh * 0.86f, o = grund - hh, mx = x + b / 2;
+            android.graphics.Path g = new android.graphics.Path();
+            g.moveTo(mx - b * 0.08f, o + hh * 0.08f);
+            g.cubicTo(mx - b * 0.34f, o + hh * 0.12f, mx - b * 0.34f, o + hh * 0.5f, mx - b * 0.38f, o + hh * 0.66f);
+            g.lineTo(mx - b * 0.5f, o + hh * 0.8f); g.lineTo(mx + b * 0.5f, o + hh * 0.8f); g.lineTo(mx + b * 0.38f, o + hh * 0.66f);
+            g.cubicTo(mx + b * 0.34f, o + hh * 0.5f, mx + b * 0.34f, o + hh * 0.12f, mx + b * 0.08f, o + hh * 0.08f);
+            g.close(); c.drawPath(g, p);
+            c.drawCircle(mx, o + hh * 0.05f, b * 0.08f, p);
+            c.drawRoundRect(new android.graphics.RectF(mx - b * 0.14f, o + hh * 0.88f, mx + b * 0.14f, o + hh), b * 0.1f, b * 0.1f, p);
         }
 
         /** Wie das Original: Benachrichtigungen, Netzproblem, Akku nur wenn er laedt oder knapp ist. */
@@ -867,9 +883,20 @@ public class Start extends Activity {
                 AlarmManager.AlarmClockInfo w = null;
                 try { w = ((AlarmManager) getSystemService(ALARM_SERVICE)).getNextAlarmClock(); } catch (Exception ignored) { }
                 if (w != null && w.getTriggerTime() - System.currentTimeMillis() < 24 * 3600000L)
-                    z.add(getString(R.string.alarm_at, zeit(new Date(w.getTriggerTime()))));
+                    z.add(GLOCKE + zeit(new Date(w.getTriggerTime()))); // wie Punkts Statusmenue: Glocke, dann die Weckzeit
             }
-            if (stufe >= 2 && z.size() < 3) {
+            if (stufe == 3 && z.size() < 4) { // Weltuhr: je Ort eine Zeile („Tokio 22:54“), bis vier Zeilen voll sind
+                List<String> b = new ArrayList<>();
+                try (android.database.Cursor cu = getContentResolver().query(android.net.Uri.parse("content://de.schlenstedt.mp02.wecker.welt"), null, null, null, null)) {
+                    java.text.SimpleDateFormat f = new java.text.SimpleDateFormat(DateFormat.is24HourFormat(Start.this) ? "H:mm" : "h:mm a", Locale.getDefault());
+                    while (cu != null && cu.moveToNext()) {
+                        f.setTimeZone(java.util.TimeZone.getTimeZone(cu.getString(1)));
+                        b.add(cu.getString(0) + " " + f.format(new Date()));
+                    }
+                } catch (Exception ignored) { }
+                for (String o : b) if (z.size() < 4) z.add(o);
+            }
+            if (stufe == 2 && z.size() < 3) {
                 java.io.File f = new java.io.File(android.os.Environment.getExternalStorageDirectory(), "MP02/wetter.txt");
                 if (f.isFile() && System.currentTimeMillis() - f.lastModified() < 6 * 3600000L) {
                     try {
