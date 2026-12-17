@@ -10,6 +10,12 @@ background that doesn't have to. Also runs as a plain app package on other Andro
 The apps follow the phone's language (English, or German if the phone is set to German); the setup assistant
 follows the computer's language. Key shortcuts: [GUIDE.md](GUIDE.md).
 
+**New in 2.1:** Chat delivers messages at once over an open line and sleeps in between (Settings › Sounds › Chat;
+"every 15 min" saves the most battery; with your own gateway set `MP02GW_WAIT_MAX=600`). Noise filter for voice messages
+and Dictation (Settings › Sounds › Noise filter). Contacts everywhere: names instead of numbers in Chat, call key calls,
+birthdays in the Calendar, a contact's address as a destination in Maps. Other phones: a plain status bar on top (time,
+battery), a calmer idle screen (next alarm, weather), calculator commands on the row grid; "Listen" is now "Audio".
+
 ## Apps
 The single list of all apps is `apps.txt` (folder, package name, build, scope); all scripts read it.
 
@@ -25,7 +31,7 @@ The single list of all apps is `apps.txt` (folder, package name, build, scope); 
 | `kalender/` | Calendar | iCloud via CalDAV, reminders; in an event `#` = connection there, `5` = place on the map |
 | `karte/` | Maps | dark map, search for places and stops, walking routes, public transport on the map (Transitous, real time), departure boards; GPS only while open |
 | `wetter/` | Weather | places list, 24 hours with rain, 10 days; `0` = weather here |
-| `hoeren/` | Listen | audiobooks (folder "Hörbücher") and podcasts (`Podcasts/feeds.txt`); new episodes only on Wi-Fi while charging |
+| `hoeren/` | Audio | audiobooks (folder "Hörbücher") and podcasts (`Podcasts/feeds.txt`); new episodes only on Wi-Fi while charging |
 | `fokus/` | Focus | breathing, meditation, pomodoro, soundscapes (`/sdcard/Klangraeume`, sleep timer) |
 | `diktat/` | Dictation | voice notes as .m4a in "Sprachnotizen" |
 | `karten/` | Anki | flashcards via AnkiDroid in the background |

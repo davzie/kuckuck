@@ -5,6 +5,12 @@
 Ziel: die Gestaltung von Punkt behalten (Aufbau, Töne, Taube), Punkts fehlerhafte Apps durch eigene, sparsame ersetzen und neue ergänzen („kuckuck“, früher „MP02 Rebirth“).
 Leitregel: so wenig Akkuverbrauch wie möglich – nichts läuft im Hintergrund, was nicht muss.
 
+**Neu in 2.1:** Der Chat stellt Nachrichten über eine offene Leitung sofort zu und schläft dazwischen (Einstellungen ›
+Töne › Chat; „alle 15 min“ spart am meisten Akku; bei eigener Gateway `MP02GW_WAIT_MAX=600` setzen). Rauschfilter für
+Sprachnachrichten und Diktat (Einstellungen › Töne › Rauschfilter). Kontakte überall: Namen statt Nummern im Chat, die
+Anruftaste ruft an, Geburtstage im Kalender, die Adresse eines Kontakts als Ziel in der Karte. Andere Telefone: schlichter
+Statusbalken oben (Uhrzeit, Akku), ruhigerer Ruhebildschirm (nächster Wecker, Wetter), Rechner-Befehle im Zeilenraster.
+
 ## Apps
 Die eine Liste aller Apps ist `apps.txt` (Ordner, Paketname, Bau, Umfang); alle Skripte lesen sie.
 Stand: alle Apps bauen; am Gerät gelaufen sind bisher nur die älteren (siehe `VOR_ORT.md`, Abschnitt „Ungetestet am Gerät“).
