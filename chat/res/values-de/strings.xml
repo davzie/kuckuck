@@ -43,4 +43,6 @@
     <string name="common_no_connection">Keine Verbindung</string>
     <string name="common_no_server">Kein Server eingerichtet (MP02/server.txt)</string>
     <string name="common_home">Zuhause</string>
+    <string name="call">Anrufen</string>
+    <string name="no_number">Keine Nummer zu diesem Chat</string>
 </resources>

@@ -132,7 +132,7 @@ public class MainActivity extends Activity {
         root.addView(toast, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         toast.setVisibility(View.GONE);
-        String[] rechte = {Manifest.permission.RECORD_AUDIO, Manifest.permission.WRITE_EXTERNAL_STORAGE};
+        String[] rechte = {Manifest.permission.RECORD_AUDIO, Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE};
         for (String r : rechte) if (checkSelfPermission(r) != PackageManager.PERMISSION_GRANTED) { requestPermissions(rechte, 1); break; }
         zeige(LISTE);
     }
@@ -284,10 +284,19 @@ public class MainActivity extends Activity {
             String sub = dienst(r.optString("service")) + (r.optLong("ts") > 0 ? " · " + wann(r.optLong("ts")) : "") + " · " + vorschau(r.optString("preview"));
             boolean entwurf = entwuerfe.get(id) != null && !entwuerfe.get(id).trim().isEmpty();
             if (id.equals(altTag)) sel = l.size();
-            l.add(new Zeilen.Z(r.optString("name"), sub, r.optInt("unread"), entwurf, id));
+            l.add(new Zeilen.Z(de.schlenstedt.mp02.ui.Kontakte.name(this, r.optString("name")), sub, r.optInt("unread"), entwurf, id));
         }
         if (l.isEmpty()) l.add(new Zeilen.Z(getString(R.string.no_chats), null, 0, false, null));
         zeilen.set(l, sel, -1);
+    }
+
+    /** Anruftaste/„Anrufen“: Nummer aus den Kontakten (oder der Name ist selbst eine Nummer). */
+    void anrufen(String wer) {
+        String n = de.schlenstedt.mp02.ui.Kontakte.nummer(this, wer);
+        if (n == null) { melde(getString(R.string.no_number)); return; }
+        boolean direkt = checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED;
+        try { startActivity(new android.content.Intent(direkt ? android.content.Intent.ACTION_CALL : android.content.Intent.ACTION_DIAL, android.net.Uri.fromParts("tel", n, null))); }
+        catch (Exception e) { melde(getString(R.string.no_number)); }
     }
 
     String vorschau(String p) {
@@ -413,6 +422,7 @@ public class MainActivity extends Activity {
             it.add(new Punkt.Item(getString(R.string.view_photo))); aktionen.add(() -> bildZeigen(b));
         }
         it.add(new Punkt.Item(getString(R.string.reply))); aktionen.add(this::schreiben);
+        if (de.schlenstedt.mp02.ui.Kontakte.nummer(this, raumName) != null) { it.add(new Punkt.Item(getString(R.string.call))); aktionen.add(() -> anrufen(raumName)); }
         it.add(new Punkt.Item(getString(R.string.record_voice))); aktionen.add(this::aufnahmeStart);
         it.add(new Punkt.Item(getString(R.string.refresh))); aktionen.add(() -> { zeige(FADEN); ladeFaden(false); });
         liste.set(it, 0);
@@ -636,6 +646,7 @@ public class MainActivity extends Activity {
                     case KeyEvent.KEYCODE_DPAD_UP: zeilen.move(-1); return true;
                     case KeyEvent.KEYCODE_DPAD_DOWN: zeilen.move(1); return true;
                     case KeyEvent.KEYCODE_STAR: ladeListe(); melde(getString(R.string.refreshing)); return true;
+                    case KeyEvent.KEYCODE_CALL: { Zeilen.Z z = zeilen.current(); if (z != null && z.tag != null) anrufen(z.text); return true; }
                     case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: {
                         Zeilen.Z z = zeilen.current();
                         if (z != null && z.tag != null) oeffnen((String) z.tag, z.text);
@@ -645,6 +656,7 @@ public class MainActivity extends Activity {
                 break;
             case FADEN:
                 switch (c) {
+                    case KeyEvent.KEYCODE_CALL: anrufen(raumName); return true;
                     case KeyEvent.KEYCODE_DPAD_UP: if (!fadenView.bewegen(-1)) ladeAelter(); return true;
                     // Antwortfeld erst beim Loslassen oeffnen: sonst bekommt die Tastatur das Loslassen (# oeffnet dort ein Menue)
                     case KeyEvent.KEYCODE_DPAD_DOWN: if (!fadenView.bewegen(1)) { e.startTracking(); schreibenBeimLoslassen = c; } return true;

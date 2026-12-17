@@ -82,6 +82,7 @@ public class MainActivity extends Activity {
             wunsch.add(android.Manifest.permission.WRITE_CALENDAR);
         }
         wunsch.add(android.Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        wunsch.add(android.Manifest.permission.READ_CONTACTS); // Geburtstage
         for (String r : wunsch)
             if (checkSelfPermission(r) != android.content.pm.PackageManager.PERMISSION_GRANTED) fehlt.add(r);
         if (!fehlt.isEmpty()) requestPermissions(fehlt.toArray(new String[0]), 1);

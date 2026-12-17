@@ -517,6 +517,21 @@ public class MainActivity extends Activity implements LocationListener {
         pool.execute(() -> {
             final List<Ort> orte = new ArrayList<>(), halte = new ArrayList<>();
             boolean netz = false;
+            // Kontakte: Name (oder Anfang) eines Kontakts mit Anschrift -> zuerst dessen Adresse suchen
+            final List<Ort> kontakte = new ArrayList<>();
+            for (String[] k : de.schlenstedt.mp02.ui.Kontakte.adressen(this)) {
+                if (!k[0].toLowerCase(Locale.ROOT).startsWith(q.toLowerCase(Locale.ROOT)) || kontakte.size() >= 3) continue;
+                try {
+                    JSONArray a = new JSONArray(text(get("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=" + sprache
+                        + "&q=" + URLEncoder.encode(k[1], "UTF-8"))));
+                    if (a.length() == 0) continue;
+                    JSONObject o = a.getJSONObject(0);
+                    double pla = o.getDouble("lat"), plo = o.getDouble("lon");
+                    Ort x = new Ort(k[0], pla, plo, null);
+                    x.sub = mitPos ? meter(abstand(la, lo, pla, plo)) + " · " + k[1] : k[1];
+                    kontakte.add(x); netz = true;
+                } catch (Exception ignored) { }
+            }
             try {
                 String box = (lo - 0.5) + "," + (la + 0.3) + "," + (lo + 0.5) + "," + (la - 0.3);
                 JSONArray a = new JSONArray(text(get("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=" + sprache
@@ -547,7 +562,7 @@ public class MainActivity extends Activity implements LocationListener {
                 netz = true;
             } catch (Exception ignored) { }
             // erst drei Haltestellen, dann die Orte, dann die uebrigen Haltestellen
-            final List<Ort> r = new ArrayList<>();
+            final List<Ort> r = new ArrayList<>(kontakte);
             for (int i = 0; i < halte.size() && i < 3; i++) r.add(halte.get(i));
             r.addAll(orte);
             for (int i = 3; i < halte.size(); i++) r.add(halte.get(i));

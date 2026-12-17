@@ -44,18 +44,41 @@ final class Sync {
     static List<Ev> load(Context c) {
         if (Agenda.aktiv(c)) {
             List<Ev> evs = Agenda.load(c);
+            geburtstage(c, evs);
             teilen(evs);
             return evs;
         }
         List<Ev> out = new ArrayList<>();
         try {
             File f = new File(c.getFilesDir(), "termine.json");
-            if (!f.exists()) return out;
-            JSONArray a = new JSONArray(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
-            for (int i = 0; i < a.length(); i++) out.add(Ev.fromJson(a.getJSONObject(i)));
+            if (f.exists()) {
+                JSONArray a = new JSONArray(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
+                for (int i = 0; i < a.length(); i++) out.add(Ev.fromJson(a.getJSONObject(i)));
+            }
         } catch (Exception ignored) { }
+        geburtstage(c, out);
         Collections.sort(out);
         return out;
+    }
+
+    /** Geburtstage aus den Kontakten als ganztaegige Eintraege (Vorjahr bis naechstes Jahr), nur zum Anzeigen. */
+    static void geburtstage(Context c, List<Ev> evs) {
+        java.util.Calendar heute = java.util.Calendar.getInstance();
+        boolean deu = "de".equals(java.util.Locale.getDefault().getLanguage());
+        for (de.schlenstedt.mp02.ui.Kontakte.Geburtstag g : de.schlenstedt.mp02.ui.Kontakte.geburtstage(c)) {
+            for (int j = heute.get(java.util.Calendar.YEAR) - 1; j <= heute.get(java.util.Calendar.YEAR) + 1; j++) {
+                java.util.Calendar t = java.util.Calendar.getInstance();
+                t.clear(); t.set(j, g.monat, g.tag);
+                if (t.get(java.util.Calendar.MONTH) != g.monat) continue; // 29.2. in Nicht-Schaltjahren
+                Ev e = new Ev();
+                e.allDay = true; e.start = t.getTimeInMillis(); t.add(java.util.Calendar.DAY_OF_MONTH, 1); e.end = t.getTimeInMillis();
+                int alter = g.jahr > 0 ? j - g.jahr : -1;
+                e.title = (deu ? "Geburtstag " : "Birthday ") + g.name + (alter > 0 ? " (" + alter + ")" : "");
+                e.uid = "geburtstag:" + g.name + ":" + j;
+                evs.add(e);
+            }
+        }
+        Collections.sort(evs);
     }
 
     private static void save(Context c, List<Ev> evs) throws Exception {

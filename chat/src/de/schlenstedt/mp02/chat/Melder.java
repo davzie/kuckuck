@@ -54,7 +54,7 @@ public final class Melder extends JobService {
                 int n = o.optInt("unread");
                 if (n <= 0) continue;
                 summe += n;
-                if (o.optLong("ts") > neuste) { neuste = o.optLong("ts"); wer = o.optString("name"); was = o.optString("preview"); }
+                if (o.optLong("ts") > neuste) { neuste = o.optLong("ts"); wer = de.schlenstedt.mp02.ui.Kontakte.name(c, o.optString("name")); was = o.optString("preview"); }
             }
             zaehler(c, summe);
             SharedPreferences p = Gw.prefs(c);
