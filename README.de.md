@@ -5,17 +5,60 @@
 Ziel: die Gestaltung von Punkt behalten (Aufbau, Töne, Taube), Punkts fehlerhafte Apps durch eigene, sparsame ersetzen und neue ergänzen („kuckuck“, früher „MP02 Rebirth“).
 Leitregel: so wenig Akkuverbrauch wie möglich – nichts läuft im Hintergrund, was nicht muss.
 
-**Neu in 2.1.1 (andere Telefone):** Statusbalken mit WLAN, Empfangspunkten und Akku in den zwei Grautönen der Gestaltung;
-Ruhebildschirm wie bei Punkt (Zahl im Kreis für verpasste Anrufe und Nachrichten, Glocke vor dem nächsten Wecker), wahlweise mit
-Wetter oder Weltuhr (Einstellungen › Anzeige › Ruhebildschirm); keine angeschnittenen Zeilen oben und unten; Beispieltelefone unten.
+**Auf dem MP02** (320×240, Emulator-Aufnahmen mit Beispieldaten):
 
-<img src="site/bilder/andere/de_720x1280_ruhe.png" width="180"> <img src="site/bilder/andere/de_720x1280_menue.png" width="180"> <img src="site/bilder/andere/de_480x640_ruhe.png" width="240">
+<img src="site/bilder/start.png" width="240"> <img src="site/bilder/menue.png" width="240"> <img src="site/bilder/wetter.png" width="240"> <img src="site/bilder/karte.png" width="240">
 
-**Neu in 2.1:** Der Chat stellt Nachrichten über eine offene Leitung sofort zu und schläft dazwischen (Einstellungen ›
-Töne › Chat; „alle 15 min“ spart am meisten Akku; bei eigener Gateway `MP02GW_WAIT_MAX=600` setzen). Rauschfilter für
-Sprachnachrichten und Diktat (Einstellungen › Töne › Rauschfilter). Kontakte überall: Namen statt Nummern im Chat, die
-Anruftaste ruft an, Geburtstage im Kalender, die Adresse eines Kontakts als Ziel in der Karte. Andere Telefone: schlichter
-Statusbalken oben (Uhrzeit, Akku), ruhigerer Ruhebildschirm (nächster Wecker, Wetter), Rechner-Befehle im Zeilenraster.
+**Auf anderen Android-Tastentelefonen** (720×1280 und 480×640):
+
+<img src="site/bilder/andere/de_720x1280_ruhe.png" width="150"> <img src="site/bilder/andere/de_720x1280_menue.png" width="150"> <img src="site/bilder/andere/de_480x640_ruhe.png" width="200">
+
+## Überblick
+Versionsgeschichte: [CHANGELOG.de.md](CHANGELOG.de.md) · aktuell: **2.1.1** (17.12.2026)
+
+**Installationsstufen** (Assistent am Mac): 1 · Punkt repariert – Punkts Apps bleiben, nur die Fehler werden behoben · 2 · Apps nach
+Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extras – Hintergrund- und Signalfarbe. Die Apps lassen sich mit
+`deinstallieren.sh` wieder entfernen. Optionale System-Reparatur und Entsperren: nur MP02, siehe „Systemänderungen“.
+
+| Funktion | MP02 | Andere Telefone |
+|---|---|---|
+| Punkts Fehler behoben (Tasten, Akku, Telefonieren – Liste unten) | ✓ | – (nur Punkt) |
+| Neue Apps: Wetter, Karte & Abfahrten, Hören, Diktat, Fokus, Kalender, Tickets, Codes, Anki, Chat | ✓ | ✓ |
+| Startbildschirm, Telefon, Kontakte, Nachrichten, Wecker, Notizen, Rechner im Punkt-Design | ✓ | ✓ |
+| Satz | Punkts eigener (320×240) | skaliert, Auswahl auf dem Goldenen Schnitt |
+| Statusbalken (Uhrzeit, WLAN, Empfang, Akku) | Punkts Statusmenü | ✓ seit 2.1.1 |
+| Ruhebildschirm mit Zahl im Kreis, Weckerglocke, wahlweise Wetter / Weltuhr | Punkts Aufbau | ✓ seit 2.1.1 |
+| Chat mit offener Leitung, Rauschfilter, Kontakte in Chat/Kalender/Karte | ✓ seit 2.1 | ✓ seit 2.1 |
+| Farben (Grün / Schwarz / Hell, Signalfarbe) | ✓ | ✓ |
+| Entsperren im Assistenten (experimentell) | ✓ seit 2.0.3 | nicht nötig |
+
+**Behobene Punkt-Fehler** (MP02; alle seit den 1.x-Vorschauen; *im Test* = gebaut, am Gerät noch nicht bestätigt)
+
+| Bereich | Fehler | Lösung |
+|---|---|---|
+| Tasten | Erster Tastendruck verschluckt (Android im Touch-Modus) | Tastenmodus – bestätigt |
+| Tasten | Träge Menü-Übergänge | halb so lang – bestätigt |
+| Tasten | Keine Helligkeitseinstellung | fünf Stufen – bestätigt |
+| Tasten | Automatische Sperre zeigte „Nie“ bei unbekannten Werten | 15–120 s richtig gesetzt – bestätigt |
+| Tasten | Lautlos nahm auch die Vibration | vibriert weiter – *im Test* |
+| Tasten | Uhr nach Neustart auf 0:00 am 1. Januar | Zeit über WLAN – bestätigt |
+| Tasten | Fehlende und falsche deutsche Texte | Übersetzungs-Overlays – bestätigt |
+| Akku | Bewegungssensor ~100-mal pro Sekunde wach für eine versteckte Umdreh-Funktion | Sensor schläft – gemessen |
+| Akku | Sperrbildschirm-Uhr weckte das Telefon jede Sekunde | einmal pro Minute – bestätigt |
+| Akku | Tiefschlaf (Doze) ganz abgeschaltet | an – bestätigt |
+| Akku | Akkuwarnung erst bei 15 % | 20 % – bestätigt |
+| Akku | GPS-Wachhalter, Update, ANT, eMBMS, Kika, BlackBerry-Prüfdienst liefen umsonst | aus – bestätigt |
+| Anrufe | Anrufliste: Telefonbuch je Eintrag abgefragt, Abfragen nie geschlossen | Androids Nummernsuche – *im Test* |
+| Anrufe | Lautstärke im Gespräch hinter zweimal Hoch versteckt | hoch/runter direkt – *im Test* |
+| Anrufe | USB-C-Headsets nicht fürs Telefonieren angemeldet | Audio-Policy – *im Test* |
+| Anrufe | Ohne Näherungssensor blieb der Bildschirm am Ohr an | Bewegungssensor sperrt Bildschirm und Tasten – *im Test* |
+
+**Bekannte Probleme**
+- Hören: Auf dem MP02 kann Musik nach einem Titelwechsel stumm bleiben (Offload-Ausgang neu geöffnet). Lösungsvorschlag in #13, in Prüfung.
+- Entsperren (2.0.3) ist experimentell: Es löscht alle Daten, und beim MP02 ist keine Fastboot-Tastenkombination bekannt.
+- Der Chat braucht eine eigene Matrix-Gateway (`server/mp02-gateway`); ohne sie hat er keinen Server.
+- Die Beispieltelefone unten sind ungetestet; getestet ist nur das Punkt MP02.
+- Die Weltuhr auf dem Ruhebildschirm nutzt kuckucks eigene Weltuhr und fehlt deshalb auf dem MP02, wo Punkts Uhr-App läuft.
 
 ## Apps
 Die eine Liste aller Apps ist `apps.txt` (Ordner, Paketname, Bau, Umfang); alle Skripte lesen sie.

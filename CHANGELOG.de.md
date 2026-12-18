@@ -1,0 +1,66 @@
+# Versionsgeschichte
+
+*English: [CHANGELOG.md](CHANGELOG.md)* · Ausführliche Notizen je Version: [GitHub-Releases](https://github.com/moschle/kuckuck/releases)
+
+| Version | Datum | Kurz |
+|---|---|---|
+| unveröffentlicht | – | Hören: Musikalben beginnen bei Titel 1 (#14) |
+| [2.1.1](https://github.com/moschle/kuckuck/releases/tag/v2.1.1) | 17.12.2026 | Andere Telefone: Statusbalken, Ruhebildschirm wie bei Punkt, Beispieltelefone |
+| [2.1](https://github.com/moschle/kuckuck/releases/tag/v2.1) | 17.12.2026 | Chat mit offener Leitung, Rauschfilter, Kontakte überall |
+| [2.0.3](https://github.com/moschle/kuckuck/releases/tag/v2.0.3) | 16.12.2026 | Entsperren im Assistenten (experimentell) |
+| [2.0.2](https://github.com/moschle/kuckuck/releases/tag/v2.0.2) | 16.12.2026 | Anleitungen zuerst auf Englisch |
+| [2.0.1](https://github.com/moschle/kuckuck/releases/tag/v2.0.1) | 16.12.2026 | Absicherung der System-Reparatur, `zurueck.sh` |
+| [2.0](https://github.com/moschle/kuckuck/releases/tag/v2.0) | 16.12.2026 | Neuer Name kuckuck, Installer in drei Stufen, Bildschirme wie bei Punkt |
+| [1.4](https://github.com/moschle/kuckuck/releases/tag/v1.4) | 14.12.2026 | Einstellungen in Punkts Reihenfolge, TT9 im Punkt-Look, Tickets aus Fotos |
+| [1.3](https://github.com/moschle/kuckuck/releases/tag/v.1.3) | 14.12.2026 | Chat (remowashere), Farbschemata, TT9 im Paket |
+| [1.2](https://github.com/moschle/kuckuck/releases/tag/v1.2-preview) | 14.12.2026 | Karten und Abfahrten in einer App, alles zweisprachig |
+| [1.1](https://github.com/moschle/kuckuck/releases/tag/v1.1-preview) | 14.12.2026 | Zuhause in der Karte, erste Apps zweisprachig |
+| [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14.12.2026 | Erste Vorschau („MP02 Rebirth“) |
+
+## Unveröffentlicht
+- **Geändert:** Hören – Musikalben beginnen immer bei Titel 1; Hörbücher, Podcasts und Radio behalten ihre Stelle (#14, remowashere).
+
+## 2.1.1 – 17.12.2026
+- **Neu (andere Telefone):** Statusbalken mit Uhrzeit, WLAN, Empfangspunkten und Akku in den zwei Grautönen; Ruhebildschirm wie bei Punkt (Zahl im Kreis, Glocke vor dem Wecker); wahlweise Wetter oder Weltuhr (Einstellungen › Anzeige › Ruhebildschirm); Hinweise als Zahl im Kreis oder Signalpunkt.
+- **Behoben:** keine angeschnittenen Zeilen oben und unten in Listen auf anderen Telefonen.
+- **Doku:** Beispieltelefone (ungetestet) im README.
+
+## 2.1 – 17.12.2026
+- **Neu:** Chat mit offener Leitung (sofort zustellen, dazwischen schlafen; Schalter unter Töne); Rauschfilter für Sprachnachrichten und Diktat; Kontakte im Chat (Namen, Anruftaste), Kalender (Geburtstage) und Karte (Adresse als Ziel).
+- **Geändert (andere Telefone):** schlichter Statusbalken, ruhigerer Ruhebildschirm, Rechner-Befehle im Zeilenraster; „Listen“ heißt auf Englisch „Audio“.
+- **Gateway:** Wartezeit einstellbar (`MP02GW_WAIT_MAX`).
+
+## 2.0.3 – 16.12.2026
+- **Neu:** Der Assistent bietet das Entsperren des MP02 an (`entsperren.sh`, Skripte aus dem Fork von remowasheres Arbeit) – experimentell, löscht alle Daten.
+- **Absicherung:** Firmware muss zur Sicherung passen, nur 1 Byte in `services.jar`, Akku ≥ 70 %, lk2nd-Prüfsumme.
+
+## 2.0.2 – 16.12.2026
+- **Geändert:** README und Anleitungen zuerst auf Englisch, Deutsch bleibt.
+- **Behoben:** Nachrichten – „Nachricht nicht gesendet“ und „Wird gesendet…“ folgen der Telefonsprache.
+
+## 2.0.1 – 16.12.2026
+- **Absicherung:** Die optionale System-Reparatur spielt nur mit vollständiger Sicherung, Akku > 50 %, OEM-Entsperrung und laufendem lk2nd auf.
+- **Neu:** `zurueck.sh` spielt die Sicherung zurück und löscht die Daten in einem Schritt.
+
+## 2.0 – 16.12.2026
+- **Neu:** Name kuckuck; Installer in drei Stufen (Punkt repariert / Apps nach Wahl / Extras).
+- **Geändert:** Jeder Bildschirm mit Punkts Original verglichen; Menüs und Tasten folgen ihm (Rechner, Timer, Wählen, Anrufliste, Nachrichten, Notizen, Listen).
+- **Neu:** Wetter-Startseite wie Punkts Weltuhr, 24-Stunden-Kurve mit Regen, 10 Tage; Karte in den Farben des Telefons, Etappen einzeln, Fußweg dreht mit.
+
+## 1.4 – 14.12.2026
+- **Geändert:** Einstellungen in Punkts Reihenfolge; TT9-Tastatur im Punkt-Look; pulsierender Punkt statt Ladetexten.
+- **Neu:** Verbindungen ab Zuhause ohne GPS; GPS-Starthilfe; Tickets aus einem Bildschirmfoto; Wallet-Tickets frischen sich auf; Weltuhr wieder im Wecker; Anmeldungen am Mac tippen.
+- **Behoben:** Standard-Telefon-App bleibt gesetzt.
+
+## 1.3 – 14.12.2026
+- **Neu:** Chat über eigene Matrix-Gateway (remowashere, #6, #7); Fenster folgen dem Farbschema (Grün / Schwarz / Hell); TT9 im Paket und als Tastatur gesetzt.
+
+## 1.2 – 14.12.2026
+- **Geändert:** Karten und Abfahrten in einer App; alle Apps und der Assistent auf Deutsch und Englisch.
+
+## 1.1 – 14.12.2026
+- **Neu:** Zuhause in der Karte (0), geteilte Position, erste Apps zweisprachig.
+- **Behoben:** Funde aus der Durchsicht des ganzen Pakets.
+
+## 1.0 – 14.12.2026
+- Erste Vorschau: die Punkt-Reparaturen und die neuen Apps, Einrichtungsassistent für den Mac.

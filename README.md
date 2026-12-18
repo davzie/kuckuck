@@ -10,17 +10,60 @@ background that doesn't have to. Also runs as a plain app package on other Andro
 The apps follow the phone's language (English, or German if the phone is set to German); the setup assistant
 follows the computer's language. Key shortcuts: [GUIDE.md](GUIDE.md).
 
-**New in 2.1.1 (other phones):** status bar with Wi-Fi, signal dots and battery in the two greys of the design; idle screen like
-Punkt's (number in a circle for missed calls and messages, a bell before the next alarm), optionally with weather or world clock
-(Settings › Display › Idle screen); no half-cut rows at the top or bottom; example phones below.
+**On the MP02** (320×240, emulator screenshots with sample data):
 
-<img src="site/bilder/andere/en_720x1280_ruhe.png" width="180"> <img src="site/bilder/andere/en_720x1280_menue.png" width="180"> <img src="site/bilder/andere/en_480x640_ruhe.png" width="240">
+<img src="site/bilder/en/start.png" width="240"> <img src="site/bilder/en/menue.png" width="240"> <img src="site/bilder/en/wetter.png" width="240"> <img src="site/bilder/en/karte.png" width="240">
 
-**New in 2.1:** Chat delivers messages at once over an open line and sleeps in between (Settings › Sounds › Chat;
-"every 15 min" saves the most battery; with your own gateway set `MP02GW_WAIT_MAX=600`). Noise filter for voice messages
-and Dictation (Settings › Sounds › Noise filter). Contacts everywhere: names instead of numbers in Chat, call key calls,
-birthdays in the Calendar, a contact's address as a destination in Maps. Other phones: a plain status bar on top (time,
-battery), a calmer idle screen (next alarm, weather), calculator commands on the row grid; "Listen" is now "Audio".
+**On other Android keypad phones** (720×1280 and 480×640):
+
+<img src="site/bilder/andere/en_720x1280_ruhe.png" width="150"> <img src="site/bilder/andere/en_720x1280_menue.png" width="150"> <img src="site/bilder/andere/en_480x640_ruhe.png" width="200">
+
+## At a glance
+Version history: [CHANGELOG.md](CHANGELOG.md) · latest: **2.1.1** (17 Dec 2026)
+
+**Install levels** (setup assistant on the Mac): 1 · Punkt repaired – Punkt's apps stay, only the bugs are fixed · 2 · Apps of your
+choice – TT9 keyboard and every kuckuck app opt-in, chat included · 3 · Extras – background and signal colour. The apps can be removed
+again with `deinstallieren.sh`. Optional system repair and unlocking: MP02 only, see "System changes".
+
+| Feature | MP02 | Other phones |
+|---|---|---|
+| Punkt's bugs fixed (keys, battery, calls – list below) | ✓ | – (Punkt only) |
+| New apps: Weather, Maps & departures, Audio, Dictation, Focus, Calendar, Tickets, Codes, Anki, Chat | ✓ | ✓ |
+| Home, Phone, Contacts, Messages, Alarms, Notes, Calculator in Punkt's design | ✓ | ✓ |
+| Layout | Punkt's own (320×240) | scaled, selection on the golden section |
+| Status bar (time, Wi-Fi, signal, battery) | Punkt's status menu | ✓ since 2.1.1 |
+| Idle screen with count in a circle, alarm bell, optional weather / world clock | Punkt's layout | ✓ since 2.1.1 |
+| Chat open line, noise filter, contacts in Chat/Calendar/Maps | ✓ since 2.1 | ✓ since 2.1 |
+| Colours (green / black / light, signal colour) | ✓ | ✓ |
+| Unlocking in the assistant (experimental) | ✓ since 2.0.3 | not needed |
+
+**Punkt bugs fixed** (MP02; all since the 1.x previews; *testing* = built, not yet confirmed on a device)
+
+| Area | Bug | Fix |
+|---|---|---|
+| Keys | First key press swallowed (Android in touchscreen mode) | key mode – confirmed |
+| Keys | Sluggish menu transitions | half the time – confirmed |
+| Keys | No brightness setting | five levels – confirmed |
+| Keys | Auto lock showed "Never" for unknown values | 15–120 s set properly – confirmed |
+| Keys | Silent also switched off vibration | keeps vibrating – *testing* |
+| Keys | Clock at 0:00 on 1 January after a restart | time fetched over Wi-Fi – confirmed |
+| Keys | Missing and wrong German texts | translation overlays – confirmed |
+| Battery | Motion sensor awake ~100×/s for a hidden flip feature | sensor sleeps – measured |
+| Battery | Lock screen clock woke the phone every second | once a minute – confirmed |
+| Battery | Doze (deep sleep) switched off completely | on – confirmed |
+| Battery | Battery warning only at 15 % | 20 % – confirmed |
+| Battery | GPS keep-alive, update, ANT, eMBMS, Kika, BlackBerry check service running for nothing | off – confirmed |
+| Calls | Call log: phone book queried per entry, queries never closed | Android number lookup – *testing* |
+| Calls | Call volume hidden behind pressing up twice | up/down directly – *testing* |
+| Calls | USB-C headsets not registered for calls | audio policy – *testing* |
+| Calls | No proximity sensor: screen on at the ear | motion sensor locks screen and keys – *testing* |
+
+**Known issues**
+- Audio: on the MP02 music can go silent after a track change (offload output reopened). Workaround proposed in #13, under review.
+- Unlocking (2.0.3) is experimental: it erases all data, and no fastboot key combination is known on the MP02.
+- Chat needs your own Matrix gateway (`server/mp02-gateway`); without it the chat has no server.
+- Example phones below are untested; only the Punkt MP02 has been tested.
+- The world clock on the idle screen uses kuckuck's own world clock, so it is not available on the MP02, where Punkt's clock app runs.
 
 ## Apps
 The single list of all apps is `apps.txt` (folder, package name, build, scope); all scripts read it.

@@ -1,0 +1,66 @@
+# Version history
+
+*Deutsch: [CHANGELOG.de.md](CHANGELOG.de.md)* · Full notes per version: [GitHub releases](https://github.com/moschle/kuckuck/releases)
+
+| Version | Date | Summary |
+|---|---|---|
+| unreleased | – | Audio: music albums start at track 1 (#14) |
+| [2.1.1](https://github.com/moschle/kuckuck/releases/tag/v2.1.1) | 17 Dec 2026 | Other phones: status bar, idle screen like Punkt's, example phones |
+| [2.1](https://github.com/moschle/kuckuck/releases/tag/v2.1) | 17 Dec 2026 | Chat open line, noise filter, contacts everywhere |
+| [2.0.3](https://github.com/moschle/kuckuck/releases/tag/v2.0.3) | 16 Dec 2026 | Unlocking in the assistant (experimental) |
+| [2.0.2](https://github.com/moschle/kuckuck/releases/tag/v2.0.2) | 16 Dec 2026 | English documentation first |
+| [2.0.1](https://github.com/moschle/kuckuck/releases/tag/v2.0.1) | 16 Dec 2026 | Safety checks for the system repair, `zurueck.sh` |
+| [2.0](https://github.com/moschle/kuckuck/releases/tag/v2.0) | 16 Dec 2026 | Renamed kuckuck; three-level installer; screens matched to Punkt's |
+| [1.4](https://github.com/moschle/kuckuck/releases/tag/v1.4) | 14 Dec 2026 | Settings in Punkt's order, TT9 in Punkt's look, tickets from photos |
+| [1.3](https://github.com/moschle/kuckuck/releases/tag/v.1.3) | 14 Dec 2026 | Chat (remowashere), colour schemes, TT9 in the package |
+| [1.2](https://github.com/moschle/kuckuck/releases/tag/v1.2-preview) | 14 Dec 2026 | Maps and Departures in one app; everything bilingual |
+| [1.1](https://github.com/moschle/kuckuck/releases/tag/v1.1-preview) | 14 Dec 2026 | Home address in Maps, first apps bilingual |
+| [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
+
+## Unreleased
+- **Changed:** Audio – music albums always start at track 1; audiobooks, podcasts and radio keep their position (#14, remowashere).
+
+## 2.1.1 – 17 Dec 2026
+- **New (other phones):** status bar with time, Wi-Fi, signal dots and battery in the two greys of the design; idle screen like Punkt's (count in a circle, bell before the alarm); optional weather or world clock (Settings › Display › Idle screen); notifications as count in a circle or signal dot.
+- **Fixed:** no half-cut rows at the top or bottom of lists on other phones.
+- **Docs:** example phones (untested) in the README.
+
+## 2.1 – 17 Dec 2026
+- **New:** Chat open line (instant delivery, sleeps in between; switch under Sounds); noise filter for voice messages and Dictation; contacts in Chat (names, call key), Calendar (birthdays) and Maps (address as destination).
+- **Changed (other phones):** plain status bar, calmer idle screen, calculator commands on the row grid; "Listen" is now "Audio".
+- **Gateway:** wait time adjustable (`MP02GW_WAIT_MAX`).
+
+## 2.0.3 – 16 Dec 2026
+- **New:** the assistant offers to unlock the MP02 (`entsperren.sh`, scripts from the fork of remowashere's work) – experimental, erases all data.
+- **Safety:** firmware must match the backup, only 1 byte of `services.jar` may change, battery ≥ 70 %, lk2nd checksum.
+
+## 2.0.2 – 16 Dec 2026
+- **Changed:** README and guides in English first, German kept.
+- **Fixed:** Messages – "Message not sent" and "Sending…" follow the phone's language.
+
+## 2.0.1 – 16 Dec 2026
+- **Safety:** the optional system repair only flashes with a complete backup, battery > 50 %, OEM unlocking on and lk2nd running.
+- **New:** `zurueck.sh` restores the backup and erases data in one go.
+
+## 2.0 – 16 Dec 2026
+- **New:** name kuckuck; installer in three levels (Punkt repaired / apps of your choice / extras).
+- **Changed:** every screen checked against Punkt's original; menus and keys follow it (calculator, timer, dialler, call log, messages, notes, lists).
+- **New:** Weather start page like Punkt's world clock, 24-hour curve with rain, 10 days; Map in the phone's colours, route legs step by step, walking view turns with you.
+
+## 1.4 – 14 Dec 2026
+- **Changed:** Settings in Punkt's order; TT9 keyboard in Punkt's look; pulsing dot instead of loading texts.
+- **New:** public-transport routes from home without GPS; GPS start-up help; tickets from a screenshot; wallet tickets refresh; world clock back in Alarms; logins typed on the Mac.
+- **Fixed:** default phone app now sticks.
+
+## 1.3 – 14 Dec 2026
+- **New:** Chat via your own Matrix gateway (remowashere, #6, #7); windows follow the colour scheme (green / black / light); TT9 included and set as keyboard.
+
+## 1.2 – 14 Dec 2026
+- **Changed:** Maps and Departures merged into one app; all apps and the setup assistant in English and German.
+
+## 1.1 – 14 Dec 2026
+- **New:** home address in Maps (0), shared location, first apps bilingual.
+- **Fixed:** findings from the whole-package review.
+
+## 1.0 – 14 Dec 2026
+- First preview: the Punkt fixes and the new apps, setup assistant for the Mac.
