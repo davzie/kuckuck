@@ -10,13 +10,18 @@ background that doesn't have to. Also runs as a plain app package on other Andro
 The apps follow the phone's language (English, or German if the phone is set to German); the setup assistant
 follows the computer's language. Key shortcuts: [GUIDE.md](GUIDE.md).
 
-**On the MP02** (320×240, emulator screenshots with sample data):
+**On the MP02** (320×240, emulator screenshots of the current version with sample data; bottom row: background and signal colours):
 
-<img src="site/bilder/en/start.png" width="240"> <img src="site/bilder/en/menue.png" width="240"> <img src="site/bilder/en/wetter.png" width="240"> <img src="site/bilder/en/karte.png" width="240">
+<table>
+<tr><td><img src="site/bilder/en/start.png" width="200" alt="Home screen"><br><sub>Home screen</sub></td><td><img src="site/bilder/en/menue.png" width="200" alt="Menu"><br><sub>Menu</sub></td><td><img src="site/bilder/en/telefon.png" width="200" alt="Call log"><br><sub>Call log</sub></td><td><img src="site/bilder/en/faden.png" width="200" alt="Messages"><br><sub>Messages</sub></td></tr>
+<tr><td><img src="site/bilder/en/kontakte.png" width="200" alt="Contacts"><br><sub>Contacts</sub></td><td><img src="site/bilder/en/uhr.png" width="200" alt="Clock"><br><sub>Clock</sub></td><td><img src="site/bilder/en/wetter.png" width="200" alt="Weather"><br><sub>Weather</sub></td><td><img src="site/bilder/en/karte.png" width="200" alt="Map"><br><sub>Map</sub></td></tr>
+<tr><td><img src="site/bilder/en/fahrt.png" width="200" alt="By bus and train"><br><sub>By bus and train</sub></td><td><img src="site/bilder/en/hoeren.png" width="200" alt="Audio"><br><sub>Audio</sub></td><td><img src="site/bilder/en/notizen.png" width="200" alt="Notes"><br><sub>Notes</sub></td><td><img src="site/bilder/en/fokus.png" width="200" alt="Focus"><br><sub>Focus</sub></td></tr>
+<tr><td><img src="site/bilder/en/farbe_gruen_weiss.png" width="200" alt="Punkt green, signal white"><br><sub>Punkt green, signal white</sub></td><td><img src="site/bilder/en/farbe_schwarz_bernstein.png" width="200" alt="Black, amber"><br><sub>Black, amber</sub></td><td><img src="site/bilder/en/farbe_schwarz_gruen.png" width="200" alt="Black, green"><br><sub>Black, green</sub></td><td><img src="site/bilder/en/farbe_schwarz_blau.png" width="200" alt="Black, blue"><br><sub>Black, blue</sub></td></tr>
+</table>
 
 **On other Android keypad phones** (720×1280 and 480×640):
 
-<img src="site/bilder/andere/en_720x1280_ruhe.png" width="150"> <img src="site/bilder/andere/en_720x1280_menue.png" width="150"> <img src="site/bilder/andere/en_480x640_ruhe.png" width="200">
+<table><tr><td><img src="site/bilder/andere/en_720x1280_ruhe.png" width="150"><br><sub>Idle screen 720×1280</sub></td><td><img src="site/bilder/andere/en_720x1280_menue.png" width="150"><br><sub>Menu 720×1280</sub></td><td><img src="site/bilder/andere/en_480x640_ruhe.png" width="200"><br><sub>Idle screen 480×640</sub></td></tr></table>
 
 ## At a glance
 Version history: [CHANGELOG.md](CHANGELOG.md) · latest: **2.1.1** (17 Dec 2026)

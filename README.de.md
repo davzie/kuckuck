@@ -5,13 +5,18 @@
 Ziel: die Gestaltung von Punkt behalten (Aufbau, Töne, Taube), Punkts fehlerhafte Apps durch eigene, sparsame ersetzen und neue ergänzen („kuckuck“, früher „MP02 Rebirth“).
 Leitregel: so wenig Akkuverbrauch wie möglich – nichts läuft im Hintergrund, was nicht muss.
 
-**Auf dem MP02** (320×240, Emulator-Aufnahmen mit Beispieldaten):
+**Auf dem MP02** (320×240, Emulator-Aufnahmen des aktuellen Stands mit Beispieldaten; unten: Grund- und Signalfarben):
 
-<img src="site/bilder/start.png" width="240"> <img src="site/bilder/menue.png" width="240"> <img src="site/bilder/wetter.png" width="240"> <img src="site/bilder/karte.png" width="240">
+<table>
+<tr><td><img src="site/bilder/start.png" width="200" alt="Startbildschirm"><br><sub>Startbildschirm</sub></td><td><img src="site/bilder/menue.png" width="200" alt="Menü"><br><sub>Menü</sub></td><td><img src="site/bilder/telefon.png" width="200" alt="Anrufliste"><br><sub>Anrufliste</sub></td><td><img src="site/bilder/faden.png" width="200" alt="Nachrichten"><br><sub>Nachrichten</sub></td></tr>
+<tr><td><img src="site/bilder/kontakte.png" width="200" alt="Kontakte"><br><sub>Kontakte</sub></td><td><img src="site/bilder/uhr.png" width="200" alt="Uhr"><br><sub>Uhr</sub></td><td><img src="site/bilder/wetter.png" width="200" alt="Wetter"><br><sub>Wetter</sub></td><td><img src="site/bilder/karte.png" width="200" alt="Karte"><br><sub>Karte</sub></td></tr>
+<tr><td><img src="site/bilder/fahrt.png" width="200" alt="Mit Bus und Bahn"><br><sub>Mit Bus und Bahn</sub></td><td><img src="site/bilder/hoeren.png" width="200" alt="Hören"><br><sub>Hören</sub></td><td><img src="site/bilder/notizen.png" width="200" alt="Notizen"><br><sub>Notizen</sub></td><td><img src="site/bilder/fokus.png" width="200" alt="Fokus"><br><sub>Fokus</sub></td></tr>
+<tr><td><img src="site/bilder/farbe_gruen_weiss.png" width="200" alt="Punkt-Grün, Signal weiß"><br><sub>Punkt-Grün, Signal weiß</sub></td><td><img src="site/bilder/farbe_schwarz_bernstein.png" width="200" alt="Schwarz, Bernstein"><br><sub>Schwarz, Bernstein</sub></td><td><img src="site/bilder/farbe_schwarz_gruen.png" width="200" alt="Schwarz, Grün"><br><sub>Schwarz, Grün</sub></td><td><img src="site/bilder/farbe_schwarz_blau.png" width="200" alt="Schwarz, Blau"><br><sub>Schwarz, Blau</sub></td></tr>
+</table>
 
 **Auf anderen Android-Tastentelefonen** (720×1280 und 480×640):
 
-<img src="site/bilder/andere/de_720x1280_ruhe.png" width="150"> <img src="site/bilder/andere/de_720x1280_menue.png" width="150"> <img src="site/bilder/andere/de_480x640_ruhe.png" width="200">
+<table><tr><td><img src="site/bilder/andere/de_720x1280_ruhe.png" width="150"><br><sub>Ruhebildschirm 720×1280</sub></td><td><img src="site/bilder/andere/de_720x1280_menue.png" width="150"><br><sub>Menü 720×1280</sub></td><td><img src="site/bilder/andere/de_480x640_ruhe.png" width="200"><br><sub>Ruhebildschirm 480×640</sub></td></tr></table>
 
 ## Überblick
 Versionsgeschichte: [CHANGELOG.de.md](CHANGELOG.de.md) · aktuell: **2.1.1** (17.12.2026)
