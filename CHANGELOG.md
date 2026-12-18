@@ -4,7 +4,7 @@
 
 | Version | Date | Summary |
 |---|---|---|
-| unreleased | – | Audio: music albums start at track 1 (#14) |
+| [2.2](https://github.com/moschle/kuckuck/releases/tag/v2.2) | 18 Dec 2026 | Other phones: own apps in the folder, duplicate question, network block; processor check |
 | [2.1.1](https://github.com/moschle/kuckuck/releases/tag/v2.1.1) | 17 Dec 2026 | Other phones: status bar, idle screen like Punkt's, example phones |
 | [2.1](https://github.com/moschle/kuckuck/releases/tag/v2.1) | 17 Dec 2026 | Chat open line, noise filter, contacts everywhere |
 | [2.0.3](https://github.com/moschle/kuckuck/releases/tag/v2.0.3) | 16 Dec 2026 | Unlocking in the assistant (experimental) |
@@ -17,9 +17,12 @@
 | [1.1](https://github.com/moschle/kuckuck/releases/tag/v1.1-preview) | 14 Dec 2026 | Home address in Maps, first apps bilingual |
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
 
-## Unreleased
-- **Changed:** Audio – music albums always start at track 1; audiobooks, podcasts and radio keep their position (#14, remowashere).
-
+## 2.2 – 18 Dec 2026
+- **New (other phones, preview, tried in the emulator only):** the phone's own apps appear in the Applications folder, alphabetically; # in the folder moves an app into the menu and back.
+- **New (installer, other phones):** asks when the phone already has its own music, calendar, alarm or weather app (add kuckuck, or keep only the existing one); detects a network block for apps (`restricted_networking_mode`) and lifts it on request; remembers the previous phone and SMS app. `deinstallieren.sh` undoes all of this.
+- **Fixed:** bundled third-party apps are checked against the phone's processor; AnkiDroid (32-bit only) is skipped with a note instead of an install error.
+- **Changed:** Audio – music albums start at track 1 (#14); volume with up/down in the player (#11). Unlocking script improvements (#12), all by remowashere.
+- MP02: unchanged.
 ## 2.1.1 – 17 Dec 2026
 - **New (other phones):** status bar with time, Wi-Fi, signal dots and battery in the two greys of the design; idle screen like Punkt's (count in a circle, bell before the alarm); optional weather or world clock (Settings › Display › Idle screen); notifications as count in a circle or signal dot.
 - **Fixed:** no half-cut rows at the top or bottom of lists on other phones.

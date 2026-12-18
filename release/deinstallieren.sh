@@ -11,6 +11,12 @@ if ist_mp02; then
   adb shell telecom set-default-dialer com.android.dialer >/dev/null 2>&1
   adb shell settings put secure sms_default_application com.android.mms
 fi
+if ! ist_mp02; then   # andere Telefone: die vorherige Telefon- und SMS-App wieder als Standard (siehe vorher_merken)
+  d=$(adb shell settings get global mp02_dialer_vorher </dev/null | tr -d '\r'); m=$(adb shell settings get global mp02_sms_vorher </dev/null | tr -d '\r')
+  case "$d" in null|"") ;; *) adb shell telecom set-default-dialer "$d" >/dev/null 2>&1; adb shell cmd role add-role-holder --user 0 android.app.role.DIALER "$d" >/dev/null 2>&1 ;; esac
+  case "$m" in null|"") ;; *) adb shell settings put secure sms_default_application "$m"; adb shell cmd role add-role-holder --user 0 android.app.role.SMS "$m" >/dev/null 2>&1 ;; esac
+  adb shell settings delete global mp02_dialer_vorher >/dev/null; adb shell settings delete global mp02_sms_vorher >/dev/null
+fi
 adb shell settings put global mp02_farbe 0
 ist_mp02 && adb shell settings put secure accessibility_display_inversion_enabled 0
 ist_mp02 && adb shell settings delete secure enabled_accessibility_services
@@ -22,6 +28,9 @@ if ist_mp02; then
   adb shell settings put system vibrate_when_ringing 0
   adb shell settings put global low_power_trigger_level 15
   adb shell settings put secure night_display_activated 0
+fi
+if [ "$(adb shell settings get global mp02_netz_vorher </dev/null | tr -d '\r')" = 1 ]; then   # Netzsperre wie vorher (siehe netzsperre_pruefen)
+  adb shell settings put global restricted_networking_mode 1; adb shell settings delete global mp02_netz_vorher
 fi
 adb shell settings put global low_power 0                    # falls der Ruhemodus des Helfers noch an war
 adb shell settings put global zen_mode 0                     # falls die Schlafenszeit des Weckers gerade „Nicht stören“ hielt

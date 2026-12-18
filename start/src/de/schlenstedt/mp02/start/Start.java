@@ -290,15 +290,35 @@ public class Start extends Activity {
             if (Punkt.MP02 && j < 3) continue;   // MP02: Telefon, Nachrichten, Kontakte liegen auf Anruftaste und F1/F3 (wie Punkt)
             it.add(new Punkt.Item(j < namen.length ? namen[j] : a[0], null, pm.getLaunchIntentForPackage(p)));
         }
+        // Andere Telefone: auch fremde Apps (Hersteller, selbst installiert) im Ordner; # waehlt „Im Menue zeigen“.
+        // Das MP02 bleibt bei der festen Liste.
+        Set<String> imMenue = getSharedPreferences("menue", MODE_PRIVATE).getStringSet("zeigen", new HashSet<String>());
+        if (!Punkt.MP02) {
+            Set<String> schon = new HashSet<>();
+            for (Punkt.Item x : it) schon.add(pkt(x));
+            Intent q = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(q, 0)) {
+                String p = r.activityInfo.packageName;
+                if (bekannt.contains(p) || schon.contains(p) || p.startsWith("de.schlenstedt.mp02")) continue;
+                Intent l = pm.getLaunchIntentForPackage(p);
+                if (l == null) continue;
+                schon.add(p);
+                it.add(new Punkt.Item(r.loadLabel(pm).toString(), imMenue.contains(p) ? getString(R.string.in_menu) : null, l));
+            }
+        }
         // Wie Punkt: oben Punkts eigene Eintraege in Punkts Reihenfolge, alle weiteren Apps im Ordner „Anwendungen“ (wie beim MP02A)
         final List<String> vorn = new ArrayList<>();
         for (int j = 0; j < 3; j++) { String p = paket(APPS[j]); if (p != null) vorn.add(p); }   // Telefon, Nachrichten, Kontakte (nicht auf dem MP02)
         for (String q : new String[]{"de.schlenstedt.mp02.kalender", "ch.punkt.mp02.calendar", WECKER, "com.android.deskclock", NOTIZEN, "com.android.simnote",
                 "de.schlenstedt.mp02.rechner", "com.android.calculator2", HELFER, SETTINGS}) vorn.add(q);
         List<Punkt.Item> oben = new ArrayList<>(), rest = new ArrayList<>();
-        for (Punkt.Item x : it) (vorn.indexOf(pkt(x)) >= 0 ? oben : rest).add(x);
+        List<Punkt.Item> gewaehlt = new ArrayList<>();
+        for (Punkt.Item x : it) (vorn.indexOf(pkt(x)) >= 0 ? oben : imMenue.contains(pkt(x)) && !imOrdner ? gewaehlt : rest).add(x);
+        if (imOrdner) for (Punkt.Item x : it) if (imMenue.contains(pkt(x)) && vorn.indexOf(pkt(x)) < 0) rest.add(x);
         java.util.Collections.sort(oben, (x, y) -> vorn.indexOf(pkt(x)) - vorn.indexOf(pkt(y)));
         java.util.Collections.sort(rest, (x, y) -> x.text.compareToIgnoreCase(y.text));
+        java.util.Collections.sort(gewaehlt, (x, y) -> x.text.compareToIgnoreCase(y.text));
+        if (!imOrdner) for (Punkt.Item x : gewaehlt) oben.add(new Punkt.Item(x.text, null, x.tag));
         if (imOrdner) { liste.set(rest, ordnerSel); return; }
         if (!rest.isEmpty()) oben.add(new Punkt.Item(getString(R.string.applications), null, "ordner"));
         liste.set(oben, menueSel);
@@ -701,6 +721,15 @@ public class Start extends Activity {
                 if (ansicht == MELDUNGEN && liste.selected() == 0) { zeige(RUHE); return true; } // wie das Original
                 liste.move(-1); bewegt(); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); bewegt(); return true;
+            case KeyEvent.KEYCODE_POUND:   // im Ordner: App ins Menue holen oder wieder heraus (nur andere Telefone)
+                if (ansicht == MENUE && imOrdner && !Punkt.MP02 && liste.current() != null) {
+                    String p = pkt(liste.current());
+                    Set<String> z = new HashSet<>(getSharedPreferences("menue", MODE_PRIVATE).getStringSet("zeigen", new HashSet<String>()));
+                    boolean rein = z.add(p); if (!rein) z.remove(p);
+                    getSharedPreferences("menue", MODE_PRIVATE).edit().putStringSet("zeigen", z).apply();
+                    hinweis(getString(rein ? R.string.shown_in_menu : R.string.only_in_folder)); menue();
+                }
+                return true;
             case KeyEvent.KEYCODE_BACK:
                 if (ansicht == MENUE && imOrdner) { imOrdner = false; menue(); return true; }   // aus dem Ordner zurueck ins Menue
                 zeige(RUHE); return true;

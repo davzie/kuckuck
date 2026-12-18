@@ -19,7 +19,7 @@ Leitregel: so wenig Akkuverbrauch wie möglich – nichts läuft im Hintergrund,
 <table><tr><td><img src="site/bilder/andere/de_720x1280_ruhe.png" width="150"><br><sub>Ruhebildschirm 720×1280</sub></td><td><img src="site/bilder/andere/de_720x1280_menue.png" width="150"><br><sub>Menü 720×1280</sub></td><td><img src="site/bilder/andere/de_480x640_ruhe.png" width="200"><br><sub>Ruhebildschirm 480×640</sub></td></tr></table>
 
 ## Überblick
-Versionsgeschichte: [CHANGELOG.de.md](CHANGELOG.de.md) · aktuell: **2.1.1** (17.12.2026)
+Versionsgeschichte: [CHANGELOG.de.md](CHANGELOG.de.md) · aktuell: **2.2** (18.12.2026)
 
 **Installationsstufen** (Assistent am Mac): 1 · Punkt repariert – Punkts Apps bleiben, nur die Fehler werden behoben · 2 · Apps nach
 Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extras – Hintergrund- und Signalfarbe. Die Apps lassen sich mit
@@ -36,6 +36,8 @@ Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extra
 | Chat mit offener Leitung, Rauschfilter, Kontakte in Chat/Kalender/Karte | ✓ seit 2.1 | ✓ seit 2.1 |
 | Farben (Grün / Schwarz / Hell, Signalfarbe) | ✓ | ✓ |
 | Entsperren im Assistenten (experimentell) | ✓ seit 2.0.3 | nicht nötig |
+| Eigene Apps des Telefons im Ordner Anwendungen, # holt eine ins Menü | – (feste Liste) | ✓ seit 2.2 (Vorschau) |
+| Installer: fragt nach, wenn das Telefon schon Musik, Kalender, Wecker oder Wetter hat; hebt auf Wunsch eine Netzsperre für Apps auf (deinstallieren.sh stellt sie wieder her) | – | ✓ seit 2.2 (Vorschau) |
 
 **Behobene Punkt-Fehler** (MP02; alle seit den 1.x-Vorschauen; *im Test* = gebaut, am Gerät noch nicht bestätigt)
 
@@ -62,7 +64,8 @@ Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extra
 - Hören: Auf dem MP02 kann Musik nach einem Titelwechsel stumm bleiben (Offload-Ausgang neu geöffnet). Lösungsvorschlag in #13, in Prüfung.
 - Entsperren (2.0.3) ist experimentell: Es löscht alle Daten, und beim MP02 ist keine Fastboot-Tastenkombination bekannt.
 - Der Chat braucht eine eigene Matrix-Gateway (`server/mp02-gateway`); ohne sie hat er keinen Server.
-- Die Beispieltelefone unten sind ungetestet; getestet ist nur das Punkt MP02.
+- Die Beispieltelefone unten sind ungetestet; getestet ist nur das Punkt MP02. Die Neuerungen aus 2.2 für andere Telefone liefen nur im Emulator (480×640 und 640×960), nicht auf einem echten Qin.
+- AnkiDroid im Paket ist nur 32 Bit; auf Telefonen ohne 32-Bit-Unterstützung überspringt der Installer es mit Hinweis (AnkiDroid selbst installieren).
 - Die Weltuhr auf dem Ruhebildschirm nutzt kuckucks eigene Weltuhr und fehlt deshalb auf dem MP02, wo Punkts Uhr-App läuft.
 
 ## Apps

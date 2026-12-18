@@ -4,7 +4,7 @@
 
 | Version | Datum | Kurz |
 |---|---|---|
-| unveröffentlicht | – | Hören: Musikalben beginnen bei Titel 1 (#14) |
+| [2.2](https://github.com/moschle/kuckuck/releases/tag/v2.2) | 18.12.2026 | Andere Telefone: eigene Apps im Ordner, Dopplungsfrage, Netzsperre; Prozessorprüfung |
 | [2.1.1](https://github.com/moschle/kuckuck/releases/tag/v2.1.1) | 17.12.2026 | Andere Telefone: Statusbalken, Ruhebildschirm wie bei Punkt, Beispieltelefone |
 | [2.1](https://github.com/moschle/kuckuck/releases/tag/v2.1) | 17.12.2026 | Chat mit offener Leitung, Rauschfilter, Kontakte überall |
 | [2.0.3](https://github.com/moschle/kuckuck/releases/tag/v2.0.3) | 16.12.2026 | Entsperren im Assistenten (experimentell) |
@@ -17,9 +17,12 @@
 | [1.1](https://github.com/moschle/kuckuck/releases/tag/v1.1-preview) | 14.12.2026 | Zuhause in der Karte, erste Apps zweisprachig |
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14.12.2026 | Erste Vorschau („MP02 Rebirth“) |
 
-## Unveröffentlicht
-- **Geändert:** Hören – Musikalben beginnen immer bei Titel 1; Hörbücher, Podcasts und Radio behalten ihre Stelle (#14, remowashere).
-
+## 2.2 – 18.12.2026
+- **Neu (andere Telefone, Vorschau, nur im Emulator erprobt):** Die eigenen Apps des Telefons stehen alphabetisch im Ordner Anwendungen; # im Ordner holt eine App ins Menü und wieder heraus.
+- **Neu (Installer, andere Telefone):** fragt nach, wenn das Telefon schon eine eigene Musik-, Kalender-, Wecker- oder Wetter-App hat (kuckuck dazu oder nur die vorhandene); erkennt eine Netzsperre für Apps (`restricted_networking_mode`) und hebt sie auf Wunsch auf; merkt sich die bisherige Telefon- und SMS-App. `deinstallieren.sh` macht all das rückgängig.
+- **Behoben:** Mitgelieferte fremde Apps werden gegen den Prozessor des Telefons geprüft; AnkiDroid (nur 32 Bit) wird mit Hinweis übersprungen statt mit Fehlermeldung.
+- **Geändert:** Hören – Musikalben beginnen bei Titel 1 (#14), Lautstärke mit hoch/runter im Player (#11). Verbesserungen am Entsperren (#12), alles von remowashere.
+- MP02: unverändert.
 ## 2.1.1 – 17.12.2026
 - **Neu (andere Telefone):** Statusbalken mit Uhrzeit, WLAN, Empfangspunkten und Akku in den zwei Grautönen; Ruhebildschirm wie bei Punkt (Zahl im Kreis, Glocke vor dem Wecker); wahlweise Wetter oder Weltuhr (Einstellungen › Anzeige › Ruhebildschirm); Hinweise als Zahl im Kreis oder Signalpunkt.
 - **Behoben:** keine angeschnittenen Zeilen oben und unten in Listen auf anderen Telefonen.

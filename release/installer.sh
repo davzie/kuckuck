@@ -12,18 +12,6 @@ schritt() { echo; echo "${G}● $1${A}"; }
 frage() { read -r -p "  $1 $(tx "[j/n]" "[y/n]") " x; case "$x" in j|J|y|Y) return 0 ;; *) return 1 ;; esac; }
 weiter() { read -r -p "${D}  $(tx "Enter = weiter" "Enter = continue") ${A}" _; }
 stopp() { echo "  ✕ $1"; exit 1; }
-# Wartet $1 Sekunden und zeigt die Restzeit. Eine stumme Pause sieht sonst aus wie ein Haenger –
-# und wer den Assistenten dann abbricht, steht schlechter da als wer wartet.
-warten() {   # $1 = Sekunden, $2 = Text davor
-  local rest=$1
-  while [ "$rest" -gt 0 ]; do
-    if [ -t 1 ]; then printf "\r${D}  %s %s${A}\033[K" "$2" "$(tx "noch ${rest} s" "${rest} s left")"
-    elif [ $((rest % 30)) = 0 ]; then printf '  %s %s\n' "$2" "$(tx "noch ${rest} s" "${rest} s left")"; fi
-    sleep 1; rest=$((rest - 1))
-  done
-  [ -t 1 ] && printf "\r\033[K"
-  return 0
-}
 PAUSE=${PAUSE:-120}
 
 clear
@@ -59,18 +47,12 @@ schritt "2/8  $(tx "Telefon verbinden" "Connect the phone")"
 if [ "$MP02_SPRACHE" = de ]; then cat <<'TXT'
   Am MP02:  Einstellungen › Info › 7× „Build-Nummer“ → Entwickleroptionen an
             Einstellungen › System › Entwickleroptionen › „USB-Debugging“ an
-            Einstellungen › System › Entwickleroptionen › „OEM-Entsperrung“ an
-  Beide Schalter werden gebraucht. Ohne „OEM-Entsperrung“ laeuft alles bis Schritt 5
-  und bleibt dann stehen: das Telefon laesst sich dann nicht entsperren.
   Kabel direkt an den Rechner. Auf dem Telefon „Zulassen“ bestaetigen.
   Mac: Fragt er, ob das Zubehoer verbunden werden darf → „Erlauben“.
 TXT
 else cat <<'TXT'
   On the MP02:  Settings › About › tap “Build number” 7× → developer options on
                 Settings › System › Developer options › “USB debugging” on
-                Settings › System › Developer options › “OEM unlocking” on
-  Both switches are needed. Without “OEM unlocking” everything runs to step 5
-  and then stops: the phone cannot be unlocked after that.
   Cable straight into the computer. Confirm “Allow” on the phone.
   Mac: if it asks whether the accessory may connect → “Allow”.
 TXT
@@ -89,29 +71,6 @@ else
   [ "$PAUSE" = 120 ] && PAUSE=3              # die langen Pausen schonen nur den alten MP02-Akku
 fi
 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' </dev/null
-
-# Beide Schalter bestaetigen, bevor es weitergeht. Wer nur USB-Debugging anmacht, merkt das Fehlen der
-# OEM-Entsperrung sonst erst in Schritt 5 – nach vielen Minuten, und dann ist nichts zu machen.
-gp() { adb shell getprop "$1" </dev/null 2>/dev/null | tr -d '\r'; }
-schalter_pruefen() {
-  tx "  ok: USB-Debugging an (das Telefon antwortet)" "  ok: USB debugging on (the phone answers)"
-  ist_mp02 || return 0
-  [ "$(gp ro.boot.flash.locked)" = 0 ] && {        # schon entsperrt: der Schalter spielt keine Rolle mehr
-    tx "  ok: Bootloader ist schon entsperrt" "  ok: bootloader is already unlocked"; return 0; }
-  [ "$(gp ro.oem_unlock_supported)" = true ] || {  # Geraet kennt den Schalter nicht (z. B. MP02 NG)
-    tx "  Hinweis: Dieses Geraet bietet keine OEM-Entsperrung." "  Note: this device offers no OEM unlocking."; return 0; }
-  while [ "$(gp sys.oem_unlock_allowed)" != 1 ]; do
-    echo
-    tx "  Es fehlt der zweite Schalter: „OEM-Entsperrung“." "  The second switch is missing: “OEM unlocking”."
-    tx "    Einstellungen › System › Entwickleroptionen › „OEM-Entsperrung“ an" \
-       "    Settings › System › Developer options › “OEM unlocking” on"
-    tx "  Ohne ihn laeuft alles bis Schritt 5 und bleibt dann stehen." \
-       "  Without it everything runs to step 5 and then stops."
-    weiter   # Enter = noch einmal nachsehen
-  done
-  tx "  ok: OEM-Entsperrung an" "  ok: OEM unlocking on"
-}
-schalter_pruefen
 
 schritt "3/8  $(tx "Akku" "Battery")"
 lvl=$(adb shell dumpsys battery </dev/null | awk '/level/{print $2; exit}' | tr -d '\r')
@@ -167,12 +126,7 @@ fi
 
 schritt "5/8  $(tx "Apps aufspielen (je ${PAUSE} s Pause)" "Installing apps (${PAUSE} s pause each)")"
 up() { adb shell cat /proc/uptime 2>/dev/null </dev/null | cut -d. -f1; }
-# Das Telefon soll nach dem Start 5 Minuten gelaufen sein. Mit Restzeit, damit das Warten nicht wie ein Haenger aussieht.
-u=$(up)
-while ist_mp02 && [ "${u:-300}" -lt 300 ] 2>/dev/null; do
-  warten "$((300 - u))" "$(tx "Telefon kommt nach dem Start zur Ruhe," "Phone is settling down after starting,")"
-  u=$(up)
-done
+while ist_mp02 && [ "$(up)" -lt 300 ] 2>/dev/null; do tx "  Telefon kommt nach dem Start zur Ruhe …" "  Phone is settling down after starting …"; sleep 30; done
 # Reihenfolge: AnkiDroid (Voraussetzung fuer Anki), dann die Apps wie in apps.txt; was im Paket fehlt, wird uebersprungen
 dateien=""
 if [ "$STUFE" = 1 ]; then
@@ -185,6 +139,11 @@ else
   for a in $(namen); do
     [ "$a" = helfer ] && continue
     [ -f "apps/$a.apk" ] || continue
+    if ! ist_mp02 && v=$(vorhandene_app "$a") && [ -n "$v" ]; then   # Dopplung: das Telefon hat schon eine eigene App dafuer
+      v=$(app_name "$v"); tx "  $a: auf dem Telefon gibt es schon $v." "  $a: the phone already has $v."
+      read -r -p "  $(tx "1 kuckuck dazu (die vorhandene bleibt im Ordner Anwendungen), 2 nur die vorhandene [Enter = 1]" "1 add kuckuck (the existing one stays in the Applications folder), 2 only the existing one [Enter = 1]"): " d
+      [ "${d:-1}" = 2 ] && continue
+    fi
     if frage "$(printf '%-12s' "$a")"; then
       [ "$a" = karten ] && [ -f apps/0_ankidroid.apk ] && dateien="apps/0_ankidroid.apk $dateien"   # Voraussetzung fuer Karten
       dateien="$dateien apps/$a.apk"
@@ -192,6 +151,7 @@ else
   done
 fi
 alte_entfernen
+ist_mp02 || netzsperre_pruefen
 # Probe: Laesst das Telefon eigene Apps zu? Die kleinste App zuerst (Punkts Firmware sperrt „adb install“).
 probe=$(ls -S $dateien 2>/dev/null | tail -1)
 if [ -n "$probe" ]; then
@@ -209,10 +169,17 @@ if [ -n "$probe" ]; then
   esac
 fi
 for f in $dateien; do
-  n=$(basename "$f" .apk); vor=$(up)
+  n=$(basename "$f" .apk)
+  if ! apk_passt "$f"; then   # mitgelieferte fremde APK fuer einen anderen Prozessor (z. B. AnkiDroid nur 32 Bit)
+    printf "  %-12s " "$n"; tx "uebersprungen: gebaut fuer $APK_ABIS, das Telefon kann $TEL_ABIS." "skipped: built for $APK_ABIS, the phone runs $TEL_ABIS."
+    [ "$n" = 0_ankidroid ] && tx "               AnkiDroid bitte selbst installieren (F-Droid oder Play Store); Anki von kuckuck nutzt es dann." \
+                                 "               Please install AnkiDroid yourself (F-Droid or Play Store); kuckuck's Anki then uses it."
+    continue
+  fi
+  vor=$(up)
   printf "  %-12s " "$n"; aus=$(adb install -r "$f" 2>&1 </dev/null); echo "$aus" | tail -1
   case "$aus" in *INSTALL_FAILED_NOT_SUPPORT*) stopp "$(tx "Installationssperre aktiv. Anleitung: $ENTSPERREN_URL" "Install gate active. Guide: $ENTSPERREN_URL")" ;; esac
-  warten "$PAUSE" "$(tx "Pause, damit der alte Akku mitkommt," "Pause, to go easy on the old battery,")"
+  sleep "$PAUSE"
   nach=$(up); { [ -z "$nach" ] || [ "$nach" -lt "$vor" ]; } && stopp "$(tx "Telefon ist neu gestartet. 5 Minuten warten und den Assistenten erneut starten." "The phone restarted. Wait 5 minutes and start the assistant again.")"
 done
 

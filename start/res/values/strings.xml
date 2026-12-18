@@ -76,5 +76,8 @@
     <string name="no_signal">No signal</string>
     <string name="new_version">kuckuck %s is out</string>
     <string name="new_version_how">Install from your computer</string>
+    <string name="in_menu">in menu</string>
+    <string name="shown_in_menu">Shown in the menu</string>
+    <string name="only_in_folder">Only in the folder</string>
     <string name="applications">Applications</string>
 </resources>

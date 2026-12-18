@@ -136,9 +136,17 @@ startseite_setzen() {
 
 # Ab Android 10 vergibt das System Standard-Apps als „Rollen“; auf dem MP02 (Android 8.1) gibt es den Befehl nicht (bleibt still).
 rolle() { adb shell cmd role add-role-holder --user 0 "android.app.role.$1" "$2" </dev/null >/dev/null 2>&1; }
+# Bisherige Standard-Telefon- und SMS-App merken (nur einmal, nie unsere eigene)
+vorher_merken() {
+  local d m
+  d=$(adb shell telecom get-default-dialer </dev/null | tr -d '\r'); m=$(adb shell settings get secure sms_default_application </dev/null | tr -d '\r')
+  case "$(adb shell settings get global mp02_dialer_vorher </dev/null | tr -d '\r')" in null|"") case "$d" in null|""|"$P".*) ;; *) adb shell settings put global mp02_dialer_vorher "$d" </dev/null ;; esac ;; esac
+  case "$(adb shell settings get global mp02_sms_vorher </dev/null | tr -d '\r')" in null|"") case "$m" in null|""|"$P".*) ;; *) adb shell settings put global mp02_sms_vorher "$m" </dev/null ;; esac ;; esac
+}
 # standard_setzen [ohne_start]: Stufe 2 setzt nur Telefon und Nachrichten, der neue Startbildschirm gehoert zu Stufe 3
 standard_setzen() {
   local da; da=$(adb shell pm list packages "$P" </dev/null | tr -d '\r')
+  vorher_merken   # bisherige Telefon- und SMS-App, damit deinstallieren.sh sie zuruecksetzen kann
   [ "${1:-}" = ohne_start ] || case "$da" in *"$P.start"*) rolle HOME "$P.start"; startseite_setzen ;; esac
   case "$da" in *"$P.telefon"*) adb shell telecom set-default-dialer "$P.telefon" </dev/null >/dev/null 2>&1; rolle DIALER "$P.telefon" ;; esac
   case "$da" in *"$P.nachrichten"*)
@@ -188,4 +196,55 @@ chat_zugang_senden() {
   { printf 'url=%s\ntoken=%s\n' "$1" "$2"; [ -n "${3:-}" ] && printf 'cf_id=%s\ncf_secret=%s\n' "$3" "${4:-}"; } \
     | adb shell 'mkdir -p /sdcard/Download && cat > /sdcard/Download/mp02_chat.txt' 2>/dev/null
   adb shell 'test -s /sdcard/Download/mp02_chat.txt && echo ok' </dev/null 2>/dev/null | tr -d '\r' | grep -q ok
+}
+
+# Andere Telefone: gibt es fuer eine kuckuck-App schon eine eigene App des Telefons? Gibt das Paket aus (oder nichts).
+vorhandene_app() {
+  local q
+  case "$1" in
+    hoeren)   q="-a android.intent.action.MAIN -c android.intent.category.APP_MUSIC" ;;
+    kalender) q="-a android.intent.action.MAIN -c android.intent.category.APP_CALENDAR" ;;
+    wecker)   q="-a android.intent.action.SET_ALARM" ;;
+    wetter)   adb shell pm list packages </dev/null | tr -d '\r' | sed 's/^package://' | grep -i weather | grep -v '^de\.schlenstedt' | head -1; return ;;
+    *) return ;;
+  esac
+  adb shell cmd package query-activities --brief $q </dev/null | tr -d '\r' | awk '/\//{print $1}' | cut -d/ -f1 | grep -v '^de\.schlenstedt' | head -1
+}
+
+# Netzsperre mancher Telefone (z. B. Qin): Android 11 kennt „restricted_networking_mode“, dann haben neue Apps kein Netz.
+# Der alte Wert wird gemerkt (mp02_netz_vorher), deinstallieren.sh stellt ihn wieder her.
+netzsperre_pruefen() {
+  local v; v=$(adb shell settings get global restricted_networking_mode </dev/null | tr -d '\r')
+  [ "$v" = 1 ] || return 0
+  tx "  Dieses Telefon sperrt das Netz fuer neue Apps (restricted_networking_mode = 1)." \
+     "  This phone blocks the network for new apps (restricted_networking_mode = 1)."
+  tx "  Ohne Netz gehen Wetter, Karte, Kalender-Abgleich und Chat nicht." "  Without network, Weather, Map, calendar sync and Chat do not work."
+  if frage "$(tx "Sperre aufheben? (rueckgaengig mit deinstallieren.sh)" "Lift the block? (undo with deinstallieren.sh)")"; then
+    adb shell settings put global mp02_netz_vorher 1 </dev/null
+    adb shell settings put global restricted_networking_mode 0 </dev/null && tx "  ok: aufgehoben" "  ok: lifted"
+  fi
+}
+
+# Passt eine APK zum Prozessor des Telefons? APKs ohne eigene Bibliotheken passen immer.
+apk_passt() {
+  local libs abis a
+  libs=$(unzip -Z1 "$1" 'lib/*' 2>/dev/null | cut -d/ -f2 | sort -u)
+  [ -z "$libs" ] && return 0
+  abis=$(adb shell getprop ro.product.cpu.abilist </dev/null | tr -d '\r' | tr ',' ' ')
+  for a in $libs; do case " $abis " in *" $a "*) return 0 ;; esac; done
+  APK_ABIS=$(echo $libs); TEL_ABIS=$abis; return 1
+}
+
+# Lesbarer Name einer App fuer die Dopplungsfrage: bekannte Pakete mit Namen, sonst der letzte Teil des Paketnamens.
+# (Den echten Namen kennt nur die APK; ohne aapt auf dem Rechner bleibt es bei dieser Naeherung.)
+app_name() {
+  local n
+  case "$1" in
+    com.android.calendar|com.google.android.calendar|com.samsung.android.calendar) n=$(tx "Kalender" "Calendar") ;;
+    com.android.deskclock|com.google.android.deskclock) n=$(tx "Uhr" "Clock") ;;
+    com.android.music|com.google.android.music|com.google.android.apps.youtube.music) n=$(tx "Musik" "Music") ;;
+    *weather*) n=$(tx "Wetter" "Weather") ;;
+    *) n=$(echo "$1" | awk -F. '{print $NF}') ;;
+  esac
+  echo "$n ($1)"
 }

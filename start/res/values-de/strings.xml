@@ -76,5 +76,8 @@
     <string name="no_signal">Kein Signal</string>
     <string name="new_version">kuckuck %s ist da</string>
     <string name="new_version_how">Am Computer aufspielen</string>
+    <string name="in_menu">im Menü</string>
+    <string name="shown_in_menu">Im Menü gezeigt</string>
+    <string name="only_in_folder">Nur im Ordner</string>
     <string name="applications">Anwendungen</string>
 </resources>
