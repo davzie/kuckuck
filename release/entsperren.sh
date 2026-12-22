@@ -126,10 +126,15 @@ for w in "$DBG" "$FSCK"; do [ -x "$w" ] || stopp "$(tx "e2fsprogs fehlt (Mac: br
 # vdexExtractor liegt fuer Macs mit Apple-Chip in tools/. Gelernt: die Datei kann fehlen (geloescht, anderer Rechner).
 # Dann aus dem Quelltext bauen. Neuere clang-Fassungen brechen dessen make.sh mit -Werror ab (-Warray-parameter),
 # darum direkt make mit eigenen CFLAGS – so lief es am 22.12.2026 auf macOS.
+# Fester Stand statt "neuester": genau dieser Commit wurde gebaut und am echten MP02 benutzt.
+VDEX_COMMIT=78f283b60ab6991fa27eeaff7d7be16409401c08
 vdex_bauen() {
   local q="$PWD/tools/.vdexExtractor-src"
   rm -rf "$q"
-  git clone -q --depth 1 https://github.com/anestisb/vdexExtractor.git "$q" \
+  git init -q "$q" \
+    && git -C "$q" fetch -q --depth 1 https://github.com/anestisb/vdexExtractor.git "$VDEX_COMMIT" \
+    && git -C "$q" checkout -q --detach FETCH_HEAD \
+    && [ "$(git -C "$q" rev-parse HEAD)" = "$VDEX_COMMIT" ] \
     && make -C "$q/src" CC=clang CFLAGS="-std=gnu99 -O2 -Wno-error -Wno-everything -c" \
     && [ -x "$q/bin/vdexExtractor" ] && mkdir -p tools && cp "$q/bin/vdexExtractor" tools/vdexExtractor && rm -rf "$q"
 }
@@ -140,8 +145,8 @@ if [ ! -x "$VDEX" ]; then
     laeuft "$(tx "Baue vdexExtractor" "Building vdexExtractor")" vdex_bauen || { log_zeigen; stopp "$(tx "vdexExtractor liess sich nicht bauen." "Could not build vdexExtractor.")"; }
     VDEX="$PWD/tools/vdexExtractor"
   else
-    stopp "$(tx "vdexExtractor fehlt. Bauen: git clone https://github.com/anestisb/vdexExtractor && make -C vdexExtractor/src CC=clang CFLAGS=\"-std=gnu99 -O2 -Wno-error -Wno-everything -c\", dann vdexExtractor/bin/vdexExtractor nach tools/ kopieren." \
-                "vdexExtractor missing. Build it: git clone https://github.com/anestisb/vdexExtractor && make -C vdexExtractor/src CC=clang CFLAGS=\"-std=gnu99 -O2 -Wno-error -Wno-everything -c\", then copy vdexExtractor/bin/vdexExtractor into tools/.")"
+    stopp "$(tx "vdexExtractor fehlt. Bauen: git clone https://github.com/anestisb/vdexExtractor && git -C vdexExtractor checkout $VDEX_COMMIT && make -C vdexExtractor/src CC=clang CFLAGS=\"-std=gnu99 -O2 -Wno-error -Wno-everything -c\", dann vdexExtractor/bin/vdexExtractor nach tools/ kopieren." \
+                "vdexExtractor missing. Build it: git clone https://github.com/anestisb/vdexExtractor && git -C vdexExtractor checkout $VDEX_COMMIT && make -C vdexExtractor/src CC=clang CFLAGS=\"-std=gnu99 -O2 -Wno-error -Wno-everything -c\", then copy vdexExtractor/bin/vdexExtractor into tools/.")"
   fi
 fi
 command -v python3 >/dev/null || stopp "python3 fehlt / missing"
