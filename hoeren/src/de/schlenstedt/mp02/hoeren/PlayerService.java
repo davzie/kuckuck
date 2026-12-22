@@ -44,6 +44,7 @@ public class PlayerService extends Service {
     private boolean halter, blockerLaeuft; // halter: this phone needs the holder at all
     private boolean prepared, wantPlay, focus;
     Lib.Track track;
+    String interpret = ""; // Interpret bzw. Autor der laufenden Datei, "" = unbekannt
     int idx;
     float speed = 1f;
     int sleepStep;
@@ -214,6 +215,7 @@ public class PlayerService extends Service {
         prepared = false;
         wantPlay = autoplay;
         error = "";
+        interpretLesen(track, i);
         mp = new MediaPlayer();
         boolean stream = track.uris[i].startsWith("http");
         // With the holder (blockerStart(), msm8909 only) local files run via PCM, so the CPU must stay awake for them too.
@@ -240,6 +242,17 @@ public class PlayerService extends Service {
             error = getString(R.string.file_unreadable);
         }
         update();
+    }
+
+    /** Erst der Ordnername (Musik/Interpret/Album), dann, sobald gelesen, was in der Datei steht. Folgen und Sender nennen sich schon in der ersten Zeile. */
+    private void interpretLesen(Lib.Track t, int i) {
+        boolean musik = t.key.startsWith("m:"), buch = t.key.startsWith("b:");
+        interpret = musik && t.sub != null ? t.sub : "";
+        if (!musik && !buch) return;
+        new Thread(() -> {
+            String s = Lib.interpret(t.uris[i], buch);
+            if (!s.isEmpty()) h.post(() -> { if (track == t && idx == i) interpret = s; });
+        }, "interpret").start();
     }
 
     static final long VOM_ENDE = -1; // Startstelle: kurz vor Dateiende

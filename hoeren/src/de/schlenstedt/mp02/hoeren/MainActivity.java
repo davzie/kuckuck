@@ -355,13 +355,23 @@ public class MainActivity extends Activity {
             // Titel auf bis zu zwei Zeilen
             p.setTextSize(Punkt.ROW_T * k);
             String title = t.title;
+            float unten = 82; // Grundlinie der naechsten freien Zeile
             int n = p.breakText(title, true, w - Punkt.ROW_X - 6, null);
             if (n < title.length()) {
                 int sp = title.lastIndexOf(' ', n);
                 if (sp > 8) n = sp;
                 text(c, title.substring(0, n).trim(), Punkt.ROW_X, 58 * k, Punkt.ROW_T, Punkt.FG);
                 text(c, title.substring(n).trim(), Punkt.ROW_X, 84 * k, Punkt.ROW_T, Punkt.FG);
+                unten = 107;
             } else text(c, title, Punkt.ROW_X, 58 * k, Punkt.ROW_T, Punkt.FG);
+
+            // Interpret oder Autor grau unter dem Titel; lange Namen auf zwei Zeilen, wenn der Titel nur eine braucht.
+            // Heisst das Album wie der Interpret, steht der Name schon da.
+            if (!s.interpret.isEmpty() && !s.interpret.equalsIgnoreCase(title)) {
+                p.setTextSize(20 * k);
+                String[] z = unten > 82 ? new String[]{s.interpret} : Punkt.zweiZeilen(p, s.interpret, w - Punkt.ROW_X - 6);
+                for (int i = 0; i < z.length; i++) text(c, z[i], Punkt.ROW_X, (unten + i * 21) * k, 20, Punkt.DIM);
+            }
 
             long cur = s.position(), dur = s.duration();
             String state = !s.error.isEmpty() ? s.error : s.busy() ? getString(R.string.loading) : null;
