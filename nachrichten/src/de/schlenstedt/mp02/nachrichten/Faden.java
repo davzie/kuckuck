@@ -1,8 +1,10 @@
 package de.schlenstedt.mp02.nachrichten;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.view.View;
 import de.schlenstedt.mp02.ui.Punkt;
@@ -10,15 +12,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Gespraech als Sprechblasen wie im Original (empfangen links, gesendet rechts, Datum 16 px darueber,
- * Blase hoechstens Breite − 87 px). Hoch/runter waehlt Nachricht fuer Nachricht; eine Blase, die nicht
- * auf den Bildschirm passt, wird seitenweise gelesen (2 Zeilen bleiben stehen). Zeichnet nur bei Aenderungen.
+ * Gespraech als Sprechblasen wie im Original (MessageListAdapter, shape_left/right_text_*): empfangen links, gesendet rechts,
+ * beide nur als Umriss 1 px mit einer spitzen Ecke oben aussen. Die gewaehlte Nachricht ist gross (24), weiss und ganz zu lesen;
+ * die uebrigen stehen klein (16), grau und auf zwei Zeilen gekuerzt da. Beim Weitergehen waechst die neue in 270 ms.
+ * Eine Nachricht, die nicht auf den Bildschirm passt, wird seitenweise gelesen (2 Zeilen bleiben stehen).
  */
 final class Faden extends View {
     static final class B {
         final long id; final String text, kopf; final boolean ich; final int typ;
         final List<String> zeilen = new ArrayList<>();
-        float y, h; // Lage im Inhalt
+        float y, h, bw; // Lage im Inhalt, Breite der Blase
+        float g; // 0 = klein, 1 = gewaehlt und gross
         B(long id, String text, String kopf, boolean ich, int typ) { this.id = id; this.text = text; this.kopf = kopf; this.ich = ich; this.typ = typ; }
     }
 
@@ -29,40 +33,104 @@ final class Faden extends View {
     String titel = "";
     int fokus = -1, breite = -1, start = -1; // start: zu Beginn gewaehlte Nachricht
     float oben, gesamt;
+    boolean aktiv = true;   // false: das Schreibfeld ist dran, dann stehen alle Nachrichten klein da und das Ende ist zu sehen
+    final Path weg = new Path();
+    ValueAnimator lauf;
 
     Faden(Context c) { super(c); k = Punkt.scale(c); setFocusable(true); setDefaultFocusHighlightEnabled(false); p.setTypeface(Punkt.FONT); }
 
-    float zh() { return 24 * k * 1.12f; }
+    float zh() { return zh(1); }
+    float zh(float g) { return groesse(g) * 1.15f; }
+    float groesse(float g) { return (16 + 8 * g) * k; }
 
     /** Neuer Inhalt; start = Nachricht, die zuerst gewaehlt ist (-1 = die letzte). */
     void set(String titel, List<B> l, int start) {
         this.titel = titel;
         b.clear(); b.addAll(l);
         this.start = start < 0 ? b.size() - 1 : start;
+        breite = fokus = -1;
+        if (lauf != null) lauf.cancel();
+        invalidate();
+    }
+
+    void aktiv(boolean an) {
+        if (aktiv == an) return;
+        aktiv = an;
+        if (lauf != null) lauf.end();
+        start = b.size() - 1;   // aus dem Feld geht es zur juengsten Nachricht
         breite = -1;
         invalidate();
     }
 
+    @Override protected void onSizeChanged(int w, int h, int ow, int oh) { breite = -1; }   // das Feld waechst mit dem Text
+
     B gewaehlt() { return fokus >= 0 && fokus < b.size() ? b.get(fokus) : null; }
+
+    /** Zeilen und Masse einer Nachricht fuer ihren Stand g; nur die gewaehlte zeigt mehr als zwei Zeilen. */
+    void setzen(B x, boolean ganz) {
+        p.setTextSize(groesse(x.g));
+        float innen = breite - 5 * k - (82 - 52 * x.g) * k - rechts(x) - 10 * k;
+        x.zeilen.clear();
+        wrap(p, x.text, innen, x.zeilen);
+        if (!ganz && x.zeilen.size() > 2) {
+            String z = x.zeilen.get(1);
+            while (!z.isEmpty() && p.measureText(z + "…") > innen) z = z.substring(0, z.length() - 1);
+            while (x.zeilen.size() > 1) x.zeilen.remove(x.zeilen.size() - 1);
+            x.zeilen.add(z.trim() + "…");
+        }
+        float tw = 0;
+        for (String z : x.zeilen) tw = Math.max(tw, p.measureText(z));
+        x.bw = tw + 10 * k + rechts(x);
+        x.h = kopfH(x) + x.zeilen.size() * zh(x.g) + (8 - 5 * x.g) * k;
+    }
+
+    /** Innenabstand rechts: klein 17 (empfangen) bzw. 15, gross 10. */
+    float rechts(B x) { float n = x.ich ? 15 : 17; return (n + (10 - n) * x.g) * k; }
+
+    /** Platz fuer das Datum; ohne Datum (gleiche Minute wie davor) steht die Blase dicht unter der vorigen. */
+    float kopfH(B x) { return (x.kopf.isEmpty() ? 2 : 20) * k; }
+
+    void stapeln() {
+        float y = 34 * k;
+        for (B x : b) { x.y = y; y += x.h + 8 * k; }
+        gesamt = y;
+    }
 
     void anordnen() {
         breite = getWidth();
-        float max = breite - 5 * k - 82 * k - 24 * k, y = 34 * k;
-        p.setTextSize(24 * k);
-        for (B x : b) {
-            x.zeilen.clear();
-            wrap(p, x.text, max, x.zeilen);
-            x.y = y;
-            x.h = 20 * k + x.zeilen.size() * zh() + 14 * k;
-            y += x.h + 8 * k;
-        }
-        gesamt = y;
-        fokus = start;
+        if (fokus < 0 || start >= 0) fokus = start;
+        start = -1;
+        for (int i = 0; i < b.size(); i++) { B x = b.get(i); boolean f = aktiv && i == fokus; x.g = f ? 1 : 0; setzen(x, f); }
+        stapeln();
+        if (aktiv) zeigen(1); else { oben = gesamt - getHeight(); klemmen(); }
+    }
+
+    /** Die gewaehlte Nachricht in den Blick: passt sie nicht, dann beim Runtergehen ihr Anfang, beim Hochgehen ihr Ende. */
+    void zeigen(int d) {
         if (fokus >= 0) {
             B f = b.get(fokus);
-            oben = f.h > getHeight() || fokus < b.size() - 1 ? f.y - 4 * k : f.y + f.h - getHeight() + 8 * k;
+            float hh = getHeight();
+            if (f.h > hh) oben = d > 0 ? f.y - 4 * k : f.y + f.h - hh + 8 * k;
+            else if (f.y + f.h + 8 * k > oben + hh) oben = f.y + f.h - hh + 8 * k;
+            else if (f.y - 4 * k < oben) oben = f.y - 4 * k;
         }
         klemmen();
+    }
+
+    void wechseln(final int neu, final int d) {
+        if (lauf != null) lauf.end();
+        final B alt = b.get(fokus), x = b.get(neu);
+        fokus = neu;
+        lauf = ValueAnimator.ofFloat(0f, 1f);
+        lauf.setDuration(270);
+        lauf.addUpdateListener(a -> {
+            float s = (float) a.getAnimatedValue();
+            alt.g = 1 - s; x.g = s;
+            setzen(alt, false); setzen(x, true);
+            stapeln(); zeigen(d);
+            invalidate();
+        });
+        lauf.start();
     }
 
     static void wrap(Paint p, String s, float w, List<String> out) {
@@ -84,21 +152,16 @@ final class Faden extends View {
     boolean bewegen(int d) {
         if (b.isEmpty() || fokus < 0) return false;
         float hh = getHeight(), seite = hh - 2 * zh();
+        if (lauf != null) lauf.end();
         B f = b.get(fokus);
         if (d > 0) {
-            if (f.y + f.h > oben + hh) { oben = Math.min(oben + seite, f.y + f.h - hh + 8 * k); }
-            else if (fokus < b.size() - 1) {
-                f = b.get(++fokus);
-                if (f.h > hh) oben = f.y - 4 * k;
-                else if (f.y + f.h > oben + hh) oben = f.y + f.h - hh + 8 * k;
-            } else return false;
+            if (f.y + f.h > oben + hh) oben = Math.min(oben + seite, f.y + f.h - hh + 8 * k);
+            else if (fokus < b.size() - 1) { wechseln(fokus + 1, d); return true; }
+            else return false;
         } else {
-            if (f.y < oben) { oben = Math.max(oben - seite, f.y - 4 * k); }
-            else if (fokus > 0) {
-                f = b.get(--fokus);
-                if (f.h > hh) oben = f.y + f.h - hh + 8 * k;
-                else if (f.y < oben) oben = f.y - 4 * k;
-            } else { if (oben > 0) { oben = 0; invalidate(); return true; } return false; }
+            if (f.y < oben) oben = Math.max(oben - seite, f.y - 4 * k);
+            else if (fokus > 0) { wechseln(fokus - 1, d); return true; }
+            else { if (oben > 0) { oben = 0; invalidate(); return true; } return false; }
         }
         klemmen();
         invalidate();
@@ -115,35 +178,20 @@ final class Faden extends View {
             B x = b.get(i);
             float y = x.y - oben;
             if (y + x.h < 0 || y > getHeight()) continue;
-            boolean f = i == fokus;
+            boolean f = aktiv && i == fokus;
             p.setTextSize(16 * k); p.setColor(f ? Punkt.FG : Punkt.DIM);
             float dw = p.measureText(x.kopf);
             c.drawText(x.kopf, x.ich ? w - 5 * k - 11 * k - dw : 5 * k + 11 * k, y + 15 * k, p);
-            p.setTextSize(24 * k);
-            float tw = 0;
-            for (String z : x.zeilen) tw = Math.max(tw, p.measureText(z));
-            float bw = tw + 24 * k, bx = x.ich ? w - 5 * k - bw : 5 * k;
-            r.set(bx, y + 20 * k, bx + bw, y + x.h);
-            // wie auf Punkts Fotos: empfangen = helle Blase mit dunkler Schrift, eigene = dunkel mit heller Kontur
-            if (x.ich) {
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, 1.5f * k));
-                p.setColor(f ? Punkt.FG : Punkt.DIM);
-                c.drawRoundRect(r, 12 * k, 12 * k, p);
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(f ? Punkt.FG : Punkt.DIM);
-            } else {
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(f ? 0xffe6e6e6 : 0xff9a9a9a);
-                c.drawRoundRect(r, 12 * k, 12 * k, p);
-                p.setColor(0xff1e1e1e);
-            }
-            float ty = y + 20 * k + 5 * k + zh() * 0.82f;
-            for (String z : x.zeilen) { c.drawText(z, bx + 12 * k, ty, p); ty += zh(); }
-        }
-        if (gesamt > getHeight()) { // Lage im Gespraech: duenner Balken rechts
-            float h = getHeight(), len = Math.max(8 * k, h * h / gesamt), y = (h - len) * oben / Math.max(1, gesamt - h);
-            p.setColor(Punkt.FAINT);
-            c.drawRect(w - 3 * k, y, w, y + len, p);
+            p.setTextSize(groesse(x.g));
+            float bx = x.ich ? w - 5 * k - x.bw : 5 * k, e = 12 * k;
+            r.set(bx, y + kopfH(x), bx + x.bw, y + x.h);
+            weg.reset();
+            weg.addRoundRect(r, x.ich ? new float[]{e, e, 0, 0, e, e, e, e} : new float[]{0, 0, e, e, e, e, e, e}, Path.Direction.CW);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, k));
+            c.drawPath(weg, p);
+            p.setStyle(Paint.Style.FILL);
+            float zh = zh(x.g), ty = y + kopfH(x) + (4 - 2 * x.g) * k + zh * 0.8f;
+            for (String z : x.zeilen) { c.drawText(z, bx + 10 * k, ty, p); ty += zh; }
         }
     }
 }

@@ -87,11 +87,11 @@ Punkt starten/Pause/weiter · 4/6 Atemtempo bzw. Zeit · 0 zweimal beenden · Zu
 **Klangräume** (H): Punkt Klang spielen/stoppen · 4/6 Schlaf-Timer aus/15/30/45/60 min · 0 ausblenden und stoppen · Zurück: Liste, Klang läuft weiter. Eigene Klänge (ogg/mp3/m4a, z. B. Feldaufnahmen) nach `/sdcard/Klangraeume` legen.
 
 ## Wecker
-\# neuer Wecker · Punkt auf Wecker: an/aus, Bearbeiten, Löschen · Klingeln: hoch/runter Schlummern/Stopp, Punkt wählt, 0 oder Zurück sofort aus
+\# neuer Wecker · gefüllter Kreis = an, Ring = aus · Punkt auf Wecker: an/aus, Löschen (sofort), Bearbeiten · Klingeln: Punkt schlummert, runter zu Schlummern/Stopp, 0 oder Zurück sofort aus
 - **Bearbeiten** (je Wecker, sonst „wie Standard“): Anschwellen (aus/15 s/30 s/60 s/2 min), Vorwecken (leiser Gong 5/10/15 min vorher, zweiter auf halbem Weg), Schlummern (5/9/10/15 min, höchstens 1/2/3/5× oder unbegrenzt), Vibration, Weckton aus `/system/media/audio`
 - **Einstellungen**: Standard für alle Wecker und das Wecken der Schlafenszeit; „Guten Morgen“ an/aus. Ersetzt „Sanft wecken“ aus dem Helfer.
-- **Schlafenszeit**: Zubettgehen und Aufwachen für Mo–Fr und Sa–So (es zählt der Tag des Aufwachens: Fr→Sa gilt als Wochenende, So→Mo als Werktag). Zur Schlafenszeit Nicht stören (Favoriten und Wiederholer kommen durch, Wecker immer), wahlweise WLAN/Daten aus und Bildschirm dunkel und warm über den Helfer, Erinnerung 30 min vorher, „Einschlafen mit …“ Klangraum oder Hörbuch mit Timer. Zur Aufwachzeit klingelt der Wecker, Nicht stören endet.
-- **Guten Morgen** nach dem Wecker (bzw. beim ersten Blick aufs Telefon nach der Aufwachzeit): Gruß, Datum, Wetter, erste Termine, Akku · Punkt schließt. Daten aus `/sdcard/MP02/wetter.txt` (schreibt Wetter beim Laden) und `/sdcard/MP02/heute.txt` (schreibt Kalender beim Abgleich).
+- **Schlafenszeit**: Zubettgehen und Aufwachen für Mo–Fr und Sa–So (es zählt der Tag des Aufwachens: Fr→Sa gilt als Wochenende, So→Mo als Werktag). Zur Schlafenszeit Nicht stören (Favoriten und Wiederholer kommen durch, Wecker immer), wahlweise WLAN/Daten aus und Bildschirm dunkel und warm über den Helfer, Erinnerung 30 min vorher (diese drei unter „In der Nacht“, Punkt schaltet den Kreis), „Einschlafen mit“ Klangraum oder Hörbuch mit Timer. Zur Aufwachzeit klingelt der Wecker, Nicht stören endet.
+- **Guten Morgen** nach dem Wecker (bzw. beim ersten Blick aufs Telefon nach der Aufwachzeit): Gruß, Datum, Wetter, Termine von heute · hoch/runter macht eine Zeile groß, Punkt schließt. Daten aus `/sdcard/MP02/wetter.txt` (schreibt Wetter beim Laden) und `/sdcard/MP02/heute.txt` (schreibt Kalender beim Abgleich).
 
 ## Wetter
 1/3 Ort wechseln · 0 Wetter hier · * neu laden
