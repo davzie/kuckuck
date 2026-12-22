@@ -74,10 +74,7 @@ public class MainActivity extends Activity {
         font = Punkt.FONT; // Systemschrift wie alle Punkt-Apps (einheitliches Bild, keine eigene Schriftdatei laden)
         sel = today();
         month = new MonthView(this);
-        day = new DayView(this);
-        events = Sync.load(this);
-        Erinnerung.plan(this, events);
-        Erinnerung.job(this);
+        day = new DayView(this);   // die Termine liest onResume im Hintergrund, das Monatsblatt steht sofort da
         // Kalenderspeicher (Termine lesen/schreiben, falls vorhanden) und /sdcard/MP02/heute.txt („Guten Morgen“ im
         // Wecker); ohne die jeweilige Erlaubnis faellt nur das Betreffende weg
         List<String> fehlt = new ArrayList<>();
@@ -98,7 +95,7 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         // Zugriff auf den Kalenderspeicher neu erhalten: von dort lesen, Erinnerungen und Auftrag neu stellen
-        events = Sync.load(this);
+        stand++; events = Sync.load(this);
         Erinnerung.plan(this, events);
         Erinnerung.job(this);
         beobachten(true);
@@ -109,16 +106,40 @@ public class MainActivity extends Activity {
         super.onResume();
         Punkt.fenster(this); // Farbe kann im Helfer geaendert worden sein
         if (setup != null) setup.setBackgroundColor(Punkt.BG);
-        if (Agenda.aktiv(this)) { beobachten(true); neuLaden(); return; } // der Sync-Adapter haelt den Speicher aktuell
-        events = Sync.load(this);   // der Hintergrundabgleich kann inzwischen neue Termine geholt haben
-        if (mode == 1) day.aktualisieren();
-        refresh();
-        long last = Sync.prefs(this).getLong("last", 0);
-        if (mode != 2 && !schreibt && Sync.hasLogin(this) && (System.currentTimeMillis() - last > SYNC_AGE || !Sync.kenntKalender(this))) sync(false);
+        beobachten(true);
+        laden(aktiv -> {
+            if (aktiv) return;   // der Sync-Adapter haelt den Speicher aktuell
+            long last = Sync.prefs(this).getLong("last", 0);
+            if (mode != 2 && !schreibt && Sync.hasLogin(this) && (System.currentTimeMillis() - last > SYNC_AGE || !Sync.kenntKalender(this))) sync(false);
+        });
+    }
+
+    /** Zaehlt jeden neuen Stand von events: Ein aelterer Lesevorgang im Hintergrund darf keinen neueren ueberschreiben. */
+    private int stand;
+    private boolean geplant;
+
+    /** Termine im Hintergrund lesen (am MP02 mehrere hundert Millisekunden), beim ersten Mal auch Erinnerungen und Auftrag stellen. */
+    private void laden(java.util.function.Consumer<Boolean> danach) {
+        final int nr = ++stand;
+        final boolean planen = !geplant;
+        geplant = true;
+        new Thread(() -> {
+            final boolean aktiv = Agenda.aktiv(this);
+            final List<Ev> neu = Sync.load(this);
+            if (planen) { Erinnerung.plan(this, neu); Erinnerung.job(this); }
+            runOnUiThread(() -> {
+                if (nr != stand || isDestroyed()) return;
+                events = neu;
+                if (mode == 1) day.aktualisieren();
+                refresh();
+                if (danach != null) danach.accept(aktiv);
+            });
+        }).start();
     }
 
     @Override protected void onPause() {
         super.onPause();
+        stand++;   // ein noch laufendes Lesen verwerfen, onResume liest neu
         beobachten(false);
     }
 
@@ -126,7 +147,7 @@ public class MainActivity extends Activity {
     private void beobachten(boolean an) {
         if (an == beobachtet) return;
         if (an) {
-            if (!Agenda.aktiv(this)) return;
+            if (!Agenda.vorhanden(this) || !Agenda.darfLesen(this)) return;
             getContentResolver().registerContentObserver(android.provider.CalendarContract.CONTENT_URI, true, beobachter);
         } else getContentResolver().unregisterContentObserver(beobachter);
         beobachtet = an;
@@ -134,10 +155,7 @@ public class MainActivity extends Activity {
 
     /** Termine neu aus dem Speicher lesen; Tagesansicht behaelt ihre Auswahl. */
     private void neuLaden() {
-        events = Sync.load(this);
-        if (syncing) { syncing = false; status = ""; }
-        if (mode == 1) day.aktualisieren();
-        refresh();
+        laden(aktiv -> { if (aktiv && syncing) { syncing = false; status = ""; refresh(); } });
     }
 
     static Calendar today() {
@@ -190,7 +208,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
                         syncing = false;
-                        events = fresh;
+                        stand++; events = fresh;
                         if (manual) status = "";   // von selbst: eine Meldung auf dem Bildschirm stehen lassen
                         if (mode == 1) day.aktualisieren();
                         boolean anmeldung = err != null && err.equals(getString(R.string.wrong_password));
@@ -935,7 +953,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 schreibt = false;
                 l.status("");
-                events = frisch;
+                stand++; events = frisch;
                 if (fehler != null && !fehler.veraltet && mode == 4) { meldung(fehler.getMessage()); return; }
                 zurTagesansicht(fehler == null ? ziel : offen);
                 melde(fehler == null ? fertig : fehler.getMessage());
@@ -946,7 +964,7 @@ public class MainActivity extends Activity {
 
     /** Nach Speichern/Loeschen in Androids Speicher: neu lesen, Erinnerungen stellen, gleich abgleichen, zurueck in die Tagesansicht. */
     private void nachAenderung(String meldung, Ev ziel) {
-        events = Sync.load(this);
+        stand++; events = Sync.load(this);
         Erinnerung.plan(this, events);
         Agenda.abgleichen(this);
         zurTagesansicht(ziel);
