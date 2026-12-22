@@ -61,8 +61,8 @@ public class MainActivity extends Activity {
     interface Wahl { void nimm(String eintrag); }
 
     static final class Kopf {
-        final long id; final String nr, text; final int typ; final long datum; int neu;
-        Kopf(long id, String nr, String text, int typ, long datum) { this.id = id; this.nr = nr; this.text = text; this.typ = typ; this.datum = datum; }
+        long id; final String nr; final long datum; int neu;
+        Kopf(long id, String nr, long datum) { this.id = id; this.nr = nr; this.datum = datum; }
     }
 
     final ExecutorService bg = Executors.newSingleThreadExecutor();
@@ -96,6 +96,20 @@ public class MainActivity extends Activity {
     final Runnable toastWeg = () -> toast.setVisibility(View.GONE);
     final ContentObserver beobachter = new ContentObserver(h) {
         @Override public void onChange(boolean self) { h.removeCallbacks(neuLaden); h.postDelayed(neuLaden, 300); }
+    };
+
+    /** Kontakt umbenannt, neu oder geloescht (auch durch den Abgleich): Namen sofort neu. */
+    final Runnable namenNeu = () -> {
+        Sms.vergessen();
+        kontakte = null;
+        if (modus == KONTAKTE) ladeKontakte();
+        else if (modus == FADEN || modus == SCHREIBEN) {   // nur bei anderem Namen neu laden, sonst spraenge der Verlauf ans Ende
+            final String n = nr, alt = name;
+            bg.execute(() -> { if (!Sms.name(this, n).equals(alt)) runOnUiThread(neuLaden); });
+        } else neuLaden.run();
+    };
+    final ContentObserver kontaktBeobachter = new ContentObserver(h) {
+        @Override public void onChange(boolean self) { h.removeCallbacks(namenNeu); h.postDelayed(namenNeu, 700); }
     };
 
     TextView text(float px, int farbe) {
@@ -173,11 +187,13 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         Punkt.fenster(this);
-        Sms.NAMEN.clear(); // Kontakte koennen inzwischen umbenannt oder neu angelegt sein
+        Sms.vergessen(); kontakte = null; // Kontakte koennen inzwischen umbenannt oder neu angelegt sein
         titel.setBackgroundColor(Punkt.BG);
         toast.setBackgroundColor(Punkt.BG);
         Sms.offen = modus == FADEN || modus == SCHREIBEN ? faden : -1;
         getContentResolver().registerContentObserver(Telephony.Sms.CONTENT_URI, true, beobachter);
+        try { getContentResolver().registerContentObserver(ContactsContract.AUTHORITY_URI, true, kontaktBeobachter); } catch (Exception ignored) { }
+        if (modus == KONTAKTE) ladeKontakte();
         if (!gefragt && !getPackageName().equals(Telephony.Sms.getDefaultSmsPackage(this))) {
             gefragt = true; // einmal je Start anbieten, diese App zur Standard-App zu machen
             try { startActivity(new Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT).putExtra(Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, getPackageName())); }
@@ -190,7 +206,9 @@ public class MainActivity extends Activity {
         super.onPause();
         Sms.offen = -1;
         getContentResolver().unregisterContentObserver(beobachter);
+        getContentResolver().unregisterContentObserver(kontaktBeobachter);
         h.removeCallbacks(neuLaden);
+        h.removeCallbacks(namenNeu);
         if (modus == SCHREIBEN) entwurf(eingabe.getText().toString()); // nichts verlieren, wenn ein Anruf kommt
     }
 
@@ -270,31 +288,61 @@ public class MainActivity extends Activity {
         return new SimpleDateFormat(gleich ? "HH:mm" : getString(R.string.date_time_pattern), Locale.getDefault()).format(new Date(d));
     }
 
+    /** Beim ersten Oeffnen erst die juengsten Gespraeche (sofort etwas zu sehen), gleich danach alle. */
     void ladeListe() {
+        if (zeilen.z.isEmpty()) ladeListe(ERSTE);
+        ladeListe(0);
+    }
+
+    static final int ERSTE = 40;   // so viele Nachrichten liest der erste Schritt; reicht fuer mehr als einen Bildschirm
+    int teilSel = -1;              // Auswahl, die der erste Schritt gesetzt hat; -1 = keiner
+
+    void ladeListe(final int hoechstens) {
         bg.execute(() -> {
             LinkedHashMap<Long, Kopf> m = new LinkedHashMap<>();
+            java.util.HashMap<String, Kopf> dienste = new java.util.HashMap<>();   // „SumUp“ und „SUMUP“ sind ein Gespraech
             try (Cursor q = getContentResolver().query(Telephony.Sms.CONTENT_URI,
-                    new String[]{Telephony.Sms.THREAD_ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.TYPE, Telephony.Sms.READ, Telephony.Sms.DATE},
-                    null, null, Telephony.Sms.DATE + " DESC")) {
+                    new String[]{Telephony.Sms.THREAD_ID, Telephony.Sms.ADDRESS, Telephony.Sms.TYPE, Telephony.Sms.READ, Telephony.Sms.DATE},   // ohne Texte: die Liste zeigt keine
+                    null, null, Telephony.Sms.DATE + " DESC" + (hoechstens > 0 ? " LIMIT " + hoechstens : ""))) {
                 while (q != null && q.moveToNext()) {
                     long t = q.getLong(0);
                     Kopf k = m.get(t);
-                    if (k == null) { k = new Kopf(t, q.getString(1), q.getString(2), q.getInt(3), q.getLong(5)); m.put(t, k); }
-                    if (q.getInt(3) == Telephony.Sms.MESSAGE_TYPE_INBOX && q.getInt(4) == 0) k.neu++;
+                    if (k == null) {
+                        String a = q.getString(1), s = Sms.dienst(a) ? a.toLowerCase(Locale.ROOT) : null;
+                        k = s == null ? null : dienste.get(s);
+                        if (k == null) { k = new Kopf(t, a, q.getLong(4)); if (s != null) dienste.put(s, k); }
+                        else k.id = Math.min(k.id, t);   // feste Kennung (Entwurf, Auswahl), egal wer zuletzt schrieb
+                        m.put(t, k);
+                    }
+                    if (q.getInt(2) == Telephony.Sms.MESSAGE_TYPE_INBOX && q.getInt(3) == 0) k.neu++;
                 }
             } catch (Exception ignored) { }
+            if (hoechstens > 0 && m.isEmpty()) return;   // der zweite Schritt sagt, ob es wirklich keine gibt
+            final java.util.Set<Kopf> koepfe = new java.util.LinkedHashSet<>(m.values());
+            List<String> nummern = new ArrayList<>();
+            for (Kopf k : koepfe) nummern.add(k.nr);
+            Sms.namenLaden(this, nummern);
             final List<Zeilen.Z> l = new ArrayList<>();
             l.add(new Zeilen.Z(getString(R.string.templates), null, 0, false, "vorlagen"));
             l.add(new Zeilen.Z(getString(R.string.new_message), null, 0, false, "neu"));
             int sel = m.isEmpty() ? 1 : 2;
-            for (Kopf k : m.values()) {
+            for (Kopf k : koepfe) {
                 if (k.id == gewaehlt) sel = l.size();
-                String s = (k.typ != Telephony.Sms.MESSAGE_TYPE_INBOX ? "Ich: " : "") + (k.text == null ? "" : k.text.replace('\n', ' '));
-                l.add(new Zeilen.Z(Sms.name(this, k.nr), wann(k.datum) + " · " + s, k.neu, prefs.contains("t" + k.id), k, Punkt.kurzDatum(this, k.datum)));
+                l.add(new Zeilen.Z(Sms.name(this, k.nr), null, k.neu, prefs.contains("t" + k.id), k, Punkt.kurzDatum(this, k.datum)));
             }
             if (m.isEmpty()) l.add(new Zeilen.Z(getString(R.string.no_conversations), null, 0, false, null));
             final int s = sel;
-            runOnUiThread(() -> zeilen.set(l, s, 2));
+            runOnUiThread(() -> {
+                int n = s;
+                if (hoechstens == 0 && teilSel >= 0 && zeilen.sel != teilSel) {   // inzwischen geblaettert: Auswahl behalten
+                    Zeilen.Z z = zeilen.current();
+                    n = zeilen.sel;
+                    if (z != null && z.tag instanceof Kopf) for (int i = 0; i < l.size(); i++)
+                        if (l.get(i).tag instanceof Kopf && ((Kopf) l.get(i).tag).id == ((Kopf) z.tag).id) n = i;
+                }
+                teilSel = hoechstens > 0 ? s : -1;
+                zeilen.set(l, n, 2);
+            });
         });
     }
 
@@ -302,7 +350,7 @@ public class MainActivity extends Activity {
 
     void oeffnen(long id, String nummer) {
         mehrere.clear();   // weitere Empfaenger gehoeren nur zur Nachricht, in der sie gewaehlt wurden
-        faden = id; nr = nummer == null ? "" : nummer; name = Sms.NAMEN.containsKey(nr) ? Sms.NAMEN.get(nr) : nr;
+        faden = id; nr = nummer == null ? "" : nummer; Sms.offenNr = nr; name = Sms.NAMEN.containsKey(nr) ? Sms.NAMEN.get(nr) : nr;
         sendenAn.setText(getString(R.string.send_to, name));
         fadenView.set(name, new ArrayList<Faden.B>(), -1);
         zeige(FADEN);
@@ -335,7 +383,7 @@ public class MainActivity extends Activity {
             int neu = -1;
             try (Cursor q = getContentResolver().query(Telephony.Sms.CONTENT_URI,
                     new String[]{Telephony.Sms._ID, Telephony.Sms.BODY, Telephony.Sms.TYPE, Telephony.Sms.DATE, Telephony.Sms.READ},
-                    Telephony.Sms.THREAD_ID + "=?", new String[]{String.valueOf(f)}, Telephony.Sms.DATE + " ASC")) {
+                    Sms.wo(n0), Sms.woWerte(f, n0), Telephony.Sms.DATE + " ASC")) {
                 while (q != null && q.moveToNext()) {
                     int typ = q.getInt(2);
                     if (typ == Telephony.Sms.MESSAGE_TYPE_DRAFT) continue;
@@ -351,7 +399,7 @@ public class MainActivity extends Activity {
                 ContentValues v = new ContentValues();
                 v.put(Telephony.Sms.READ, 1); v.put(Telephony.Sms.SEEN, 1);
                 getContentResolver().update(Telephony.Sms.CONTENT_URI, v,
-                    Telephony.Sms.THREAD_ID + "=? AND " + Telephony.Sms.READ + "=0", new String[]{String.valueOf(f)});
+                    Sms.wo(n0) + " AND " + Telephony.Sms.READ + "=0", Sms.woWerte(f, n0));
             } catch (Exception ignored) { }
             Sms.leise(this);
             final int start = ungelesenZuerst ? neu : -1;
@@ -419,7 +467,7 @@ public class MainActivity extends Activity {
                 entwurf(text); umzugVon = faden; mitText = text.trim().isEmpty() ? null : text; kontakte();
             }
             else if (w.equals(vorlage)) { entwurf(text); vorlagen(true); }
-            else frage(getString(R.string.delete_conversation_q), () -> loeschen(faden), () -> zeige(SCHREIBEN));
+            else frage(getString(R.string.delete_conversation_q), () -> loeschen(faden, nr), () -> zeige(SCHREIBEN));
         }, () -> zeige(SCHREIBEN), () -> zeige(SCHREIBEN));
     }
 
@@ -472,7 +520,7 @@ public class MainActivity extends Activity {
         if (!Apps.starte(this, new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", n, null)), Apps.TELEFON)) melde(getString(R.string.no_phone_app));
     }
 
-    void loeschen(final long id) {
+    void loeschen(final long id, final String an) {
         prefs.edit().remove("t" + id).apply();
         faden = -1;
         zeige(LISTE);
@@ -482,6 +530,8 @@ public class MainActivity extends Activity {
                 try { getContentResolver().delete(Telephony.Sms.CONTENT_URI, Telephony.Sms.THREAD_ID + "=?", new String[]{String.valueOf(id)}); }
                 catch (Exception ignored) { }
             }
+            if (Sms.dienst(an)) try { getContentResolver().delete(Telephony.Sms.CONTENT_URI, Sms.wo(an), Sms.woWerte(id, an)); }
+            catch (Exception ignored) { }
             runOnUiThread(this::ladeListe);
         });
     }
@@ -496,7 +546,10 @@ public class MainActivity extends Activity {
         such = ""; nrFeld = ""; haken.clear();
         zeige(KONTAKTE);
         empfaenger("such");
-        if (kontakte != null) return;
+        if (kontakte == null) ladeKontakte();
+    }
+
+    void ladeKontakte() {
         bg.execute(() -> {
             final List<Punkt.Item> k = new ArrayList<>();
             java.util.Set<Long> weg = de.schlenstedt.mp02.ui.Kontakte.verborgen(this);
@@ -753,7 +806,7 @@ public class MainActivity extends Activity {
                         if (k == null) return true;
                         final long id = k.id;
                         gewaehlt = id;
-                        frage(getString(R.string.delete_conversation_q), () -> loeschen(id), () -> { zeige(LISTE); ladeListe(); });
+                        frage(getString(R.string.delete_conversation_q), () -> loeschen(id, k.nr), () -> { zeige(LISTE); ladeListe(); });
                         return true;
                     default: return super.onKeyDown(c, e);
                 }
