@@ -153,11 +153,14 @@ public class MainActivity extends Activity {
         else if (m == 2) setContentView(setup = buildSetup());
     }
 
+    private final de.schlenstedt.mp02.ui.Druck druck = new de.schlenstedt.mp02.ui.Druck();
+
     /** Zurueck in die Tagesansicht, Auswahl auf dem Termin, der gerade bearbeitet wurde (sonst die erste Zeile). */
-    private void zurTagesansicht(long start) {
+    private void zurTagesansicht(Ev ziel) {
+        druck.wechsel();
         mode = 1;
         day.open();
-        if (start > 0) day.waehle(start);
+        if (ziel != null) day.waehle(ziel);
         setContentView(day);
     }
 
@@ -222,6 +225,7 @@ public class MainActivity extends Activity {
      * (Punkt-Tastatur), im leeren Feld verlaesst es das Formular. Waehrend ein Termin gespeichert wird, ruhen die Tasten.
      */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (druck.alt(e)) return true;
         int c = e.getKeyCode();
         boolean runter = e.getAction() == KeyEvent.ACTION_DOWN;
         if (schreibt && c != KeyEvent.KEYCODE_VOLUME_UP && c != KeyEvent.KEYCODE_VOLUME_DOWN) return true;
@@ -374,8 +378,10 @@ public class MainActivity extends Activity {
             invalidate();
         }
 
-        void waehle(long start) {
-            for (int i = 0; i < list.size(); i++) if (list.get(i).start == start) { pos = i; return; }
+        /** Mehrere Termine koennen gleich beginnen (ganztaegige immer): erst Beginn und Titel, sonst der Beginn allein. */
+        void waehle(Ev ziel) {
+            for (int i = 0; i < list.size(); i++) if (list.get(i).start == ziel.start && list.get(i).title.equals(ziel.title)) { pos = i; return; }
+            for (int i = 0; i < list.size(); i++) if (list.get(i).start == ziel.start) { pos = i; return; }
         }
 
         boolean key(int k) {
@@ -604,6 +610,7 @@ public class MainActivity extends Activity {
 
     /** Rueckfrage wie bei Punkt: grauer Grund, Nein zuerst. m = 5 loeschen, 6 Aenderungen verwerfen. */
     private void frage(int m) {
+        druck.wechsel();
         Punkt.Liste l = liste();
         l.status("");
         l.fragen(getString(m == 5 ? R.string.ed_delete_question : R.string.ed_discard), getString(R.string.ed_no), getString(m == 5 ? R.string.ed_yes_delete : R.string.ed_yes));
@@ -618,14 +625,14 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_UP: l.move(-1); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: l.move(1); return true;
             case KeyEvent.KEYCODE_BACK:
-                if (mode == 6) formZeigen(); else zurTagesansicht(offen == null ? 0 : offen.start);
+                if (mode == 6) formZeigen(); else zurTagesansicht(offen);
                 return true;
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: {
                 if (mode == 3) { if (LOESCHEN.equals(l.current().tag)) frage(5); else formular(offen); return true; }
                 boolean ja = l.selected() == 1;
                 if (mode == 6 && !ja) formZeigen();
                 else if (mode == 5 && ja) loeschen();
-                else zurTagesansicht(offen == null ? 0 : offen.start);
+                else zurTagesansicht(offen);
                 return true;
             }
             default: return false;
@@ -634,11 +641,11 @@ public class MainActivity extends Activity {
 
     private void loeschen() {
         if (Agenda.aktiv(this)) {
-            nachAenderung(getString(Agenda.loeschen(this, offen.id) ? R.string.ed_deleted : R.string.ed_save_failed), 0);
+            nachAenderung(getString(Agenda.loeschen(this, offen.id) ? R.string.ed_deleted : R.string.ed_save_failed), null);
             return;
         }
         final Ev e = offen;
-        schreiben(liste(), getString(R.string.ed_deleting), getString(R.string.ed_deleted), 0, () -> Schreiben.loeschen(this, e));
+        schreiben(liste(), getString(R.string.ed_deleting), getString(R.string.ed_deleted), null, () -> Schreiben.loeschen(this, e));
     }
 
     // ---------- Formular ----------
@@ -668,6 +675,12 @@ public class MainActivity extends Activity {
             form = new android.widget.FrameLayout(this);
             fListe = new Punkt.Liste(this);
             fFeld = new Eingabe(this, "").gross();
+            // Die Tastatur meldet die Mitteltaste in einem Textfeld nur als „Fertig“, nicht als Taste
+            fFeld.setOnEditorActionListener((v, a, ev) -> {
+                if (mode != 4 || schreibt) return true;
+                if (fMeldung) meldungWeg.run(); else formTaste(KeyEvent.KEYCODE_DPAD_CENTER);
+                return true;
+            });
             fFeld.setHighlightColor(0xff4a4a4a);   // markiertes Datum: grau statt Androids Farbe
             form.addView(fListe, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             form.addView(fFeld);
@@ -697,6 +710,7 @@ public class MainActivity extends Activity {
     private String formStand() { return fTitel + "\n" + fOrt + "\n" + zeitStand() + "|" + fErin + "|" + kalPos; }
 
     private void formZeigen() {
+        druck.wechsel();
         mode = 4;
         fMeldung = false;
         fListe.status("");
@@ -773,8 +787,15 @@ public class MainActivity extends Activity {
         fFeld.setVisibility(View.VISIBLE);
         fFeld.aufAuswahl(fListe, 0);
         fFeld.requestFocus();
-        if (typ == tagTyp || typ == zeitTyp) fFeld.selectAll(); else fFeld.setSelection(t.length());
+        fFeld.setSelection(t.length());
+        // Erst markieren, wenn die Tastatur auf das neue Feld umgestellt hat: sie schliesst dabei ihr letztes Wort ab
+        // und wuerde einen schon markierten Text durch nichts ersetzen.
+        h.removeCallbacks(markieren);
+        if (typ == tagTyp || typ == zeitTyp) { markiert = t; h.postDelayed(markieren, 200); }
     }
+
+    private String markiert = "";
+    private final Runnable markieren = () -> { if (mode == 4 && fFeld.isShown() && fFeld.getText().toString().equals(markiert)) fFeld.selectAll(); };
 
     /** Eingabe der gewaehlten Zeile uebernehmen; false (mit Meldung), wenn sie nicht stimmt. */
     private boolean uebernehmen() {
@@ -849,7 +870,7 @@ public class MainActivity extends Activity {
             if (TITEL.equals(it.tag)) fTitel = t; else if (ORT.equals(it.tag)) fOrt = t;
         }
         fFeld.hideKeyboard();
-        if (formStand().equals(fAnfang)) zurTagesansicht(offen == null ? 0 : offen.start); else { fListe.auffrischen(zeilen()); frage(6); }
+        if (formStand().equals(fAnfang)) zurTagesansicht(offen); else { fListe.auffrischen(zeilen()); frage(6); }
     }
 
     private final Runnable meldungWeg = () -> { if (fMeldung && !schreibt) { fMeldung = false; fListe.status(""); if (mode == 4) feldZeigen(); } };
@@ -889,11 +910,11 @@ public class MainActivity extends Activity {
         final Agenda.Kal kal = kalender.get(kalPos);
         sel = (Calendar) fVon.clone();
         if (Agenda.aktiv(this)) {
-            nachAenderung(getString(Agenda.speichern(this, e, kal.id) >= 0 ? R.string.ed_saved : R.string.ed_save_failed), e.start);
+            nachAenderung(getString(Agenda.speichern(this, e, kal.id) >= 0 ? R.string.ed_saved : R.string.ed_save_failed), e);
             return;
         }
         final Ev alt = offen; final String uid = fUid;
-        schreiben(fListe, getString(R.string.ed_saving), getString(R.string.ed_saved), e.start, () -> {
+        schreiben(fListe, getString(R.string.ed_saving), getString(R.string.ed_saved), e, () -> {
             if (alt == null) { Schreiben.anlegen(this, e, kal, uid); Sync.prefs(this).edit().putString("zuletzt", kal.url).apply(); }
             else Schreiben.aendern(this, alt, e);
         });
@@ -902,7 +923,7 @@ public class MainActivity extends Activity {
     private interface Auftrag { void run() throws Schreiben.Fehler; }
 
     /** Aenderung bei iCloud im Hintergrund. Klappt sie nicht, bleibt das Formular mit allen Eingaben stehen. */
-    private void schreiben(final Punkt.Liste l, String laeuft, final String fertig, final long start, final Auftrag a) {
+    private void schreiben(final Punkt.Liste l, String laeuft, final String fertig, final Ev ziel, final Auftrag a) {
         schreibt = true;
         if (mode == 4) feldZeigen();
         l.status(laeuft);
@@ -916,7 +937,7 @@ public class MainActivity extends Activity {
                 l.status("");
                 events = frisch;
                 if (fehler != null && !fehler.veraltet && mode == 4) { meldung(fehler.getMessage()); return; }
-                zurTagesansicht(fehler == null ? start : offen == null ? 0 : offen.start);
+                zurTagesansicht(fehler == null ? ziel : offen);
                 melde(fehler == null ? fertig : fehler.getMessage());
                 if (fehler != null && fehler.veraltet) sync(false);   // den Stand des Servers holen
             });
@@ -924,11 +945,11 @@ public class MainActivity extends Activity {
     }
 
     /** Nach Speichern/Loeschen in Androids Speicher: neu lesen, Erinnerungen stellen, gleich abgleichen, zurueck in die Tagesansicht. */
-    private void nachAenderung(String meldung, long start) {
+    private void nachAenderung(String meldung, Ev ziel) {
         events = Sync.load(this);
         Erinnerung.plan(this, events);
         Agenda.abgleichen(this);
-        zurTagesansicht(start);
+        zurTagesansicht(ziel);
         melde(meldung);
     }
 
