@@ -19,6 +19,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import de.schlenstedt.mp02.ui.Punkt;
+import de.schlenstedt.mp02.ui.Zeichen;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -354,13 +355,23 @@ public class MainActivity extends Activity {
             // Titel auf bis zu zwei Zeilen
             p.setTextSize(Punkt.ROW_T * k);
             String title = t.title;
+            float unten = 82; // Grundlinie der naechsten freien Zeile
             int n = p.breakText(title, true, w - Punkt.ROW_X - 6, null);
             if (n < title.length()) {
                 int sp = title.lastIndexOf(' ', n);
                 if (sp > 8) n = sp;
                 text(c, title.substring(0, n).trim(), Punkt.ROW_X, 58 * k, Punkt.ROW_T, Punkt.FG);
                 text(c, title.substring(n).trim(), Punkt.ROW_X, 84 * k, Punkt.ROW_T, Punkt.FG);
+                unten = 107;
             } else text(c, title, Punkt.ROW_X, 58 * k, Punkt.ROW_T, Punkt.FG);
+
+            // Interpret oder Autor grau unter dem Titel; lange Namen auf zwei Zeilen, wenn der Titel nur eine braucht.
+            // Heisst das Album wie der Interpret, steht der Name schon da.
+            if (!s.interpret.isEmpty() && !s.interpret.equalsIgnoreCase(title)) {
+                p.setTextSize(20 * k);
+                String[] z = unten > 82 ? new String[]{s.interpret} : Punkt.zweiZeilen(p, s.interpret, w - Punkt.ROW_X - 6);
+                for (int i = 0; i < z.length; i++) text(c, z[i], Punkt.ROW_X, (unten + i * 21) * k, 20, Punkt.DIM);
+            }
 
             long cur = s.position(), dur = s.duration();
             String state = !s.error.isEmpty() ? s.error : s.busy() ? getString(R.string.loading) : null;
@@ -368,18 +379,21 @@ public class MainActivity extends Activity {
             else if (state == null) text(c, Lib.time(cur), Punkt.FOCUS_X, 146 * k, Punkt.FOCUS_T, Punkt.FG);
             else text(c, state, Punkt.FOCUS_X, 146 * k, Punkt.ROW_T, Punkt.FG);
             if (dur > 0) {
-                String rest = "−" + Lib.time(dur - cur);
+                String ende = Lib.time(dur); // Gesamtlaenge, nicht die Restzeit: die braeuchte ein Minuszeichen
                 p.setTextSize(Punkt.ROW_T * k);
-                text(c, rest, w - Punkt.FOCUS_X - 8 - p.measureText(rest), 146 * k, Punkt.ROW_T, Punkt.DIM);
+                text(c, ende, w - Punkt.FOCUS_X - 8 - p.measureText(ende), 146 * k, Punkt.ROW_T, Punkt.DIM);
             }
             float bx = Punkt.ROW_X, bw = w - 2 * Punkt.ROW_X, by = 164 * k;
             p.setColor(Punkt.FAINT); c.drawRect(bx, by, bx + bw, by + 1, p);
             if (dur > 0) { p.setColor(Punkt.FG); c.drawRect(bx, by - 1, bx + bw * cur / dur, by + 2, p); }
 
-            StringBuilder info = new StringBuilder(getString(s.playing() ? R.string.playing : R.string.paused_cap));
-            if (s.speed != 1f) info.append(String.format(Locale.getDefault(), " · %.1f×", s.speed));
-            if (s.sleepAt > 0) info.append(" · ").append(getString(R.string.sleep_min, Math.max(1, (s.sleepAt - System.currentTimeMillis() + 59999) / 60000)));
-            text(c, info.toString(), Punkt.ROW_X, 200 * k, Punkt.ROW_T, Punkt.DIM);
+            float zs = Punkt.ROW_T * k;
+            p.setColor(Punkt.DIM);
+            Zeichen.wiedergabe(c, p, Punkt.ROW_X, 200 * k, zs, s.playing());
+            StringBuilder info = new StringBuilder();
+            if (s.speed != 1f) info.append(String.format(Locale.getDefault(), "%.1f×", s.speed));
+            if (s.sleepAt > 0) info.append(info.length() > 0 ? " · " : "").append(getString(R.string.sleep_min, Math.max(1, (s.sleepAt - System.currentTimeMillis() + 59999) / 60000)));
+            text(c, info.toString(), Punkt.ROW_X + Zeichen.wiedergabeBreite(zs) + 12 * k, 200 * k, Punkt.ROW_T, Punkt.DIM);
         }
     }
 }
