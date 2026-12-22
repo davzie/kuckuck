@@ -409,10 +409,10 @@ public class PlayerService extends Service {
         }
         PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class).putExtra("player", true), PendingIntent.FLAG_UPDATE_CURRENT);
         return new Notification.Builder(this, "hoeren")
-            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setSmallIcon(playing() ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause)
             .setCategory(Notification.CATEGORY_TRANSPORT) // Startbildschirm: Wiedergabe ist keine wartende Benachrichtigung
             .setContentTitle(track == null ? "" : track.title)
-            .setContentText(playing() ? getString(R.string.playing_speed, String.format(Locale.getDefault(), "%.1f", speed)) : getString(R.string.paused))
+            .setContentText(speed == 1f ? null : String.format(Locale.getDefault(), "%.1f×", speed))
             .setContentIntent(pi)
             .setOngoing(playing())
             .build();
