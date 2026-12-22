@@ -96,7 +96,7 @@ The single list of all apps is `apps.txt` (folder, package name, build, scope); 
 | `codes/` | Codes | two-factor codes, without internet |
 | `listen/` | Lists | shopping, to-dos – synced via your own server (not in the release package) |
 | `frage/` | Claude | questions to Claude via your own server (not in the release package) |
-| `helfer/` | Helper | light, quiet, silent, colours, key help, guide; keys only while ringing and in calls; **first-time setup** |
+| `helfer/` | Helper | light, quiet, silent, colours, guide; keys only while ringing and in calls; **first-time setup** |
 | `common/` | – | shared UI (`Punkt`, `Zeichen`, full screens on `Schirm`), input, network, location, `Apps` (own app first) |
 | `overlay/` | Translations | German texts for Punkt's apps as fixed overlays in the vendor image |
 

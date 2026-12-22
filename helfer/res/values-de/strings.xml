@@ -35,7 +35,6 @@
     <string name="time_oclock">%1$s Uhr</string>
     <string name="calls">Anrufe</string>
     <string name="calls_sub">Annehmen, Ohr, Ruhemodus</string>
-    <string name="key_help">Tastenhilfe</string>
     <string name="ring_in_quiet_mode">Im Ruhemodus klingeln</string>
     <string name="only_favorites_repeaters">nur Favoriten und Wiederholer</string>
     <string name="all_calls_sms">alle Anrufe und SMS</string>
@@ -217,7 +216,7 @@
         <item>Ruhemodus</item>
         <item>im Helfer: Daten, WLAN, Bluetooth aus</item>
         <item>App „Helfer“</item>
-        <item>Licht, Ruhe, Tastenhilfe …</item>
+        <item>Licht, Ruhe, Farben …</item>
         <item>Sanft wecken</item>
         <item>jetzt im Wecker › Einstellungen</item>
         <item>App „Ersteinrichtung“</item>
@@ -400,7 +399,7 @@
         <item>Kurzwahl</item>
         <item>Wecker und Schlafenszeit</item>
         <item>Anki</item>
-        <item>Tastenhilfe und Farben</item>
+        <item>Farben</item>
     </string-array>
     <string-array name="setup_text">
         <item>Zeitzone wählen</item>

@@ -30,7 +30,8 @@ public final class Zeichen {
         p.setStyle(st); p.setStrokeWidth(sw); p.setStrokeCap(cap);
     }
 
-    /** Auswahlkreis 16 x 16 rechts in der Zeile (x = w - 28), Mitte bei mitte. art LEER (Ring) oder AN (ganz gefuellter Kreis). */
+    /** Auswahlkreis 16 x 16 rechts in der Zeile (x = w - 28), Mitte bei mitte. art LEER (Ring) oder AN (ganz gefuellter Kreis).
+     *  Bewusste Abweichung von Punkt (dort ein Kaestchen mit Haken), Entscheidung Moritz 22.12.2026, siehe DESIGN.md. */
     public static void haken(Canvas c, Paint p, float w, float mitte, int art, float k) {
         Paint.Style st = p.getStyle(); float sw = p.getStrokeWidth();
         float s = 16 * k, cx = w - 28 * k + s / 2;

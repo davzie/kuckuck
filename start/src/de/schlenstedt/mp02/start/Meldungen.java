@@ -52,13 +52,14 @@ public class Meldungen extends NotificationListenerService {
         } catch (Exception e) { return Collections.emptyList(); }
     }
 
-    /** Was der Startbildschirm zeigt: erlaubte Apps, nichts Laufendes, keine Gruppen-Zusammenfassung, nichts Leeres; neueste zuerst. */
+    /** Was der Startbildschirm zeigt: erlaubte Apps, nichts Laufendes, keine Medienwiedergabe (auch pausiert), keine Gruppen-Zusammenfassung, nichts Leeres; neueste zuerst. */
     static List<StatusBarNotification> aktuell(Context c) {
         List<StatusBarNotification> l = new ArrayList<>();
         for (StatusBarNotification s : alle()) {
             Notification n = s.getNotification();
             if (n == null || !Wahl.meldet(c, s.getPackageName())) continue;
             if ((n.flags & (Notification.FLAG_ONGOING_EVENT | Notification.FLAG_FOREGROUND_SERVICE | Notification.FLAG_GROUP_SUMMARY)) != 0) continue;
+            if (Notification.CATEGORY_TRANSPORT.equals(n.category) || (n.extras != null && n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION))) continue;
             if (titel(s).isEmpty()) continue;
             l.add(s);
         }

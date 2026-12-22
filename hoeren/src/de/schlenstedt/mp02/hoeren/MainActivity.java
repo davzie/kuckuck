@@ -106,7 +106,7 @@ public class MainActivity extends Activity {
         if (s.track == null) {
             String key = pos.getString("_last", "");
             for (Lib.Track t : books) if (t.key.equals(key)) s.open(t);
-            for (Lib.Track t : albums) if (s.track == null && t.key.equals(key)) s.open(t);
+            for (Lib.Track t : albums) if (s.track == null && t.key.equals(key)) s.open(t, true);
             for (Lib.Feed f : feeds) for (Lib.Ep e : f.eps) if (s.track == null && e.key().equals(key)) s.open(Lib.track(e));
             if (s.track == null && !books.isEmpty()) s.open(books.get(0));
         } else if (!s.playing()) s.play();
@@ -258,7 +258,7 @@ public class MainActivity extends Activity {
                     String key = pos.getString("_last", "");
                     for (Lib.Track t : books) if (t.key.equals(key)) s.open(t);
                     for (Lib.Track t : radio) if (t.key.equals(key)) s.open(t);
-                    for (Lib.Track t : albums) if (t.key.equals(key)) s.open(t);
+                    for (Lib.Track t : albums) if (t.key.equals(key)) s.open(t, true);
                     for (Lib.Feed f : feeds) for (Lib.Ep e : f.eps) if (e.key().equals(key)) s.open(Lib.track(e));
                 }
                 if (s.track != null) go(PLAYER);
