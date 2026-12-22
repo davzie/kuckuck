@@ -92,7 +92,7 @@ final class Agenda {
         ContentUris.appendId(u, now + FUTURE);
         String[] proj = {Instances.EVENT_ID, Instances.BEGIN, Instances.END, Instances.ALL_DAY, Instances.TITLE,
             Instances.EVENT_LOCATION, Instances.CALENDAR_DISPLAY_NAME, Instances.CALENDAR_ID, Instances.RRULE,
-            Instances.ORIGINAL_ID, Instances.CALENDAR_ACCESS_LEVEL, Instances.HAS_ALARM};
+            Instances.ORIGINAL_ID, Instances.CALENDAR_ACCESS_LEVEL, Instances.HAS_ALARM, Instances.DESCRIPTION};
         Set<Long> mitAlarm = new HashSet<>();
         try (Cursor k = c.getContentResolver().query(u.build(), proj, Instances.VISIBLE + "=1", null, Instances.BEGIN)) {
             while (k != null && k.moveToNext()) {
@@ -107,6 +107,7 @@ final class Agenda {
                 e.calId = k.getLong(7);
                 e.serie = k.getString(8) != null || !k.isNull(9);
                 e.schreibbar = k.getInt(10) >= Calendars.CAL_ACCESS_CONTRIBUTOR;
+                e.note = Ev.notiz(k.getString(12));
                 e.uid = e.id + "@" + e.start;
                 if (k.getInt(11) != 0) mitAlarm.add(e.id);
                 out.add(e);
