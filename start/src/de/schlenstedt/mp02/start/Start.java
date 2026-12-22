@@ -230,6 +230,7 @@ public class Start extends Activity {
         kopf.setVisibility(a == MELDUNGEN ? View.VISIBLE : View.GONE);
         liste.hint = "";
         liste.status("");
+        liste.grund = 0;
         if (a == MENUE) menue();
         else if (a == STATUS) status(true);
         else if (a == MELDUNGEN) meldungen();
@@ -305,12 +306,22 @@ public class Start extends Activity {
             it.add(new Punkt.Item(getString(w ? R.string.wifi_on : R.string.wifi_off), w ? AUS : AN, "wlan"));
         }
         if (start(HELFER) != null) it.add(new Punkt.Item(getString(R.string.helper), null, "helfer"));
-        it.add(new Punkt.Item(getString(R.string.home_screen), getString(R.string.home_screen_sub), "startseite"));
+        it.add(new Punkt.Item(getString(R.string.home_screen), null, "startseite"));
+        it.replaceAll(Start::zustandOben);
         Punkt.Item jetzt = liste.current();
         Object vorher = anfang || jetzt == null ? "akku" : jetzt.tag; // Original: Fokus startet auf der Batterie
         int sel = 0;
         for (int i = 0; i < it.size(); i++) if (it.get(i).tag.equals(vorher)) sel = i;
         liste.set(it, sel);
+        liste.grund = Punkt.SCHWARZ;   // status_menu.xml: schwarz
+    }
+
+    /** Wie im Original: gewaehlt steht der Zustand klein und weiss oben, darunter gross, was OK tut; sonst nur der Zustand. */
+    static Punkt.Item zustandOben(Punkt.Item x) {
+        if (x.sub == null) return x;
+        Punkt.Item n = new Punkt.Item(x.sub, null, x.tag);
+        n.ueber = x.text; n.zustand = true;
+        return n;
     }
 
     void schalte(String k) {
