@@ -56,18 +56,16 @@
     <string name="all_calls">All calls</string>
     <string name="show_contact">Show contact</string>
     <string name="delete">Delete</string>
-    <string name="dont_delete">Don\'t delete</string>
     <string name="today_at">Today at %1$s</string>
     <string name="yesterday_at">Yesterday at %1$s</string>
     <string name="date_time_pattern">M/d HH:mm</string>
     <string name="only_once">needed only once</string>
     <string name="no_missed_calls">No missed calls</string>
-    <string name="call_log_empty">No calls</string>
+    <string name="call_log_empty">Your call log is empty</string>
     <string name="hint_log">Dot = choose  Call key = call</string>
     <string name="delete_missed">Delete missed</string>
     <string name="delete_all_calls">Delete all calls</string>
     <string name="delete_entry">Delete entry</string>
-    <string name="deleted_from_log">Deleted from call log</string>
     <string name="delete_not_allowed">Deleting not allowed</string>
     <string name="yes">Yes</string>
     <string name="save">Save</string>
