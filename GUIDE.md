@@ -60,7 +60,7 @@ OK opens a conversation or the menu for a message (Reply, Forward, Save as note,
 OK reads or opens the menu (Edit, Send as SMS, Delete) · # new note or edit · 0 deletes the note (asks first) · up/down scroll · **Writing:** OK or down at the end = menu (Save, Delete), Back saves · files: `/sdcard/Notizen/*.txt`
 
 ## Listen
-OK or 5 play/pause · 4/6 30 s back/forward · 1/3 chapter · 7/9 speed · 8 sleep timer (repeat: 15/30/45/60 min) · podcasts: * reload, # download episode · started with the extra `schlaf` (minutes) it plays the last item with a sleep timer (bedtime in Alarms)
+OK or 5 play/pause · 4/6 previous/next track or chapter · 1/3 30 s back/forward · 7/9 speed · 8 sleep timer (repeat: 15/30/45/60 min) · podcasts: * reload, # download episode · started with the extra `schlaf` (minutes) it plays the last item with a sleep timer (bedtime in Alarms)
 
 ## Maps
 Map, walking routes, public transport and departure boards in one app.
