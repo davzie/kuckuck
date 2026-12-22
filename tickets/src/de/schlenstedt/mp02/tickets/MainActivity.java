@@ -31,7 +31,7 @@ import java.util.Map;
  * Tickets: Wallet-Tickets (.pkpass) offline zeigen – Deutschlandticket, BahnCard, Fern- und Regionalverkehr.
  * Neue Tickets: .pkpass, PDF der Bahn (Fahrkarte oder BahnCard-Ersatzdokument) oder Bildschirmfoto nach Download legen;
  * die App uebernimmt sie beim Oeffnen. Ein PDF bleibt in Download liegen.
- * Bahntickets aus den Mails findet der Rechner; die App holt sie vom eigenen Server (siehe Abholen).
+ * Bahntickets aus den Mails findet der eigene Server; die App holt sie dort (siehe Abholen).
  * Liste: Punkt = Code zeigen (volle Helligkeit), 0 zweimal = Ticket entfernen.
  */
 public class MainActivity extends Activity {

@@ -19,7 +19,7 @@ final class PdfImport {
     }
 
     /** Codes aus einem PDF ablegen. Ergebnis: Zahl der neuen Tickets, 0 = kein Code gefunden, -1 = alle schon vorhanden.
-     *  mail: vom Rechner in den Mails gefunden; laengst gefahrene Reisen werden dann gar nicht erst abgelegt. */
+     *  mail: vom Server in den Mails gefunden; laengst gefahrene Reisen werden dann gar nicht erst abgelegt. */
     static synchronized int lesen(Context c, File f, String titel, boolean mail) {
         if (f.length() > 20_000_000) return 0;
         java.util.Set<String> da = new java.util.HashSet<>();

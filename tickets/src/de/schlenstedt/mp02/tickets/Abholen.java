@@ -17,7 +17,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Holt Ticket-PDFs vom eigenen Server. Dorthin legt sie der Rechner, der sie in den Mails findet (server/tickets_aus_mail.py);
+ * Holt Ticket-PDFs vom eigenen Server. Der sucht sie bei jeder Anfrage in den Mails (server/api.php, postfach);
  * das Telefon selbst hat keinen Zugang zum Postfach. Ohne Schluessel (siehe Netz) tut diese Klasse nichts.
  */
 final class Abholen {

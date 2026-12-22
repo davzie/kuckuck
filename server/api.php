@@ -63,11 +63,12 @@ switch ($a) {
         if (isset($d[$l])) { $d[$l] = array_values(array_filter($d[$l], fn($x) => !$x['done'])); save($d); }
         echo json_encode(['ok' => true]);
         break;
-    // Ticket-PDFs: der Rechner findet sie in den Mails und legt sie hier ab (tickets_aus_mail.py), die App „Tickets“ holt sie ab.
+    // Ticket-PDFs: der Server findet sie in den Mails, sobald die App „Tickets“ fragt; die App holt sie dann ab.
     case 'ticket_liste':
+        $post = postfach();
         $out = [];
         foreach (tickets() as $f) $out[] = ['name' => basename($f), 'summe' => sha1_file($f)];
-        echo json_encode(['tickets' => $out], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['tickets' => $out, 'postfach' => $post], JSON_UNESCAPED_UNICODE);
         break;
     case 'ticket_holen':
         $f = DIR . '/tickets/' . ticketname($_GET['name'] ?? '');
@@ -75,15 +76,6 @@ switch ($a) {
         header('Content-Type: application/pdf');
         header('Cache-Control: no-store');
         readfile($f);
-        break;
-    case 'ticket_neu':
-        $name = ticketname($_POST['name'] ?? '');
-        $pdf = base64_decode((string)($_POST['pdf'] ?? ''), true);
-        if ($pdf === false || strncmp($pdf, '%PDF', 4) !== 0 || strlen($pdf) > 5000000) fail(400, 'Kein PDF');
-        if (!is_dir(DIR . '/tickets')) mkdir(DIR . '/tickets', 0700, true);
-        $tmp = DIR . '/tickets/' . bin2hex(random_bytes(6)) . '.tmp';
-        if (file_put_contents($tmp, $pdf) !== strlen($pdf) || !rename($tmp, DIR . '/tickets/' . $name)) fail(500, 'Nicht gespeichert');
-        echo json_encode(['ok' => true]);
         break;
     case 'frage':
         echo json_encode(['antwort' => frage((string)($_POST['q'] ?? ''), $d)], JSON_UNESCAPED_UNICODE);
@@ -106,6 +98,94 @@ function tickets(): array {
         $out[] = $f;
     }
     return $out;
+}
+
+/**
+ * Neue Tickets aus dem Postfach nach DIR/tickets legen. Nur lesend: das Postfach wird schreibgeschuetzt geoeffnet, Mails bleiben ungelesen.
+ * Zugang in DIR/postfach.json {"server","user","pass"}. Uebernommen werden nur PDF-Anhaenge:
+ *  - Mails der Bahn: „Ticket_<Auftrag>_<Reisetag>…pdf“ ab heute (keine Rechnungen)
+ *  - Mails von einem selbst mit dem Betreff „MP02“: jedes PDF, z. B. das Ersatzdokument der BahnCard
+ * Ergebnis: ok, kein Zugang, abgelehnt, nicht erreichbar oder laeuft schon.
+ */
+function postfach(): string {
+    $datei = DIR . '/postfach.json';
+    $z = json_decode((string)@file_get_contents($datei), true);
+    if (!is_array($z) || empty($z['user']) || empty($z['pass'])) return 'kein Zugang';
+    if (!function_exists('imap_open')) return 'nicht erreichbar';
+    $sperre = fopen(DIR . '/postfach.sperre', 'c');
+    if (!$sperre || !flock($sperre, LOCK_EX | LOCK_NB)) return 'laeuft schon';
+    ignore_user_abort(true);
+    $standDatei = DIR . '/postfach_stand.json';
+    $stand = json_decode((string)@file_get_contents($standDatei), true);
+    $zugang = sha1_file($datei);
+    if (!is_array($stand) || ($stand['zugang'] ?? '') !== $zugang) $stand = ['zugang' => $zugang, 'uidv' => 0, 'gesehen' => []];
+    $merken = function () use (&$stand, $standDatei) {
+        file_put_contents($standDatei . '.tmp', json_encode($stand));
+        rename($standDatei . '.tmp', $standDatei);
+    };
+    if (!empty($stand['abgelehnt'])) return 'abgelehnt'; // nicht immer wieder mit falschem Passwort anmelden; neuer Zugang setzt das zurueck
+    foreach ([IMAP_OPENTIMEOUT, IMAP_READTIMEOUT, IMAP_WRITETIMEOUT] as $t) imap_timeout($t, 8);
+    $box = '{' . ($z['server'] ?? 'mxf959.netcup.net') . ':993/imap/ssl/readonly}INBOX';
+    $m = @imap_open($box, $z['user'], $z['pass'], OP_READONLY, 1);
+    if (!$m) {
+        $f = implode(' ', imap_errors() ?: []);
+        if (preg_match('/AUTHENTICATIONFAILED|authentication fail|login fail|invalid cred/i', $f)) { $stand['abgelehnt'] = true; $merken(); return 'abgelehnt'; }
+        return 'nicht erreichbar';
+    }
+    $st = imap_status($m, $box, SA_UIDVALIDITY);
+    $uidv = $st ? $st->uidvalidity : 0;
+    if ($stand['uidv'] !== $uidv) { $stand['uidv'] = $uidv; $stand['gesehen'] = []; }
+    $seit = date('j-M-Y', time() - 370 * 86400); // so weit zurueck kann eine Buchung liegen
+    $treffer = [];
+    foreach (['bahn' => 'FROM "bahn"', 'selbst' => 'SUBJECT "MP02"'] as $art => $suche)
+        foreach (imap_search($m, $suche . ' SINCE "' . $seit . '"', SE_UID) ?: [] as $uid) $treffer[$uid] = $treffer[$uid] ?? $art;
+    if (!is_dir(DIR . '/tickets')) mkdir(DIR . '/tickets', 0700, true);
+    ksort($treffer); // aeltere zuerst: bei gleichem Namen gilt die neueste Mail
+    foreach ($treffer as $uid => $art) {
+        if (in_array($uid, $stand['gesehen'], true)) continue;
+        $kopf = @imap_rfc822_parse_headers((string)imap_fetchheader($m, $uid, FT_UID));
+        $von = isset($kopf->from[0]) ? strtolower(($kopf->from[0]->mailbox ?? '') . '@' . ($kopf->from[0]->host ?? '')) : '';
+        $recht = $art === 'bahn' ? preg_match('/@([\w-]+\.)*(bahn\.de|deutschebahn\.com)$/D', $von) : $von === strtolower($z['user']) && strcasecmp(trim($kopf->subject ?? ''), 'MP02') === 0;
+        if ($recht && ($bau = imap_fetchstructure($m, $uid, FT_UID))) foreach (anhaenge($bau) as [$teil, $name, $kod]) {
+            if ($art === 'bahn' && (!preg_match('/^Ticket_\d+_(\d\d)\.(\d\d)\.(\d{4})\w*\.pdf$/Di', $name, $d) || "$d[3]$d[2]$d[1]" < date('Ymd'))) continue;
+            $pdf = (string)imap_fetchbody($m, $uid, $teil, FT_UID | FT_PEEK);
+            $pdf = $kod === ENCBASE64 ? (string)base64_decode($pdf) : ($kod === ENCQUOTEDPRINTABLE ? quoted_printable_decode($pdf) : $pdf);
+            if (strncmp($pdf, '%PDF', 4) !== 0 || strlen($pdf) > 5000000) continue;
+            $name = strtr($name, ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'Ä' => 'Ae', 'Ö' => 'Oe', 'Ü' => 'Ue', 'ß' => 'ss']);
+            $name = substr(trim(preg_replace('/[^A-Za-z0-9 ._-]/', '', substr($name, 0, -4)), ' ._-'), 0, 100) ?: 'Ticket';
+            $tmp = DIR . '/tickets/' . $uid . '.tmp';
+            if (file_put_contents($tmp, $pdf) !== strlen($pdf)) { @unlink($tmp); imap_close($m); return 'nicht erreichbar'; }
+            rename($tmp, DIR . '/tickets/' . $name . '.pdf');
+        }
+        if (imap_errors()) { imap_close($m); return 'nicht erreichbar'; } // Verbindung weg: diese Mail beim naechsten Mal noch einmal
+        $stand['gesehen'][] = $uid;
+        $merken();
+    }
+    imap_close($m);
+    imap_errors();
+    return 'ok';
+}
+
+/** PDF-Anhaenge einer Mail: [[Teilnummer, Dateiname, Kodierung], …], auch in weitergeleiteten Mails. */
+function anhaenge(object $b, string $nr = ''): array {
+    if (!empty($b->parts)) {
+        $out = [];
+        foreach ($b->parts as $i => $p) {
+            // eine eingebettete Mail (message/rfc822) mit mehreren Teilen zaehlt ihre Teile direkt unter der eigenen Nummer
+            $huelle = $p->type === TYPEMESSAGE && !empty($p->parts[0]->parts) ? $p->parts[0] : $p;
+            $out = array_merge($out, anhaenge($huelle, ($nr === '' ? '' : $nr . '.') . ($i + 1)));
+        }
+        return $out;
+    }
+    foreach (array_merge($b->ifdparameters ? $b->dparameters : [], $b->ifparameters ? $b->parameters : []) as $p) {
+        $name = $p->value;
+        if (preg_match('/^(file)?name\*$/i', $p->attribute)) $name = rawurldecode(preg_replace("/^[^']*'[^']*'/", '', $name));
+        elseif (!preg_match('/^(file)?name$/i', $p->attribute)) continue;
+        if (strpos($name, '=?') !== false) $name = (string)@iconv_mime_decode($name, 2, 'UTF-8');
+        $name = preg_replace('#^.*[/\\\\]#s', '', $name);
+        if (preg_match('/\.pdf$/Di', $name)) return [[$nr === '' ? '1' : $nr, $name, $b->encoding]];
+    }
+    return [];
 }
 
 function frage(string $q, array &$d): string {

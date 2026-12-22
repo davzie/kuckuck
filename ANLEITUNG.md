@@ -96,7 +96,7 @@ Punkt starten/Pause/weiter · 4/6 Atemtempo bzw. Zeit · 0 zweimal beenden · Zu
 ## Tickets und Codes
 Punkt: Ticket groß und hell · 0 zweimal entfernen · neue Tickets (.pkpass, PDF, Bildschirmfoto) bzw. Codes (codes.txt) in den Download-Ordner legen
 
-Bahntickets aus Mails (nur mit eigenem Server): Der Mac sucht in Apple Mail nach Fahrkarten der Bahn und legt sie auf den Server (`server/tickets_aus_mail.py`); die App holt sie beim Öffnen und viermal am Tag. Auf dem Telefon liegt kein Mailzugang.
+Bahntickets aus Mails (nur mit eigenem Server): Der Server sucht im Postfach nach Fahrkarten der Bahn, sobald die App fragt, also beim Öffnen, bei „Neue Tickets holen“ und viermal am Tag. Er liest nur, die Mails bleiben ungelesen. Andere Tickets oder die BahnCard: PDF an sich selbst mailen, Betreff nur „MP02“. Auf dem Telefon liegt kein Mailzugang.
 
 BahnCard 25/50: das Ersatzdokument (PDF) aus dem Kundenkonto auf bahn.de dorthin legen (BahnCard → Details und Rechnungen → „Ersatzdokument anzeigen“). Reisen, die über 14 Tage her sind, stehen unter „Ältere Tickets“; gelöscht wird nichts.
 
