@@ -33,6 +33,7 @@ final class Faden extends View {
     String titel = "";
     int fokus = -1, breite = -1, start = -1; // start: zu Beginn gewaehlte Nachricht
     float oben, gesamt;
+    boolean aktiv = true;   // false: das Schreibfeld ist dran, dann stehen alle Nachrichten klein da und das Ende ist zu sehen
     final Path weg = new Path();
     ValueAnimator lauf;
 
@@ -47,10 +48,21 @@ final class Faden extends View {
         this.titel = titel;
         b.clear(); b.addAll(l);
         this.start = start < 0 ? b.size() - 1 : start;
-        breite = -1;
+        breite = fokus = -1;
         if (lauf != null) lauf.cancel();
         invalidate();
     }
+
+    void aktiv(boolean an) {
+        if (aktiv == an) return;
+        aktiv = an;
+        if (lauf != null) lauf.end();
+        start = b.size() - 1;   // aus dem Feld geht es zur juengsten Nachricht
+        breite = -1;
+        invalidate();
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int ow, int oh) { breite = -1; }   // das Feld waechst mit dem Text
 
     B gewaehlt() { return fokus >= 0 && fokus < b.size() ? b.get(fokus) : null; }
 
@@ -86,10 +98,11 @@ final class Faden extends View {
 
     void anordnen() {
         breite = getWidth();
-        fokus = start;
-        for (int i = 0; i < b.size(); i++) { B x = b.get(i); x.g = i == fokus ? 1 : 0; setzen(x, i == fokus); }
+        if (fokus < 0 || start >= 0) fokus = start;
+        start = -1;
+        for (int i = 0; i < b.size(); i++) { B x = b.get(i); boolean f = aktiv && i == fokus; x.g = f ? 1 : 0; setzen(x, f); }
         stapeln();
-        zeigen(1);
+        if (aktiv) zeigen(1); else { oben = gesamt - getHeight(); klemmen(); }
     }
 
     /** Die gewaehlte Nachricht in den Blick: passt sie nicht, dann beim Runtergehen ihr Anfang, beim Hochgehen ihr Ende. */
@@ -165,7 +178,7 @@ final class Faden extends View {
             B x = b.get(i);
             float y = x.y - oben;
             if (y + x.h < 0 || y > getHeight()) continue;
-            boolean f = i == fokus;
+            boolean f = aktiv && i == fokus;
             p.setTextSize(16 * k); p.setColor(f ? Punkt.FG : Punkt.DIM);
             float dw = p.measureText(x.kopf);
             c.drawText(x.kopf, x.ich ? w - 5 * k - 11 * k - dw : 5 * k + 11 * k, y + 15 * k, p);
