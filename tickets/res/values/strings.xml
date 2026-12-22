@@ -27,4 +27,13 @@
     <string name="fetching_tickets">Fetching tickets …</string>
     <string name="mail_unavailable">Server cannot read the mail</string>
     <string name="no_new_tickets">No new tickets</string>
+    <string name="coach">Coach %1$s</string>
+    <string name="seat">Seat %1$s</string>
+    <string name="departs">dep. %1$s</string>
+    <string name="arrives">arr. %1$s</string>
+    <string name="platform">Platform %1$s</string>
+    <string name="train">Train</string>
+    <string name="channel_expiry">Expiring cards</string>
+    <string name="expires_on">expires on %1$s</string>
+    <string name="expired_on">expired on %1$s</string>
 </resources>

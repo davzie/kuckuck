@@ -27,4 +27,13 @@
     <string name="fetching_tickets">Holt Tickets …</string>
     <string name="mail_unavailable">Server kommt nicht an die Mails</string>
     <string name="no_new_tickets">Keine neuen Tickets</string>
+    <string name="coach">Wg. %1$s</string>
+    <string name="seat">Pl. %1$s</string>
+    <string name="departs">ab %1$s</string>
+    <string name="arrives">an %1$s</string>
+    <string name="platform">Gleis %1$s</string>
+    <string name="train">Zug</string>
+    <string name="channel_expiry">Ablauf von Karten</string>
+    <string name="expires_on">läuft am %1$s ab</string>
+    <string name="expired_on">ist am %1$s abgelaufen</string>
 </resources>

@@ -96,7 +96,9 @@ Punkt starten/Pause/weiter · 4/6 Atemtempo bzw. Zeit · 0 zweimal beenden · Zu
 ## Tickets und Codes
 Punkt: Ticket groß und hell · 0 zweimal entfernen · neue Tickets (.pkpass, PDF, Bildschirmfoto) bzw. Codes (codes.txt) in den Download-Ordner legen
 
-Bahntickets aus Mails (nur mit eigenem Server): Der Server sucht im Postfach nach Fahrkarten der Bahn, sobald die App fragt, also beim Öffnen, bei „Neue Tickets holen“ und viermal am Tag. Er liest nur, die Mails bleiben ungelesen. Andere Tickets oder die BahnCard: PDF an sich selbst mailen, Betreff nur „MP02“. Auf dem Telefon liegt kein Mailzugang.
+Bahntickets aus Mails (nur mit eigenem Server): Der Server sucht im Postfach nach Fahrkarten der Bahn, sobald die App fragt, also beim Öffnen, bei „Neue Tickets holen“ und viermal am Tag. Er liest nur, die Mails bleiben ungelesen. Andere Tickets, die BahnCard oder das Deutschlandticket: PDF oder Bildschirmfoto an sich selbst mailen, Betreff nur „MP02“. Auf dem Telefon liegt kein Mailzugang.
+
+Im Zug: Punkt zeigt die Fahrkarte, noch einmal Punkt die BahnCard, hoch wieder die Fahrkarte. Runter zeigt die Fahrt mit Zügen, Gleisen und reservierten Plätzen (Stand der Buchung). Name und Gültigkeit von BahnCard und Deutschlandticket stehen im Code; die App erinnert 14 bzw. 3 Tage vor dem Ablauf und noch einmal danach.
 
 BahnCard 25/50: das Ersatzdokument (PDF) aus dem Kundenkonto auf bahn.de dorthin legen (BahnCard → Details und Rechnungen → „Ersatzdokument anzeigen“). Reisen, die über 14 Tage her sind, stehen unter „Ältere Tickets“; gelöscht wird nichts.
 

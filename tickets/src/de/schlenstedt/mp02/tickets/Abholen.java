@@ -17,7 +17,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Holt Ticket-PDFs vom eigenen Server. Der sucht sie bei jeder Anfrage in den Mails (server/api.php, postfach);
+ * Holt Tickets (PDF oder Bild) vom eigenen Server. Der sucht sie bei jeder Anfrage in den Mails (server/api.php, postfach);
  * das Telefon selbst hat keinen Zugang zum Postfach. Ohne Schluessel (siehe Netz) tut diese Klasse nichts.
  */
 final class Abholen {
@@ -35,7 +35,9 @@ final class Abholen {
         // Name und Pruefsumme gemerkt: ein am Telefon entferntes Ticket kommt nicht wieder, ein geaendertes PDF schon
         Set<String> geholt = new HashSet<>(sp.getStringSet("geholt", new HashSet<String>()));
         Set<String> aktuell = new HashSet<>();
-        File tmp = new File(c.getCacheDir(), "ticket.pdf");
+        File tmp = new File(c.getCacheDir(), "ticket.tmp");
+        // Einmal nach dem Update: schon geholten Tickets Zuege und Plaetze nachtragen; Bilder konnte die alte Fassung nicht lesen
+        boolean nachtragen = !sp.getBoolean("zuege", false);
         int neu = 0;
         try {
             JSONObject antwort = new JSONObject(Netz.call(c, "a=ticket_liste"));
@@ -44,15 +46,16 @@ final class Abholen {
             for (int i = 0; i < a.length(); i++) {
                 String name = a.getJSONObject(i).getString("name"), k = name + "|" + a.getJSONObject(i).getString("summe");
                 aktuell.add(k);
-                if (geholt.contains(k)) continue;
-                byte[] pdf = Netz.laden(c, "a=ticket_holen&name=" + URLEncoder.encode(name, "UTF-8"));
-                try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(pdf); }
-                neu += Math.max(0, PdfImport.lesen(c, tmp, PdfImport.titel(name), true));
+                boolean pdfDatei = name.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf"), bekannt = geholt.contains(k);
+                if (bekannt && !nachtragen) continue;
+                byte[] inhalt = Netz.laden(c, "a=ticket_holen&name=" + URLEncoder.encode(name, "UTF-8"));
+                try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(inhalt); }
+                neu += Math.max(0, pdfDatei ? PdfImport.lesen(c, tmp, PdfImport.titel(name), true, bekannt) : PdfImport.bild(c, tmp, PdfImport.titel(name)));
                 geholt.add(k);
                 sp.edit().putStringSet("geholt", new HashSet<>(geholt)).commit();
             }
             geholt.retainAll(aktuell); // was der Server nicht mehr hat, muss nicht gemerkt bleiben
-            sp.edit().putStringSet("geholt", geholt).putLong("abruf", System.currentTimeMillis()).commit();
+            sp.edit().putStringSet("geholt", geholt).putBoolean("zuege", true).putLong("abruf", System.currentTimeMillis()).commit();
             if (neu == 0 && !post.equals("ok") && !post.equals("laeuft schon")) return POSTFACH;
         } catch (Exception | OutOfMemoryError e) { return neu > 0 ? neu : NETZ; }
         finally { tmp.delete(); }

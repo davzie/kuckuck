@@ -20,6 +20,8 @@ final class Pass {
     // Nur bei Tickets aus einem PDF (eigenes Feld „kuckuck“ in pass.json): Strecke, Reisetag und letzter Tag (yyyy-MM-dd), Abfahrt
     boolean ausPdf;
     String von = "", nach = "", tag = "", bis = "", zeit = "";
+    /** Zuege der Reise: zug, von, ab, gleisAb, nach, an, gleisAn, wagen, platz, tag (siehe Reise.Zug). */
+    JSONArray zuege = new JSONArray();
     // Abgleich beim Anbieter (Wallet-Webdienst), falls das Ticket ihn nennt
     String web = "", token = "", typ = "", serie = "";
 
@@ -56,7 +58,7 @@ final class Pass {
             encoding = bc.optString("messageEncoding", "iso-8859-1");
         }
         JSONObject k = o.optJSONObject("kuckuck");
-        if (k != null) { ausPdf = true; von = k.optString("von"); nach = k.optString("nach"); tag = k.optString("tag"); bis = k.optString("bis", tag); zeit = k.optString("zeit"); }
+        if (k != null) { ausPdf = true; von = k.optString("von"); nach = k.optString("nach"); tag = k.optString("tag"); bis = k.optString("bis", tag); zeit = k.optString("zeit"); if (k.optJSONArray("zuege") != null) zuege = k.optJSONArray("zuege"); }
         web = o.optString("webServiceURL", ""); token = o.optString("authenticationToken", "");
         typ = o.optString("passTypeIdentifier", ""); serie = o.optString("serialNumber", "");
         title = o.optString("description", o.optString("organizationName", "Ticket"));
@@ -90,6 +92,10 @@ final class Pass {
         return sub.isEmpty() ? bis : sub + " · " + bis;
     }
 
+    boolean bahnCard() { return title.toLowerCase(Locale.ROOT).contains("bahncard"); }
+    /** Karte, an deren Ablauf erinnert wird: BahnCard oder Deutschlandticket. */
+    boolean karte() { return tag.isEmpty() && expires > 0 && (bahnCard() || title.matches("(?i).*deutschland-?\\s?ticket.*")); }
+
     boolean expired() { return expires > 0 && expires < System.currentTimeMillis(); }
 
     /** Reise (samt Rueckfahrt) laenger als 14 Tage her: steht unter „Ältere Tickets“. Geloescht wird nichts; eine BahnCard hat keinen Reisetag. */
@@ -101,13 +107,17 @@ final class Pass {
     static boolean ausPdf(File ziel, String datei, String format, String message, Reise r) {
         try {
             JSONObject k = new JSONObject(), o = new JSONObject().put("kuckuck", k);
-            String[] bc = Uic.bahnCard(message);
+            String[] bc = Uic.karte(message);
             String titel = datei;
             if (bc != null) {
                 titel = bc[0];
-                if (!bc[1].isEmpty()) o.put("expirationDate", bc[1] + "T23:59:59");
+                if (!bc[1].isEmpty()) o.put("expirationDate", bc[1]);
             } else {
                 if (!r.von.isEmpty()) { titel = r.von + " – " + r.nach; k.put("von", r.von).put("nach", r.nach); }
+                JSONArray zs = new JSONArray();
+                for (Reise.Zug z : r.zuege) zs.put(new JSONObject().put("zug", z.zug).put("von", z.von).put("ab", z.ab).put("gleisAb", z.gleisAb)
+                    .put("nach", z.nach).put("an", z.an).put("gleisAn", z.gleisAn).put("wagen", z.wagen).put("platz", z.platz).put("tag", z.tag));
+                k.put("zuege", zs);
                 if (r.tag != null) k.put("tag", r.tag.toString()).put("bis", r.bis.toString()).put("zeit", r.zeit);
             }
             return schreiben(ziel, titel, format, message, o);
@@ -115,7 +125,14 @@ final class Pass {
     }
 
     /** Aus einem Bild (Bildschirmfoto des Tickets) gelesener Code als einfaches Ticket ablegen. */
-    static boolean schreiben(File ziel, String titel, String format, String message) { return schreiben(ziel, titel, format, message, new JSONObject()); }
+    static boolean schreiben(File ziel, String titel, String format, String message) {
+        try {
+            JSONObject o = new JSONObject();
+            String[] k = Uic.karte(message);
+            if (k != null && !k[1].isEmpty()) o.put("expirationDate", k[1]);
+            return schreiben(ziel, k != null ? k[0] : titel, format, message, o);
+        } catch (org.json.JSONException e) { return false; }
+    }
 
     private static boolean schreiben(File ziel, String titel, String format, String message, JSONObject o) {
         try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(ziel))) {

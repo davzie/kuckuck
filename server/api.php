@@ -63,7 +63,7 @@ switch ($a) {
         if (isset($d[$l])) { $d[$l] = array_values(array_filter($d[$l], fn($x) => !$x['done'])); save($d); }
         echo json_encode(['ok' => true]);
         break;
-    // Ticket-PDFs: der Server findet sie in den Mails, sobald die App „Tickets“ fragt; die App holt sie dann ab.
+    // Tickets (PDF oder Bild): der Server findet sie in den Mails, sobald die App „Tickets“ fragt; die App holt sie dann ab.
     case 'ticket_liste':
         $post = postfach();
         $out = [];
@@ -73,7 +73,7 @@ switch ($a) {
     case 'ticket_holen':
         $f = DIR . '/tickets/' . ticketname($_GET['name'] ?? '');
         if (!is_file($f)) fail(404, 'Ticket nicht da');
-        header('Content-Type: application/pdf');
+        header('Content-Type: application/octet-stream');
         header('Cache-Control: no-store');
         readfile($f);
         break;
@@ -86,14 +86,14 @@ switch ($a) {
 
 /** Nur einfache Dateinamen, damit niemand aus dem Ordner herauskommt. */
 function ticketname($n): string {
-    if (!is_string($n) || !preg_match('/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,120}\.pdf$/D', $n)) fail(400, 'Ungueltiger Name');
+    if (!is_string($n) || !preg_match('/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,120}\.(pdf|png|jpg)$/D', $n)) fail(400, 'Ungueltiger Name');
     return $n;
 }
 
 /** Alle Tickets; die Kopie einer Fahrkarte (Reisetag im Namen) verschwindet 30 Tage nach der Fahrt vom Server. */
 function tickets(): array {
     $out = [];
-    foreach (glob(DIR . '/tickets/*.pdf') ?: [] as $f) {
+    foreach (glob(DIR . '/tickets/*.{pdf,png,jpg}', GLOB_BRACE) ?: [] as $f) {
         if (preg_match('/_(\d\d)\.(\d\d)\.(\d{4})/', basename($f), $m) && mktime(0, 0, 0, (int)$m[2], (int)$m[1], (int)$m[3]) < time() - 30 * 86400) { unlink($f); continue; }
         $out[] = $f;
     }
@@ -102,9 +102,9 @@ function tickets(): array {
 
 /**
  * Neue Tickets aus dem Postfach nach DIR/tickets legen. Nur lesend: das Postfach wird schreibgeschuetzt geoeffnet, Mails bleiben ungelesen.
- * Zugang in DIR/postfach.json {"server","user","pass"}. Uebernommen werden nur PDF-Anhaenge:
+ * Zugang in DIR/postfach.json {"server","user","pass"}. Uebernommen werden nur Anhaenge:
  *  - Mails der Bahn: „Ticket_<Auftrag>_<Reisetag>…pdf“ ab heute (keine Rechnungen)
- *  - Mails von einem selbst mit dem Betreff „MP02“: jedes PDF, z. B. das Ersatzdokument der BahnCard
+ *  - Mails von einem selbst mit dem Betreff „MP02“: jedes PDF, PNG oder JPG, z. B. BahnCard oder Deutschlandticket
  * Ergebnis: ok, kein Zugang, abgelehnt, nicht erreichbar oder laeuft schon.
  */
 function postfach(): string {
@@ -150,12 +150,13 @@ function postfach(): string {
             if ($art === 'bahn' && (!preg_match('/^Ticket_\d+_(\d\d)\.(\d\d)\.(\d{4})\w*\.pdf$/Di', $name, $d) || "$d[3]$d[2]$d[1]" < date('Ymd'))) continue;
             $pdf = (string)imap_fetchbody($m, $uid, $teil, FT_UID | FT_PEEK);
             $pdf = $kod === ENCBASE64 ? (string)base64_decode($pdf) : ($kod === ENCQUOTEDPRINTABLE ? quoted_printable_decode($pdf) : $pdf);
-            if (strncmp($pdf, '%PDF', 4) !== 0 || strlen($pdf) > 5000000) continue;
+            $endung = strncmp($pdf, '%PDF', 4) === 0 ? '.pdf' : (strncmp($pdf, "\x89PNG", 4) === 0 ? '.png' : (strncmp($pdf, "\xFF\xD8\xFF", 3) === 0 ? '.jpg' : ''));
+            if ($endung === '' || strlen($pdf) > 5000000) continue;
             $name = strtr($name, ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'Ä' => 'Ae', 'Ö' => 'Oe', 'Ü' => 'Ue', 'ß' => 'ss']);
-            $name = substr(trim(preg_replace('/[^A-Za-z0-9 ._-]/', '', substr($name, 0, -4)), ' ._-'), 0, 100) ?: 'Ticket';
+            $name = substr(trim(preg_replace('/[^A-Za-z0-9 ._-]/', '', preg_replace('/\.\w+$/', '', $name)), ' ._-'), 0, 100) ?: 'Ticket';
             $tmp = DIR . '/tickets/' . $uid . '.tmp';
             if (file_put_contents($tmp, $pdf) !== strlen($pdf)) { @unlink($tmp); imap_close($m); return 'nicht erreichbar'; }
-            rename($tmp, DIR . '/tickets/' . $name . '.pdf');
+            rename($tmp, DIR . '/tickets/' . $name . $endung);
         }
         if (imap_errors()) { imap_close($m); return 'nicht erreichbar'; } // Verbindung weg: diese Mail beim naechsten Mal noch einmal
         $stand['gesehen'][] = $uid;
@@ -166,7 +167,7 @@ function postfach(): string {
     return 'ok';
 }
 
-/** PDF-Anhaenge einer Mail: [[Teilnummer, Dateiname, Kodierung], …], auch in weitergeleiteten Mails. */
+/** PDF- und Bildanhaenge einer Mail: [[Teilnummer, Dateiname, Kodierung], …], auch in weitergeleiteten Mails. */
 function anhaenge(object $b, string $nr = ''): array {
     if (!empty($b->parts)) {
         $out = [];
@@ -183,7 +184,7 @@ function anhaenge(object $b, string $nr = ''): array {
         elseif (!preg_match('/^(file)?name$/i', $p->attribute)) continue;
         if (strpos($name, '=?') !== false) $name = (string)@iconv_mime_decode($name, 2, 'UTF-8');
         $name = preg_replace('#^.*[/\\\\]#s', '', $name);
-        if (preg_match('/\.pdf$/Di', $name)) return [[$nr === '' ? '1' : $nr, $name, $b->encoding]];
+        if (preg_match('/\.(pdf|png|jpe?g)$/Di', $name)) return [[$nr === '' ? '1' : $nr, $name, $b->encoding]];
     }
     return [];
 }

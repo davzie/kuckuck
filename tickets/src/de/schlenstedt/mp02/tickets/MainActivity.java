@@ -33,11 +33,14 @@ import java.util.Map;
  * die App uebernimmt sie beim Oeffnen. Ein PDF bleibt in Download liegen.
  * Bahntickets aus den Mails findet der eigene Server; die App holt sie dort (siehe Abholen).
  * Liste: Punkt = Code zeigen (volle Helligkeit), 0 zweimal = Ticket entfernen.
+ * Fahrkarte: noch einmal Punkt = BahnCard, runter = Zuege, Gleise und Plaetze. An den Ablauf von BahnCard und Deutschlandticket erinnert Ablauf.
  */
 public class MainActivity extends Activity {
     final List<Pass> passes = new ArrayList<>();
     Punkt.Liste liste;
     CodeView code;
+    Punkt.Liste fahrt;  // Zuege und Plaetze des gewaehlten Tickets
+    Pass gezeigt;       // was die Codeansicht gerade zeigt: das gewaehlte Ticket oder die BahnCard dazu
     boolean confirm;
     boolean aeltere; // zeigt die Liste „Ältere Tickets“
 
@@ -50,13 +53,17 @@ public class MainActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.addView(liste);
         root.addView(code);
+        fahrt = new Punkt.Liste(this);
+        fahrt.setVisibility(View.GONE);
+        root.addView(fahrt);
         setContentView(root);
         code.setVisibility(View.GONE);
         if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
     }
 
-    @Override protected void onResume() { super.onResume(); Punkt.fenster(this); importNew(); load(); holen(false); if (code.getVisibility() == View.VISIBLE) { Pass p = gewaehlt(); if (p != null) code.make(p); else show(false); } }
+    @Override protected void onResume() { super.onResume(); Punkt.fenster(this); importNew(); load(); holen(false); Ablauf.planen(this);
+        if (code.getVisibility() == View.VISIBLE) { if (gewaehlt() == null) show(false); else code.make(gezeigt); } }
 
     File dir() { return PdfImport.dir(this); }
 
@@ -111,63 +118,16 @@ public class MainActivity extends Activity {
                     ohne.add(f.getName() + f.lastModified()); // das PDF bleibt liegen, wird aber nicht noch einmal gelesen
                     continue;
                 }
-                com.google.zxing.Result r = lesen(f);
-                if (r == null) { ohne.add(f.getName() + f.lastModified()); continue; }
-                String fmt;
-                switch (r.getBarcodeFormat()) {
-                    case AZTEC: fmt = "PKBarcodeFormatAztec"; break;
-                    case PDF_417: fmt = "PKBarcodeFormatPDF417"; break;
-                    case CODE_128: fmt = "PKBarcodeFormatCode128"; break;
-                    default: fmt = "PKBarcodeFormatQR";
-                }
-                String titel = f.getName().replaceAll("\\.[A-Za-z]+$", "").replace('_', ' ').trim();
-                File dst = new File(dir(), System.currentTimeMillis() + "_b" + ok + ".pkpass");
-                if (!Pass.schreiben(dst, titel, fmt, r.getText())) continue;
-                File[] olds = dir().listFiles();
-                if (olds != null) for (File old : olds) {
-                    if (old.equals(dst)) continue;
-                    Pass o = Pass.read(old);
-                    if (o != null && !o.ausPdf && o.title.equals(titel)) old.delete();
-                }
+                int n = PdfImport.bild(this, f, PdfImport.titel(f.getName()));
+                if (n == 0) { ohne.add(f.getName() + f.lastModified()); continue; }
                 f.delete();
+                if (n < 0) { doppelt++; continue; }
                 ok++;
             }
             sp.edit().putStringSet("ohneCode", ohne).apply();
             final int n = ok; final boolean da = doppelt > 0;
             runOnUiThread(() -> { arbeitet = false; if (isFinishing()) return; load(); liste.status(n > 0 ? getString(R.string.tickets_imported, n) : getString(da ? R.string.already_there : R.string.no_code_in_image)); });
         }).start();
-    }
-
-    /** Strichcode im Bild suchen: erst in voller Groesse, dann halb (grosse Fotos, wenig Speicher). */
-    static com.google.zxing.Result lesen(File f) {
-        for (int teil = 1; teil <= 4; teil *= 2) {
-            Bitmap b = null;
-            try {
-                android.graphics.BitmapFactory.Options op = new android.graphics.BitmapFactory.Options();
-                op.inSampleSize = teil;
-                b = android.graphics.BitmapFactory.decodeFile(f.getPath(), op);
-                if (b == null) return null;
-                int w = b.getWidth(), hh = b.getHeight();
-                int[] px = new int[w * hh];
-                b.getPixels(px, 0, w, 0, 0, w, hh);
-                Map<com.google.zxing.DecodeHintType, Object> hints = new EnumMap<>(com.google.zxing.DecodeHintType.class);
-                hints.put(com.google.zxing.DecodeHintType.TRY_HARDER, Boolean.TRUE);
-                hints.put(com.google.zxing.DecodeHintType.CHARACTER_SET, "ISO-8859-1");
-                hints.put(com.google.zxing.DecodeHintType.POSSIBLE_FORMATS, Arrays.asList(BarcodeFormat.AZTEC, BarcodeFormat.QR_CODE, BarcodeFormat.PDF_417, BarcodeFormat.CODE_128));
-                // erst den Code im Bild suchen und ausschneiden (der Aztec-Leser braucht ihn bildfuellend), sonst das ganze Bild
-                int[] kk = Sucher.kasten(px, w, hh);
-                if (kk != null) {
-                    try {
-                        int[] cc = new int[kk[2] * kk[3]];
-                        for (int y = 0; y < kk[3]; y++) System.arraycopy(px, (kk[1] + y) * w + kk[0], cc, y * kk[2], kk[2]);
-                        return new com.google.zxing.MultiFormatReader().decode(new com.google.zxing.BinaryBitmap(new com.google.zxing.common.HybridBinarizer(new com.google.zxing.RGBLuminanceSource(kk[2], kk[3], cc))), hints);
-                    } catch (Exception e) { /* dann das ganze Bild */ }
-                }
-                return new com.google.zxing.MultiFormatReader().decode(new com.google.zxing.BinaryBitmap(new com.google.zxing.common.HybridBinarizer(new com.google.zxing.RGBLuminanceSource(w, hh, px))), hints);
-            } catch (OutOfMemoryError | Exception e) { /* naechste Groesse */ }
-            finally { if (b != null) b.recycle(); }
-        }
-        return null;
     }
 
     /** Tickets mit Wallet-Webdienst beim Oeffnen auffrischen, hoechstens alle 12 Stunden (kein Hintergrunddienst). */
@@ -223,7 +183,51 @@ public class MainActivity extends Activity {
         java.time.LocalDate t = java.time.LocalDate.parse(p.tag);
         it.rechts = t.format(java.time.format.DateTimeFormatter.ofPattern(getString(R.string.day_pattern), l));
         it.ueber = t.format(java.time.format.DateTimeFormatter.ofPattern(getString(R.string.trip_pattern), l)) + (p.zeit.isEmpty() ? "" : "  " + p.zeit);
+        org.json.JSONObject z = p.zuege.optJSONObject(0);
+        if (z != null) it.ueber += "  " + (z.optString("platz").isEmpty() ? z.optString("zug") : platz(z));
         return it;
+    }
+
+    /** „Wg. 34  Pl. 61“ oder leer. */
+    String platz(org.json.JSONObject z) {
+        String w = z.optString("wagen"), p = z.optString("platz");
+        return ((w.isEmpty() ? "" : getString(R.string.coach, w)) + (p.isEmpty() ? "" : "  " + getString(R.string.seat, p))).trim();
+    }
+
+    /** Die Fahrt Halt fuer Halt: Abfahrt, Zug (rechts Wagen und Platz), Ankunft; gewaehlt stehen Zeit und Gleis weiss darueber. */
+    void fahrtZeigen(Pass p) {
+        List<Punkt.Item> it = new ArrayList<>();
+        String tag = "";
+        for (int i = 0; i < p.zuege.length(); i++) {
+            org.json.JSONObject z = p.zuege.optJSONObject(i);
+            if (z == null) continue;
+            String t = z.optString("tag");
+            it.add(halt(z.optString("von"), z.optString("ab"), z.optString("gleisAb"), R.string.departs, t.equals(tag) ? "" : t));
+            tag = t;
+            Punkt.Item zug = new Punkt.Item(z.optString("zug").isEmpty() ? getString(R.string.train) : z.optString("zug"), null, null);
+            String pl = platz(z);
+            if (!pl.isEmpty()) { zug.rechts = pl; zug.ueber = pl; }
+            it.add(zug);
+            it.add(halt(z.optString("nach"), z.optString("an"), z.optString("gleisAn"), R.string.arrives, ""));
+        }
+        fahrt.set(it, 0);
+        code.setVisibility(View.GONE);
+        fahrt.setVisibility(View.VISIBLE);
+    }
+
+    Punkt.Item halt(String ort, String zeit, String gleis, int art, String tag) {
+        Punkt.Item i = new Punkt.Item(ort, null, null);
+        i.rechts = zeit;
+        i.ueber = (tag.isEmpty() ? "" : java.time.LocalDate.parse(tag).format(java.time.format.DateTimeFormatter.ofPattern(getString(R.string.trip_pattern), java.util.Locale.getDefault())) + "  ")
+            + getString(art, zeit) + (gleis.isEmpty() ? "" : "  " + getString(R.string.platform, gleis));
+        return i;
+    }
+
+    /** Die gueltige BahnCard (bei mehreren die am laengsten gueltige), oder null. */
+    Pass bahnCard() {
+        Pass b = null;
+        for (Pass p : passes) if (p.bahnCard() && p.tag.isEmpty() && !p.expired() && (b == null || p.expires > b.expires)) b = p;
+        return b;
     }
 
     /** Das gewaehlte Ticket, oder null (leere Liste, „Ältere Tickets“). */
@@ -247,7 +251,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 holt = false;
                 if (isFinishing()) return;
-                if (n > 0 && code.getVisibility() != View.VISIBLE) load();
+                if (n > 0 && liste.getVisibility() == View.VISIBLE) load();
                 if (n > 0) liste.status(getString(R.string.tickets_imported, n));
                 else if (jetzt) liste.status(getString(n == Abholen.NETZ ? R.string.common_no_connection : n == Abholen.POSTFACH ? R.string.mail_unavailable : R.string.no_new_tickets));
             });
@@ -255,19 +259,36 @@ public class MainActivity extends Activity {
     }
 
     void show(boolean c) {
+        fahrt.setVisibility(View.GONE);
         code.setVisibility(c ? View.VISIBLE : View.GONE);
         liste.setVisibility(c ? View.GONE : View.VISIBLE);
         WindowManager.LayoutParams lp = getWindow().getAttributes();
         lp.screenBrightness = c ? 1f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE; // Lesegeraete brauchen Kontrast
         getWindow().setAttributes(lp);
-        if (c) { getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); code.make(gewaehlt()); }
+        if (c) { getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); gezeigt = gewaehlt(); code.make(gezeigt); }
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         if (code.getVisibility() == View.VISIBLE) {
-            if (c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) { show(false); return true; }
+            Pass t = gewaehlt();
+            boolean fahrkarte = t != null && t.ausPdf && gezeigt == t;
+            if (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) { // Kontrolle: erst die Fahrkarte, dann die BahnCard
+                Pass b = fahrkarte && !t.bahnCard() ? bahnCard() : null;
+                if (b == null) show(false); else { gezeigt = b; code.make(b); }
+                return true;
+            }
+            if (c == KeyEvent.KEYCODE_DPAD_UP && t != null && gezeigt != t) { gezeigt = t; code.make(t); return true; }
+            if (c == KeyEvent.KEYCODE_DPAD_DOWN && fahrkarte && t.zuege.length() > 0) { fahrtZeigen(t); return true; }
+            if (c == KeyEvent.KEYCODE_BACK) { show(false); return true; }
             return super.onKeyDown(c, e);
+        }
+        if (fahrt.getVisibility() == View.VISIBLE) {
+            if (c == KeyEvent.KEYCODE_DPAD_UP) fahrt.move(-1);
+            else if (c == KeyEvent.KEYCODE_DPAD_DOWN) fahrt.move(1);
+            else if (c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) show(true);
+            else return super.onKeyDown(c, e);
+            return true;
         }
         if (c != KeyEvent.KEYCODE_0 && confirm) { confirm = false; liste.status(""); } // Rueckfrage verfaellt
         switch (c) {

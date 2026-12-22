@@ -17,6 +17,12 @@ final class Reise {
     LocalDate tag;
     /** Letzter Tag, der im PDF nach Fahrt aussieht (Rueckfahrt, „gültig bis“): erst danach gilt das Ticket als gefahren. */
     LocalDate bis;
+    /** Die einzelnen Zuege mit Gleis und, falls reserviert, Wagen und Platz; leer, wenn das PDF keinen Fahrplan nennt. */
+    final List<Zug> zuege = new ArrayList<>();
+
+    static final class Zug {
+        String zug = "", von = "", ab = "", gleisAb = "", nach = "", an = "", gleisAn = "", wagen = "", platz = "", tag = "";
+    }
 
     private static final List<String> MONATE = Arrays.asList("jan", "feb", "mär", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "dez");
     private static final Pattern DATUM = Pattern.compile("(\\d{1,2})\\.\\s?(?:(\\d{1,2})\\.|([A-Za-zÄÖÜäöü]{3,9})\\.?)\\s?(20\\d{2})");
@@ -50,8 +56,54 @@ final class Reise {
                 r.spaeter(d != null && d.isBefore(r.tag) ? datum(t, mo, r.tag.getYear() + 1) : d);
             }
         }
+        r.zuege(text);
         r.von = sauber(r.von); r.nach = sauber(r.nach);
         return r;
+    }
+
+    /** Zeile der Verbindung: Halt, Datum, „ab 15:45 6“, dann Zug und Reservierung. */
+    private static final Pattern ZEILE = Pattern.compile("^(.{2,60}?)\\s+(?:(?:Mo|Di|Mi|Do|Fr|Sa|So)\\.?,?\\s+)?(?:(\\d{1,2})\\.(\\d{1,2})\\.(?:20\\d{2})?\\s+)?(ab|an)\\s+(\\d{1,2}:\\d{2})(?:[ \\t]+(\\d{1,3}(?: ?[a-zA-Z](?:-[A-Z])?)?)(?=\\s|$))?(.*)$");
+    private static final Pattern ZUG = Pattern.compile("(?:^|\\s)([A-Z][A-Za-z]{0,4} ?\\d{1,5})(?=[\\s,]|$)");
+    private static final Pattern WAGEN = Pattern.compile("(?:\\bWg\\.|\\bWagen) ?(\\d{1,3})");
+    private static final Pattern PLATZ = Pattern.compile("(?:\\bPl\\.|\\bPl[äa]tze?) ?(\\d{1,3}(?:[ ,]+\\d{1,3}(?!\\d| ?(?:Fenster|Gang|Mitte)))*)");
+    private static final Pattern ENDE = Pattern.compile("(?i)^(ihre reiseverbindung|halt\\s|seite |wichtige|hinweis|auftrag|preis|zahlung|barcode)");
+
+    private void zuege(String text) {
+        Zug z = null;
+        StringBuilder dazu = new StringBuilder();
+        int danach = 0; // Zeilen nach der Ankunft: mehr als drei gehoeren nicht mehr zur Reservierung
+        for (String zeile : text.split("\n")) {
+            Matcher m = ZEILE.matcher(zeile);
+            boolean halt = m.find(), ab = halt && "ab".equals(m.group(4));
+            if (z != null && (ab || !halt && ENDE.matcher(zeile.trim()).find())) { fertig(z, dazu.toString()); z = null; }
+            if (halt) {
+                String ort = sauber(m.group(1).substring(m.group(1).lastIndexOf('\t') + 1)), gleis = m.group(6) == null ? "" : m.group(6);
+                if (ab) {
+                    z = new Zug();
+                    z.von = ort; z.ab = m.group(5); z.gleisAb = gleis;
+                    if (tag != null && m.group(2) != null) { // die Zeile nennt kein Jahr
+                        LocalDate d = datum(Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)), tag.getYear());
+                        if (d != null && d.isBefore(tag.minusDays(180))) d = d.plusYears(1);
+                        if (d != null) z.tag = d.toString();
+                    }
+                    dazu.setLength(0); danach = 0;
+                } else if (z != null && z.an.isEmpty()) { z.nach = ort; z.an = m.group(5); z.gleisAn = gleis; }
+                dazu.append(' ').append(m.group(7));
+            } else if (z != null && (z.an.isEmpty() || danach++ < 3)) dazu.append(' ').append(zeile);
+        }
+        if (z != null) fertig(z, dazu.toString());
+    }
+
+    /** Eine Reservierung kann ueber mehrere Zeilen laufen, deshalb erst am Ende des Abschnitts lesen. */
+    private void fertig(Zug z, String dazu) {
+        if (z.an.isEmpty() || zuege.size() >= 20) return;
+        Matcher m = ZUG.matcher(dazu);
+        if (m.find()) z.zug = m.group(1);
+        m = WAGEN.matcher(dazu);
+        if (m.find()) z.wagen = m.group(1);
+        m = PLATZ.matcher(dazu);
+        if (m.find()) z.platz = m.group(1).trim().replaceAll("[ ,]+", ", ");
+        zuege.add(z);
     }
 
     private void spaeter(LocalDate d) { if (d != null && d.isAfter(bis) && d.isBefore(tag.plusYears(1))) bis = d; }
