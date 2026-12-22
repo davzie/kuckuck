@@ -354,7 +354,7 @@ public final class Punkt {
         // steht ueber ihr eine weisse Zeile (Pfeil, „Heute um 19:56“, Anzahl im Kreis).
         public String ueber, rechts;
         public int pfeil, kreis;
-        /** Kaestchen rechts wie in Punkts Empfaengerauswahl: 0 = keins, 1 = leer, 2 = angehakt. */
+        /** Auswahlkreis rechts (bei Punkt ein Kaestchen): 0 = keiner, 1 = leer, 2 = ausgewaehlt. */
         public int haken;
         /** Eingabefeld: ist die Zeile gewaehlt, zeichnet die App dort ein Textfeld (Text bleibt leer). */
         public boolean feld;
@@ -689,7 +689,7 @@ public final class Punkt {
         }
     }
 
-    /** Kaestchen 16 x 16 rechts in der Zeile (siehe Zeichen.haken). */
+    /** Auswahlkreis 16 x 16 rechts in der Zeile (siehe Zeichen.haken). */
     static void haken(Canvas c, Paint p, float w, float mitte, int art, float k) { Zeichen.haken(c, p, w, mitte, art, k); }
 
     /** Schwarz wie Punkts Uhr-Eingaben und Stoppuhr (am MP02 gemessen). */

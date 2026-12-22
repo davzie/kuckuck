@@ -23,7 +23,7 @@ import java.util.List;
  * Hauptseite wie Punkts Einstellungen; eigene Seiten: Anzeige, Toene (mit Ruhemodus und Wecker), Apps,
  * Sprache und Eingabe, Anrufe. Zurueck fuehrt eine Seite hoch. Gespeichert wird sofort.
  * Bauteile aus common/: Wertzeilen (Item.zusammen), grosse Zahl (Helligkeit, Waerme, Uhrzeit),
- * Menuetitel in Auswahllisten, Rueckfrage (Liste.fragen), Farbpunkte (Item.farbpunkt).
+ * Menuetitel und Auswahlkreis in Auswahllisten, Rueckfrage (Liste.fragen), Farbpunkte (Item.farbpunkt).
  */
 public class Einstellungen extends Activity {
     static final String RUHE_FAV = "ruhe_nur_favoriten", OHR = "ohr", LADEN = "ladehinweis", HELL_AUTO = "hell_auto", LAUT_PFEILE = "laut_pfeile";
@@ -37,7 +37,7 @@ public class Einstellungen extends Activity {
     int seite = HAUPT;
     /** Weg zurueck: je Ebene die Seite und die gewaehlte Zeile. */
     final ArrayDeque<int[]> weg = new ArrayDeque<>();
-    // Auswahlliste wie bei Punkt: Titel weiss darueber, Werte untereinander, die Liste steht auf dem geltenden; Punkt uebernimmt, Zurueck verwirft
+    // Auswahlliste: Titel weiss darueber, Werte untereinander, der geltende hat den gefuellten Kreis; Punkt uebernimmt, Zurueck verwirft
     String wahlKey, wahlName; String[] wahlWerte; int wahlJetzt;
     // Bildschirme statt Liste, grosse Zahl wie Punkts Lautstaerke: Stufe (Helligkeit, Waerme) und Uhrzeit (Hell ab, Dunkel ab)
     GrosseZahl skala; String skalaKey; int skalaWert;
@@ -162,6 +162,7 @@ public class Einstellungen extends Activity {
         } else if (seite == AUSWAHL) {
             for (int i = 0; i < wahlWerte.length; i++) {
                 Punkt.Item w = new Punkt.Item(wahlWerte[i], null, "w" + i);
+                if (i == wahlJetzt) w.haken = 2;   // der geltende Wert
                 if ("akzent".equals(wahlKey)) w.farbpunkt = Punkt.AKZENTE[i];
                 it.add(w);
             }
