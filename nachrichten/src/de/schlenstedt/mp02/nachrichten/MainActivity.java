@@ -187,6 +187,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         Punkt.fenster(this);
+        Sicherung.planen(this);
         Sms.vergessen(); kontakte = null; // Kontakte koennen inzwischen umbenannt oder neu angelegt sein
         titel.setBackgroundColor(Punkt.BG);
         toast.setBackgroundColor(Punkt.BG);

@@ -86,3 +86,4 @@ All endpoints need `Authorization: Bearer <phone token>`; answers are JSON (`{"e
 | POST | `/v1/rooms/{room}/read` | `{"event": "<event id>"}` |
 | GET | `/v1/media/{room}/{event}` | attachment, decrypted |
 | GET | `/v1/wait?since=&s=` | waits until `version` > `since` (max 60 s) |
+| POST | `/v1/sms` | SMS backup, only if switched on at the phone: `{"sms": [{"a": number, "d": ms, "t": 1 received/2 sent, "b": text, "c": one-time code}], "namen": {number: name}}`. Known messages are skipped, texts with `c` are never stored. There is no call to read them back. |
