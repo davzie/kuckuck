@@ -9,6 +9,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.database.ContentObserver;
 import android.database.Cursor;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -130,13 +131,24 @@ public class MainActivity extends Activity {
         liste = new Punkt.Liste(this);
         eingabe = new Eingabe(this, getString(R.string.new_message));
         eingabe.setHintTextColor(Punkt.FAINT);
-        eingabe.setBackground(null);
         sendenAn = text(24, Punkt.DIM);
-        sendenAn.setPadding(Punkt.ROW_X, (int) (8 * Punkt.scale(this)), 5, 0);
+        sendenAn.setPadding((int) (Punkt.ROW_X * Punkt.scale(this)), 0, 5, 0);
+        sendenAn.setIncludeFontPadding(false);
         box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(Punkt.ROW_X - 4, 0, 5, 12);
-        box.addView(eingabe, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final float k = Punkt.scale(this);
+        // Punkts Schreibfeld: Blase wie eine eigene Nachricht, 1 px Umriss, Ecken 12, oben rechts spitz, bis sieben Zeilen
+        GradientDrawable blase = new GradientDrawable();
+        blase.setStroke(Math.max(1, Math.round(k)), Punkt.FG);
+        float ecke = 12 * k;
+        blase.setCornerRadii(new float[]{ecke, ecke, 0, 0, ecke, ecke, ecke, ecke});
+        eingabe.setBackground(blase);
+        eingabe.setPadding((int) (15 * k), 0, (int) (10 * k), (int) (4 * k));
+        eingabe.setLineSpacing(-7.2f * k, 1);
+        box.setPadding(0, 0, 0, (int) (14 * k));
+        LinearLayout.LayoutParams feldLage = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        feldLage.setMargins((int) (30 * k), (int) (4 * k), (int) (5 * k), (int) (6 * k));
+        box.addView(eingabe, feldLage);
         box.addView(sendenAn);
         spalte = new LinearLayout(this);
         spalte.setOrientation(LinearLayout.VERTICAL);
@@ -217,7 +229,9 @@ public class MainActivity extends Activity {
 
     void zeige(int m) {
         if (m == LISTE) mehrere.clear();
+        if (modus != m) gewechselt = android.os.SystemClock.uptimeMillis();
         modus = m;
+        fadenView.aktiv(m != SCHREIBEN);
         boolean schreibt = m == SCHREIBEN || m == NUMMER || m == VORLAGE_NEU;
         zeilen.setVisibility(m == LISTE ? View.VISIBLE : View.GONE);
         spalte.setVisibility(m == FADEN || schreibt ? View.VISIBLE : View.GONE);
@@ -412,13 +426,14 @@ public class MainActivity extends Activity {
                 name = wer;
                 if (mehrere.isEmpty()) sendenAn.setText(getString(R.string.send_to, wer));
                 fadenView.set(wer, l, start);
+                if (ungelesenZuerst && start < 0 && modus == FADEN) schreiben();   // wie Punkt: ohne Ungelesenes gleich ins Schreibfeld
             });
         });
     }
 
     void schreiben() {
         eingabe.setSingleLine(false);
-        eingabe.setMaxLines(4);
+        eingabe.setMaxLines(7);
         eingabe.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         eingabe.setHint(getString(R.string.new_message));
         String t = entwurf();
@@ -438,7 +453,7 @@ public class MainActivity extends Activity {
         if (t.isEmpty()) { melde(getString(R.string.please_enter_message)); return; }
         entwurf("");
         eingabe.setText("");
-        zeige(FADEN);
+        zeige(SCHREIBEN);   // wie Punkt: nach dem Senden steht man wieder im leeren Feld
         melde(getString(R.string.sending));
         final String an = nr;
         final List<String> weitere = new ArrayList<>(mehrere);
@@ -453,13 +468,15 @@ public class MainActivity extends Activity {
     /** Menue unter dem Schreibfeld (wie im Original: Senden an …, Als Entwurf speichern, …). */
     void schreibMenue() {
         final String text = eingabe.getText().toString();
-        final String sendenAnText = getString(R.string.send_to, name), alsEntwurf = getString(R.string.save_as_draft),
+        final String kopf = getString(R.string.send_to, "").trim(), zeile = sendenAn.getText().toString(),
+            wem = zeile.startsWith(kopf) ? zeile.substring(kopf.length()).trim() : name,   // bei mehreren Empfaengern alle Namen
+            alsEntwurf = getString(R.string.save_as_draft),
             zuKontakten = getString(R.string.add_to_contacts), empfaenger = getString(R.string.edit_recipient), vorlage = getString(R.string.template);
-        List<String> e = new ArrayList<>(Arrays.asList(sendenAnText, alsEntwurf));
+        List<String> e = new ArrayList<>(Arrays.asList(wem, alsEntwurf));
         if (name.equals(nr)) e.add(zuKontakten);
         e.addAll(Arrays.asList(empfaenger, vorlage, getString(R.string.delete_conversation)));
         menue(null, e, 0, w -> {
-            if (w.equals(sendenAnText)) { zeige(SCHREIBEN); senden(); }
+            if (w.equals(wem)) { zeige(SCHREIBEN); senden(); }
             else if (w.equals(alsEntwurf)) { entwurf(text); zeige(FADEN); if (!text.trim().isEmpty()) melde(getString(R.string.saved_as_draft)); }
             else if (w.equals(zuKontakten)) {
                 entwurf(text);
@@ -473,6 +490,13 @@ public class MainActivity extends Activity {
             else if (w.equals(vorlage)) { entwurf(text); vorlagen(true); }
             else frage(getString(R.string.delete_conversation_q), () -> loeschen(faden, nr), () -> zeige(SCHREIBEN));
         }, () -> zeige(SCHREIBEN), () -> zeige(SCHREIBEN));
+        // „Senden an“ steht bei der Auswahl klein ueber dem Namen, sonst passt der Name nicht in die Zeile
+        List<Punkt.Item> it = new ArrayList<>();
+        Punkt.Item an = new Punkt.Item(wem);
+        an.ueber = kopf; an.zusammen = true;
+        it.add(an);
+        for (String s : e.subList(1, e.size())) it.add(new Punkt.Item(s));
+        liste.set(it, 0);
     }
 
     /** Punkt auf einer Nachricht: Menue wie ConversationSingleMessage im Original. */
@@ -673,7 +697,22 @@ public class MainActivity extends Activity {
 
     // ---------- Tasten ----------
 
+    long gewechselt;   // wann die jetzige Seite kam
+
+    /**
+     * Die Tastatur meldet einen Druck auf die Mitteltaste im Textfeld doppelt (Enter und die Taste selbst), und gehaltene
+     * Tasten wiederholen sich. Was vor dem Seitenwechsel gedrueckt wurde, darf auf der neuen Seite nichts ausloesen,
+     * sonst oeffnet ein Druck das Menue und sendet sofort.
+     */
+    boolean alterDruck(KeyEvent e) {
+        int c = e.getKeyCode();
+        if (e.getAction() != KeyEvent.ACTION_DOWN || (c != KeyEvent.KEYCODE_DPAD_CENTER && c != KeyEvent.KEYCODE_ENTER)) return false;
+        if (e.getDownTime() > 0) return e.getDownTime() <= gewechselt;
+        return android.os.SystemClock.uptimeMillis() - gewechselt < 400;   // von der Tastatur erzeugtes Enter hat keine Zeit
+    }
+
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (alterDruck(e)) return true;
         if (modus == KONTAKTE && feld.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
             Punkt.Item it = liste.current();
@@ -690,9 +729,9 @@ public class MainActivity extends Activity {
         if (box.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
             String t = eingabe.getText().toString().trim();
-            if (c == KeyEvent.KEYCODE_CALL && modus == SCHREIBEN) { senden(); return true; }   // Anruftaste sendet wie bei Punkt
+            if (c == KeyEvent.KEYCODE_CALL && modus == SCHREIBEN) { if (t.isEmpty()) anrufen(nr); else senden(); return true; }   // wie Punkt: sendet, im leeren Feld ruft sie an
             if (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) {
-                if (modus == SCHREIBEN) senden();
+                if (modus == SCHREIBEN) schreibMenue();   // wie Punkt: erst das Menue, „Senden“ ist vorgewaehlt
                 else if (modus == NUMMER) { if (t.isEmpty()) melde(getString(R.string.to)); else neuAn(t); }
                 else if (vorlageNr >= 0) {   // vorhandene Vorlage: Menue „Speichern · Löschen“ wie Punkt
                     final int nr = vorlageNr; final boolean ins = einfuegen;
@@ -709,8 +748,8 @@ public class MainActivity extends Activity {
             if (c == KeyEvent.KEYCODE_BACK) {
                 if (modus == SCHREIBEN) {
                     entwurf(eingabe.getText().toString());
+                    schliessen();
                     if (!t.isEmpty()) melde(getString(R.string.saved_as_draft));
-                    zeige(FADEN);
                 } else if (modus == NUMMER) kontakte();
                 else vorlagen(einfuegen);
                 return true;
@@ -734,7 +773,7 @@ public class MainActivity extends Activity {
                     case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: nachrichtMenue(); return true;
                     case KeyEvent.KEYCODE_POUND: schreiben(); return true;
                     case KeyEvent.KEYCODE_CALL: anrufen(nr); return true;
-                    case KeyEvent.KEYCODE_BACK: schliessen(); return true;
+                    case KeyEvent.KEYCODE_BACK: schreiben(); return true;   // wie Punkt: erst zurueck ins Feld, von dort zur Liste
                     default: return super.onKeyDown(c, e);
                 }
             case MENUE: case KONTAKTE: case VORLAGEN: {
@@ -768,7 +807,7 @@ public class MainActivity extends Activity {
                             }
                         } else if (it.tag == null) {
                             eingabe.setSingleLine(false);
-                            eingabe.setMaxLines(4);
+                            eingabe.setMaxLines(7);
                             eingabe.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
                             eingabe.setHint(getString(R.string.new_template));
                             eingabe.setText("");
@@ -777,7 +816,7 @@ public class MainActivity extends Activity {
                         } else if (einfuegen) { mitText = it.text; schreiben(); }
                         else {   // wie Punkt: aus der Vorlagenliste wird bearbeitet, verschickt wird nur aus dem Schreibmenue
                             eingabe.setSingleLine(false);
-                            eingabe.setMaxLines(4);
+                            eingabe.setMaxLines(7);
                             eingabe.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
                             eingabe.setHint(getString(R.string.new_template));
                             eingabe.setText(it.text);
