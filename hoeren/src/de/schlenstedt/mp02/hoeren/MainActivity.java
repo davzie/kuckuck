@@ -86,7 +86,7 @@ public class MainActivity extends Activity {
         if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
         Laden.plan(this);
-        go(getIntent().getBooleanExtra("player", false) ? PLAYER : HOME);
+        go(getIntent().getBooleanExtra("player", false) && PlayerService.S != null && PlayerService.S.track != null ? PLAYER : HOME);
         einschlafen = getIntent().getIntExtra("schlaf", 0);
     }
 
@@ -370,7 +370,7 @@ public class MainActivity extends Activity {
             if (dur > 0) {
                 String rest = "−" + Lib.time(dur - cur);
                 p.setTextSize(Punkt.ROW_T * k);
-                text(c, rest, w - Punkt.FOCUS_X - p.measureText(rest), 146 * k, Punkt.ROW_T, Punkt.DIM);
+                text(c, rest, w - Punkt.FOCUS_X - 8 - p.measureText(rest), 146 * k, Punkt.ROW_T, Punkt.DIM);
             }
             float bx = Punkt.ROW_X, bw = w - 2 * Punkt.ROW_X, by = 164 * k;
             p.setColor(Punkt.FAINT); c.drawRect(bx, by, bx + bw, by + 1, p);
