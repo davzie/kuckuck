@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
     static final class Kontakt {
         long id;
         String name, t9;
-        boolean fav;
+        boolean verborgen, fav;
         final List<String> nummern = new ArrayList<>();
     }
 
@@ -144,6 +144,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             List<Kontakt> l = new ArrayList<>();
             Map<Long, Kontakt> nachId = new HashMap<>();
+            java.util.Set<Long> weg = de.schlenstedt.mp02.ui.Kontakte.verborgen(this);
             try (Cursor c = getContentResolver().query(Contacts.CONTENT_URI, new String[]{Contacts._ID, Contacts.DISPLAY_NAME_PRIMARY, Contacts.STARRED},
                     null, null, Contacts.STARRED + " DESC, " + Contacts.DISPLAY_NAME_PRIMARY + " COLLATE LOCALIZED ASC")) {
                 while (c != null && c.moveToNext()) {
@@ -151,6 +152,7 @@ public class MainActivity extends Activity {
                     x.id = c.getLong(0);
                     x.name = c.getString(1) == null ? "" : c.getString(1);
                     x.fav = c.getInt(2) != 0;
+                    x.verborgen = !x.fav && weg.contains(x.id);
                     x.t9 = t9(x.name);
                     l.add(x);
                     nachId.put(x.id, x);
@@ -199,7 +201,7 @@ public class MainActivity extends Activity {
     }
 
     boolean passt(Kontakt x) {
-        if (such.length() == 0) return true;
+        if (such.length() == 0) return !x.verborgen;
         String q = such.toString();
         if (x.t9.replace(" ", "").startsWith(q)) return true;
         for (String w : x.t9.split(" +")) if (w.startsWith(q)) return true;
