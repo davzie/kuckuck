@@ -6,6 +6,7 @@
     <string name="no_access">Kein Zugang (Token)</string>
     <string name="blocked_by_access">Von Cloudflare Access gesperrt</string>
     <string name="no_connection">Keine Verbindung</string>
+    <string name="archive">Archiv</string>
     <string name="no_chats">Keine Gespräche</string>
     <string name="voice_message">Sprachnachricht</string>
     <string name="photo">Foto</string>
