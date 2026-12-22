@@ -41,6 +41,7 @@ public class PlayerService extends Service {
 
     private MediaPlayer mp;
     private MediaPlayer blocker; // silent, always-on offload track: keeps the single offload output occupied (see blockerStart)
+    private boolean halter, blockerLaeuft; // halter: this phone needs the holder at all
     private boolean prepared, wantPlay, focus;
     Lib.Track track;
     int idx;
@@ -106,7 +107,7 @@ public class PlayerService extends Service {
         });
         wifi = ((WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE)).createWifiLock(WifiManager.WIFI_MODE_FULL, "hoeren");
         wifi.setReferenceCounted(false);
-        if (einOffload()) blockerStart();
+        halter = einOffload();
         h.postDelayed(tick, 10000);
     }
 
@@ -123,8 +124,18 @@ public class PlayerService extends Service {
      * is not closed). A silent, permanently playing offload track keeps that one output occupied, so the
      * actual playback takes the deep-buffer/PCM route, whose output survives the track change.
      * Cost: local playback no longer runs power-efficiently via offload (the CPU stays awake while playing).
+     * It only runs around playback: started before the first file is opened, released a while after a pause.
+     * Every file gets a fresh holder: a call, a recording or a headset can make Android move the old one to PCM, and
+     * the next file would then take the offload output itself. Reopening it is harmless for silence.
+     * dann = what has to wait until the holder has taken the output (opening the actual file).
      */
-    private void blockerStart() {
+    private void blockerStart(Runnable dann) {
+        h.removeCallbacks(blockerStop);
+        h.removeCallbacks(blockerNotfalls);
+        nachBlocker = dann;
+        if (blockerLaeuft) { blockerBereit(); return; }
+        h.postDelayed(blockerNotfalls, 1500); // never let the holder keep the actual playback from starting
+        if (blocker != null) return; // still preparing
         try {
             blocker = new MediaPlayer();
             blocker.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
@@ -133,9 +144,26 @@ public class PlayerService extends Service {
             afd.close();
             blocker.setLooping(true);
             blocker.setVolume(0f, 0f);
-            blocker.setOnPreparedListener(m -> { try { m.start(); } catch (Exception ignored) { } });
+            blocker.setOnPreparedListener(m -> { if (m != blocker) return; try { m.start(); blockerLaeuft = true; } catch (Exception ignored) { } h.postDelayed(() -> { if (m == blocker) blockerBereit(); }, 150); });
             blocker.prepareAsync();
-        } catch (Exception ignored) { }
+        } catch (Exception e) { blockerBereit(); }
+    }
+
+    private Runnable nachBlocker;
+    private final Runnable blockerNotfalls = this::blockerBereit;
+    private void blockerBereit() {
+        h.removeCallbacks(blockerNotfalls);
+        Runnable r = nachBlocker;
+        nachBlocker = null;
+        if (r != null) r.run();
+    }
+
+    /** Release the holder unless something is playing or about to play. */
+    private final Runnable blockerStop = () -> { if (!playing() && !wantPlay && !this.resumeOnGain) blockerWeg(); };
+    private void blockerWeg() {
+        if (blocker != null) { try { blocker.release(); } catch (Exception ignored) { } }
+        blocker = null;
+        blockerLaeuft = false;
     }
 
     private boolean resumeOnGain;
@@ -155,7 +183,7 @@ public class PlayerService extends Service {
         if (noisyRegistered) unregisterReceiver(noisy);
         noisyRegistered = false;
         stopForeground(true); // Anzeige "pausiert" waere ohne Dienst nur noch ein Rest
-        if (blocker != null) { try { blocker.release(); } catch (Exception ignored) { } blocker = null; }
+        blockerWeg();
         S = null;
         super.onDestroy();
     }
@@ -189,7 +217,7 @@ public class PlayerService extends Service {
         mp = new MediaPlayer();
         boolean stream = track.uris[i].startsWith("http");
         // With the holder (blockerStart(), msm8909 only) local files run via PCM, so the CPU must stay awake for them too.
-        if (stream || blocker != null) mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
+        if (stream || halter) mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
         mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
         final long seekTo = startMs;
         mp.setOnPreparedListener(m -> {
@@ -205,7 +233,9 @@ public class PlayerService extends Service {
             String u = track.uris[idx];
             mp.setDataSource(u);
             if (u.startsWith("http") && autoplay) wifi.acquire(); // nur wenn gleich gespielt wird
-            mp.prepareAsync();
+            final MediaPlayer m = mp;
+            Runnable los = () -> { if (mp == m) try { m.prepareAsync(); } catch (Exception e) { error = getString(R.string.file_unreadable); update(); } };
+            if (halter && !stream) { blockerWeg(); blockerStart(los); if (!autoplay) h.postDelayed(blockerStop, 30000); } else los.run();
         } catch (Exception e) {
             error = getString(R.string.file_unreadable);
         }
@@ -242,6 +272,7 @@ public class PlayerService extends Service {
         // Nur bei geaendertem Tempo setzen: sonst bleibt die stromsparende Wiedergabe ueber den Audiochip aktiv
         if (speed != 1f) try { mp.setPlaybackParams(new PlaybackParams().setSpeed(speed)); } catch (Exception ignored) { }
         if (track.uris[idx].startsWith("http")) wifi.acquire();
+        if (halter && !track.uris[idx].startsWith("http")) blockerStart(null);
         mp.start();
         planEnd();
         if (!noisyRegistered) { registerReceiver(noisy, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)); noisyRegistered = true; }
@@ -356,6 +387,8 @@ public class PlayerService extends Service {
     }
 
     private void stopFg() {
+        h.removeCallbacks(blockerStop);
+        h.postDelayed(blockerStop, 30000);
         stopForeground(false);
         if (wifi.isHeld() && !playing()) wifi.release();
         if (track != null) ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(1, note());
