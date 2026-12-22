@@ -17,6 +17,9 @@
 | [1.1](https://github.com/moschle/kuckuck/releases/tag/v1.1-preview) | 14.12.2026 | Zuhause in der Karte, erste Apps zweisprachig |
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14.12.2026 | Erste Vorschau („MP02 Rebirth“) |
 
+## Unveröffentlicht
+- **Neu (MP02, wählbar, belegt auf einem Gerät):** WLAN-Call. Der Assistent kann vor dem Aufspielen drei Zeilen in die `build.prop` des eigenen `system.img` eintragen (`sys/wlancall.sh`) und schaltet danach die Einstellung ein. Mit deutscher Telekom über WLAN angemeldet und telefoniert, auch nach einem Neustart; braucht WLAN ab etwa −73 dBm. Ins Modem wird nichts geschrieben. Andere Anbieter, Notrufe über WLAN und eine frische Installation aus dem Abbild sind ungeprüft. Wieder aus mit `deinstallieren.sh`.
+
 ## 2.2 – 18.12.2026
 - **Neu (andere Telefone, Vorschau, nur im Emulator erprobt):** Die eigenen Apps des Telefons stehen alphabetisch im Ordner Anwendungen; # im Ordner holt eine App ins Menü und wieder heraus.
 - **Neu (Installer, andere Telefone):** fragt nach, wenn das Telefon schon eine eigene Musik-, Kalender-, Wecker- oder Wetter-App hat (kuckuck dazu oder nur die vorhandene); erkennt eine Netzsperre für Apps (`restricted_networking_mode`) und hebt sie auf Wunsch auf; merkt sich die bisherige Telefon- und SMS-App. `deinstallieren.sh` macht all das rückgängig.

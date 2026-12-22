@@ -17,6 +17,9 @@
 | [1.1](https://github.com/moschle/kuckuck/releases/tag/v1.1-preview) | 14 Dec 2026 | Home address in Maps, first apps bilingual |
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
 
+## Unreleased
+- **New (MP02, opt-in, shown on one device):** Wi-Fi calling. The assistant can add three lines to the `build.prop` of your own `system.img` before flashing (`sys/wlancall.sh`) and turns the setting on afterwards. Registered and called over Wi-Fi with Deutsche Telekom, also after a restart; needs Wi-Fi at about −73 dBm or better. Nothing is written to the modem. Other carriers, emergency calls over Wi-Fi and a fresh install from the image are untested. Off again with `deinstallieren.sh`.
+
 ## 2.2 – 18 Dec 2026
 - **New (other phones, preview, tried in the emulator only):** the phone's own apps appear in the Applications folder, alphabetically; # in the folder moves an app into the menu and back.
 - **New (installer, other phones):** asks when the phone already has its own music, calendar, alarm or weather app (add kuckuck, or keep only the existing one); detects a network block for apps (`restricted_networking_mode`) and lifts it on request; remembers the previous phone and SMS app. `deinstallieren.sh` undoes all of this.

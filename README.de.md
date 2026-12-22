@@ -36,6 +36,7 @@ Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extra
 | Chat mit offener Leitung, Rauschfilter, Kontakte in Chat/Kalender/Karte | ✓ seit 2.1 | ✓ seit 2.1 |
 | Farben (Grün / Schwarz / Hell, Signalfarbe) | ✓ | ✓ |
 | Entsperren im Assistenten (experimentell) | ✓ seit 2.0.3 | nicht nötig |
+| WLAN-Call (Telefonieren über WLAN, wo das Mobilfunknetz schwach ist), wählbar bei der System-Reparatur | ✓ unveröffentlicht – belegt auf einem MP02 mit deutscher Telekom | – (Einstellung des Telefons) |
 | Eigene Apps des Telefons im Ordner Anwendungen, # holt eine ins Menü | – (feste Liste) | ✓ seit 2.2 (Vorschau) |
 | Installer: fragt nach, wenn das Telefon schon Musik, Kalender, Wecker oder Wetter hat; hebt auf Wunsch eine Netzsperre für Apps auf (deinstallieren.sh stellt sie wieder her) | – | ✓ seit 2.2 (Vorschau) |
 
@@ -144,5 +145,6 @@ Löscht alle Daten, und für das MP02 ist keine Fastboot-Tastenkombination bekan
 
 - `services.jar`: Installationssperre aufgehoben (1 Byte).
 - Vendor-Abbild: Übersetzungs-Overlays (`overlay/vendor_build.sh`).
+- Systemabbild, wählbar: WLAN-Call (`sys/wlancall.sh`). Modem und Netzbetreiberprofil des MP02 können über WLAN telefonieren; Punkt hatte das in Android abgeschaltet. Drei Zeilen in der `build.prop` (`persist.data.iwlan.enable`, `persist.dbg.wfc_avail_ovr`, `persist.dbg.volte_avail_ovr`) und der Schalter für WLAN-Telefonie schalten es ein. Ins Modem wird nichts geschrieben. Belegt: Ein MP02 der ersten Generation mit SIM der deutschen Telekom hat sich über WLAN angemeldet und in beide Richtungen telefoniert, auch nach einem Neustart; das WLAN muss mit etwa −73 dBm oder besser ankommen. Nicht geprüft: andere Anbieter, Notrufe über WLAN, eine frische Installation aus dem Abbild (am Testgerät wurden die Werte von Hand gesetzt). `adb shell` darf diese Werte auf Punkts Firmware nicht setzen, ohne Systemabbild geht es deshalb nicht.
 - System-Abbild: BlackBerry-Prüfdienst entfernt (`patch/system_nobide.sh`).
 - Sicherung aller Partitionen liegt nur lokal (`backup/`).

@@ -58,6 +58,7 @@ boot loop you cannot get out of.
 | Battery warning 20 %, darkest brightness | | `overlay/system_build.sh` |
 | Lock screen clock every minute | instead of every second | `sys/dexwechsel.sh` (SystemUI) |
 | kuckuck start screen: owl and lettering, the cuckoo call starts with the first frame | included in the package; the assistant puts it into `system.img` before flashing. Sound: Punkt's "Koko", read from your own image (needs ffmpeg, otherwise silent) | `sys/startbild.sh` |
+| Wi-Fi calling (opt-in) | calls over Wi-Fi where the mobile network is weak; the assistant asks before flashing and turns the setting on afterwards (Wi-Fi preferred). `deinstallieren.sh` turns it off, `zurueck.sh` removes it with the image. Shown on one MP02 with Deutsche Telekom and Wi-Fi at about −73 dBm or better; other carriers and emergency calls over Wi-Fi untested. Keep a second way to call for help | `sys/wlancall.sh` |
 | Quiet mode switches off mobile data | needs system rights for the Helper | `patch/system_apps.sh` |
 
 Steps: back up the image → a script builds the changed image → `sys/system_flash.sh <image>` flashes it via lk2nd.

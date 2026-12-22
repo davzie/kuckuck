@@ -57,6 +57,7 @@ Neustartschleife auslösen, aus der man nicht mehr herauskommt.
 | Doze an | Tiefschlaf bei Ruhe (Punkt hatte ihn ganz abgeschaltet) | `overlay/system_build.sh` |
 | Akku-Warnung 20 %, dunkelste Helligkeit | | `overlay/system_build.sh` |
 | Sperrbildschirm-Uhr minütlich | statt jede Sekunde | `sys/dexwechsel.sh` (SystemUI) |
+| WLAN-Call (wählbar) | Telefonieren über WLAN, wo das Mobilfunknetz schwach ist; der Assistent fragt vor dem Aufspielen und schaltet die Einstellung danach ein (WLAN bevorzugt). `deinstallieren.sh` schaltet es ab, `zurueck.sh` nimmt es mit dem Abbild zurück. Belegt auf einem MP02 mit deutscher Telekom und WLAN ab etwa −73 dBm; andere Anbieter und Notrufe über WLAN ungeprüft. Für Notfälle einen zweiten Weg bereithalten | `sys/wlancall.sh` |
 | Startbild von kuckuck: Eule und Schriftzug, der Kuckucksruf beginnt mit dem ersten Bild | liegt dem Paket bei; der Assistent setzt es vor dem Aufspielen ins `system.img`. Ton: Punkts „Koko“, aus dem eigenen Abbild gelesen (braucht ffmpeg, sonst bleibt es stumm) | `sys/startbild.sh` |
 | Ruhemodus schaltet mobile Daten ab | braucht Systemrecht für den Helfer | `patch/system_apps.sh` |
 
