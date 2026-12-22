@@ -39,7 +39,9 @@ final class Agenda {
     /** Ein Kalender, in den die App schreiben darf. */
     static final class Kal {
         final long id; final String name, konto, typ;
-        Kal(long id, String name, String konto, String typ) { this.id = id; this.name = name; this.konto = konto; this.typ = typ; }
+        final String url;   // nur bei eigener iCloud-Anmeldung (Sync): Adresse des Kalenders, id ist dann -1
+        Kal(long id, String name, String konto, String typ) { this.id = id; this.name = name; this.konto = konto; this.typ = typ; this.url = ""; }
+        Kal(String url, String name) { this.id = -1; this.name = name; this.konto = ""; this.typ = ""; this.url = url; }
     }
 
     /**

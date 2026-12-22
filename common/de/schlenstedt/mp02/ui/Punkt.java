@@ -472,6 +472,15 @@ public final class Punkt {
             invalidate();
         }
 
+        /** Dieselbe Liste mit neuen Werten: kein Bildschirmwechsel, Auswahl und Lage bleiben (Formulare). */
+        public void auffrischen(List<Item> list) {
+            items.clear();
+            items.addAll(list);
+            sel = Math.max(0, Math.min(sel, items.size() - 1));
+            if (!verlauf.isEmpty()) verlauf.set(verlauf.size() - 1, zeichen(list));
+            invalidate();
+        }
+
         /** Naechster waehlbare Eintrag ab i in Richtung d (i selbst, wenn es keinen gibt). */
         private int naechste(int i, int d) {
             for (int j = i + d; j >= 0 && j < items.size(); j += d) if (!items.get(j).still) return j;
