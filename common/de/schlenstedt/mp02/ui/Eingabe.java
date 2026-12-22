@@ -91,7 +91,7 @@ public final class Eingabe extends EditText {
     // Kommt nur das Druecken roh an und das Loslassen nicht, hat die Tastatur die Taste schon.
     private static final long ANMELDUNG = 1500, AUFGEBEN = 2500, ANLAUF = 250;   // ANLAUF: so lange braucht die Tastatur nach dem Verbinden noch
     private long seit, verbunden;
-    private int gehalten = -1;
+    private final java.util.HashSet<Integer> gehalten = new java.util.HashSet<>();   // mehrere: schnell getippt ueberlappen sie
     private final ArrayDeque<Integer> frueh = new ArrayDeque<>();
     private boolean unterwegs, zurueckgekommen;
 
@@ -114,13 +114,12 @@ public final class Eingabe extends EditText {
     }
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
-        if (zuFrueh(c)) { gehalten = c; return true; }
+        if (zuFrueh(c)) { gehalten.add(c); return true; }
         return super.onKeyDown(c, e);
     }
 
     @Override public boolean onKeyUp(int c, KeyEvent e) {
-        if (c != gehalten) return super.onKeyUp(c, e);
-        gehalten = -1;
+        if (!gehalten.remove(c)) return super.onKeyUp(c, e);
         if (unterwegs && !frueh.isEmpty() && frueh.peek() == c) { zurueckgekommen = true; return true; }   // die nachgereichte: noch nicht so weit
         frueh.add(c);
         if (frueh.size() == 1) postDelayed(this::nachreichen, 100);

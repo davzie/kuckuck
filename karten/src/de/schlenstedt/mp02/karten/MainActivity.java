@@ -321,6 +321,8 @@ public class MainActivity extends Activity {
             StringBuilder sb = new StringBuilder();
             if (!offen) sb.append(getString(R.string.dot_answer));
             else for (int i = 1; i <= 4; i++) { String l = label(i); if (l != null) sb.append(sb.length() > 0 ? " · " : "").append(l); }
+            small.setTextSize(Punkt.ROW_T * k);   // vier Antworten muessen ganz zu lesen sein
+            for (float g = Punkt.ROW_T; g > 14 && small.measureText(sb.toString()) > getWidth() - 2 * Punkt.FOCUS_X; ) small.setTextSize(--g * k);
             c.drawText(Punkt.fit(small, sb.toString(), getWidth() - 2 * Punkt.FOCUS_X), Punkt.FOCUS_X, getHeight() - 14 * k, small);
         }
     }

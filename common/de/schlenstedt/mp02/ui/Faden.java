@@ -57,7 +57,7 @@ public final class Faden extends View {
     public void aktiv(boolean an) {
         if (aktiv == an) return;
         aktiv = an;
-        if (lauf != null) lauf.end();
+        fertig();
         start = b.size() - 1;   // aus dem Feld geht es zur juengsten Nachricht
         breite = -1;
         invalidate();
@@ -118,8 +118,11 @@ public final class Faden extends View {
         klemmen();
     }
 
+    /** Nur einen laufenden Wechsel beenden: end() auf einem fertigen spielt ihn noch einmal ab und setzt die Seite zurueck. */
+    void fertig() { if (lauf != null && lauf.isStarted()) lauf.end(); }
+
     void wechseln(final int neu, final int d) {
-        if (lauf != null) lauf.end();
+        fertig();
         final B alt = b.get(fokus), x = b.get(neu);
         fokus = neu;
         lauf = ValueAnimator.ofFloat(0f, 1f);
@@ -153,7 +156,7 @@ public final class Faden extends View {
     public boolean bewegen(int d) {
         if (b.isEmpty() || fokus < 0) return false;
         float hh = getHeight(), seite = hh - 2 * zh();
-        if (lauf != null) lauf.end();
+        fertig();
         B f = b.get(fokus);
         if (d > 0) {
             if (f.y + f.h > oben + hh) oben = Math.min(oben + seite, f.y + f.h - hh + 8 * k);
