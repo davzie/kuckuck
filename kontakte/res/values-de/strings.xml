@@ -70,10 +70,10 @@
     <string name="sync_open_calendar">Kalender öffnen</string>
     <string name="sync_no_calendar">Kalender von kuckuck fehlt</string>
     <string name="sync_no_login">Im Kalender anmelden</string>
-    <string name="sync_no_book">Kein Adressbuch gefunden</string>
-    <string name="sync_password">Apple-ID oder Passwort falsch</string>
-    <string name="sync_clock">Uhr noch nicht gestellt</string>
-    <string name="sync_failed">Abgleich ging nicht: %1$s</string>
+    <string name="sync_no_book">Kein Adressbuch</string>
+    <string name="sync_password">Falsches Passwort</string>
+    <string name="sync_clock">Uhr nicht gestellt</string>
+    <string name="sync_failed">Fehler: %1$s</string>
     <string name="sync_no_backup">Sicherung unvollständig</string>
     <string name="sync_running">Gleicht ab …</string>
     <string name="sync_status">%1$d Kontakte · %2$s</string>
