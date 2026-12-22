@@ -61,7 +61,7 @@ Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extra
 | Anrufe | Ohne Näherungssensor blieb der Bildschirm am Ohr an | Bewegungssensor sperrt Bildschirm und Tasten – *im Test* |
 
 **Bekannte Probleme**
-- Hören: Auf dem MP02 kann Musik nach einem Titelwechsel stumm bleiben (Offload-Ausgang neu geöffnet). Lösungsvorschlag in #13, in Prüfung.
+- Hören: Auf dem MP02 kann Musik nach einem Titelwechsel stumm bleiben (Offload-Ausgang neu geöffnet). Seit #13 umgeht die App den Fehler; dafür bleibt der Prozessor beim Abspielen wach (mehr Akkuverbrauch).
 - Entsperren (2.0.3) ist experimentell: Es löscht alle Daten, und beim MP02 ist keine Fastboot-Tastenkombination bekannt.
 - Der Chat braucht eine eigene Matrix-Gateway (`server/mp02-gateway`); ohne sie hat er keinen Server.
 - Die Beispieltelefone unten sind ungetestet; getestet ist nur das Punkt MP02. Die Neuerungen aus 2.2 für andere Telefone liefen nur im Emulator (480×640 und 640×960), nicht auf einem echten Qin.

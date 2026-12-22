@@ -66,7 +66,7 @@ again with `deinstallieren.sh`. Optional system repair and unlocking: MP02 only,
 | Calls | No proximity sensor: screen on at the ear | motion sensor locks screen and keys – *testing* |
 
 **Known issues**
-- Audio: on the MP02 music can go silent after a track change (offload output reopened). Workaround proposed in #13, under review.
+- Audio: on the MP02 music can go silent after a track change (offload output reopened). Since #13 the app works around it; the cost is that the CPU stays awake during playback (more battery use).
 - Unlocking (2.0.3) is experimental: it erases all data, and no fastboot key combination is known on the MP02.
 - Chat needs your own Matrix gateway (`server/mp02-gateway`); without it the chat has no server.
 - Example phones below are untested; only the Punkt MP02 has been tested. The 2.2 features for other phones were tried in the emulator only (480×640 and 640×960), not on a real Qin.
