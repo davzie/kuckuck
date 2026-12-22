@@ -36,4 +36,6 @@
     <string name="channel_expiry">Expiring cards</string>
     <string name="expires_on">expires on %1$s</string>
     <string name="expired_on">expired on %1$s</string>
+    <string name="call_db">Call Deutsche Bahn</string>
+    <string name="no_phone_app">No phone app</string>
 </resources>

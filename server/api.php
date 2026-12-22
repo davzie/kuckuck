@@ -68,7 +68,7 @@ switch ($a) {
         $post = postfach();
         $out = [];
         foreach (tickets() as $f) $out[] = ['name' => basename($f), 'summe' => sha1_file($f)];
-        echo json_encode(['tickets' => $out, 'postfach' => $post], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['tickets' => $out, 'postfach' => $post, 'bahn_nummer' => bahnnummer()], JSON_UNESCAPED_UNICODE);
         break;
     case 'ticket_holen':
         $f = DIR . '/tickets/' . ticketname($_GET['name'] ?? '');
@@ -88,6 +88,12 @@ switch ($a) {
 function ticketname($n): string {
     if (!is_string($n) || !preg_match('/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,120}\.(pdf|png|jpg)$/D', $n)) fail(400, 'Ungueltiger Name');
     return $n;
+}
+
+/** Eigene Buchungsnummer der Bahn aus DIR/bahn_nummer.txt (z. B. Statusservice); leer = die App nimmt die allgemeine. */
+function bahnnummer(): string {
+    $n = trim((string)@file_get_contents(DIR . '/bahn_nummer.txt'));
+    return preg_match('/^\+?[0-9][0-9 ]{2,24}$/D', $n) ? $n : '';
 }
 
 /** Alle Tickets; die Kopie einer Fahrkarte (Reisetag im Namen) verschwindet 30 Tage nach der Fahrt vom Server. */

@@ -100,6 +100,8 @@ Train tickets from mail (own server only): the server looks for Deutsche Bahn ti
 
 On the train: OK shows the ticket, OK again the BahnCard, up goes back to the ticket. Down shows the trip with trains, platforms and reserved seats (as booked). Name and validity of BahnCard and Deutschlandticket are read from the code; the app reminds you 14 or 3 days before they expire, and once after.
 
+“Call Deutsche Bahn” at the end of the list shows the booking number and opens it in the phone app. To use your own number, such as the BahnBonus status line, put it into `bahn_nummer.txt` in the server’s data folder.
+
 BahnCard 25/50: put the substitute PDF from your bahn.de account there (BahnCard → Details → “Ersatzdokument anzeigen”). Trips older than 14 days move to “Older tickets”; nothing is deleted.
 
 ## Claude

@@ -28,6 +28,12 @@ final class Abholen {
     static SharedPreferences sp(Context c) { return c.getSharedPreferences("abholen", Context.MODE_PRIVATE); }
     static boolean da(Context c) { return !Netz.token(c).isEmpty(); }
 
+    /** Buchungsnummer der Bahn: die eigene vom Server (z. B. Statusservice), sonst die allgemeine. */
+    static String nummer(Context c) {
+        String n = sp(c).getString("nummer", "");
+        return n.isEmpty() ? "030 2970" : n;
+    }
+
     /** Ergebnis: Zahl der neuen Tickets, NETZ oder POSTFACH. Nie im Hauptfaden rufen. */
     static synchronized int holen(Context c) {
         if (!da(c)) return 0;
@@ -42,6 +48,7 @@ final class Abholen {
         try {
             JSONObject antwort = new JSONObject(Netz.call(c, "a=ticket_liste"));
             String post = antwort.optString("postfach");
+            if (antwort.has("bahn_nummer")) sp.edit().putString("nummer", antwort.optString("bahn_nummer")).commit();
             JSONArray a = antwort.getJSONArray("tickets");
             for (int i = 0; i < a.length(); i++) {
                 String name = a.getJSONObject(i).getString("name"), k = name + "|" + a.getJSONObject(i).getString("summe");

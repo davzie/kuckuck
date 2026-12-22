@@ -164,6 +164,13 @@ public class MainActivity extends Activity {
         if (!aeltere && !alte.isEmpty()) it.add(new Punkt.Item(getString(R.string.older_tickets), null, AELTERE));
         if (passes.isEmpty()) it.add(new Punkt.Item(getString(R.string.no_tickets), getString(R.string.no_tickets_sub), null));
         if (!aeltere && Abholen.da(this)) it.add(new Punkt.Item(getString(R.string.fetch_tickets), null, HOLEN));
+        boolean bahn = Abholen.da(this);
+        for (Pass p : passes) bahn |= p.ausPdf || p.bahnCard();
+        if (!aeltere && bahn) { // Nummer weiss darueber, damit man sie auch ablesen kann
+            Punkt.Item b = new Punkt.Item(getString(R.string.call_db), null, ANRUFEN);
+            b.ueber = Abholen.nummer(this);
+            it.add(b);
+        }
         // Die Auswahl bleibt auf demselben Ticket, auch wenn ein neues davor einsortiert wird
         Pass vorher = gewaehlt();
         int w = liste.selected();
@@ -236,7 +243,7 @@ public class MainActivity extends Activity {
         return i != null && i.tag instanceof Pass ? (Pass) i.tag : null;
     }
 
-    static final Object HOLEN = new Object();
+    static final Object HOLEN = new Object(), ANRUFEN = new Object();
     boolean holt;
 
     /** Tickets vom Server holen: beim Oeffnen hoechstens alle 15 Minuten und ohne Meldung, wenn nur das Netz fehlt. */
@@ -298,6 +305,9 @@ public class MainActivity extends Activity {
                 if (gewaehlt() != null) show(true);
                 else if (liste.current() != null && liste.current().tag == AELTERE) { aeltere = true; load(); }
                 else if (liste.current() != null && liste.current().tag == HOLEN) holen(true);
+                else if (liste.current() != null && liste.current().tag == ANRUFEN) { // zeigt die Nummer im Telefon, gewaehlt wird erst dort
+                    if (!de.schlenstedt.mp02.ui.Apps.starte(this, new android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.fromParts("tel", Abholen.nummer(this).replace(" ", ""), null)), de.schlenstedt.mp02.ui.Apps.TELEFON)) liste.status(getString(R.string.no_phone_app));
+                }
                 return true;
             case KeyEvent.KEYCODE_0:
                 if (gewaehlt() == null) return true;

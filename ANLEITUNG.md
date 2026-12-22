@@ -100,6 +100,8 @@ Bahntickets aus Mails (nur mit eigenem Server): Der Server sucht im Postfach nac
 
 Im Zug: Punkt zeigt die Fahrkarte, noch einmal Punkt die BahnCard, hoch wieder die Fahrkarte. Runter zeigt die Fahrt mit Zügen, Gleisen und reservierten Plätzen (Stand der Buchung). Name und Gültigkeit von BahnCard und Deutschlandticket stehen im Code; die App erinnert 14 bzw. 3 Tage vor dem Ablauf und noch einmal danach.
 
+„Bahn anrufen“ am Ende der Liste zeigt die Buchungsnummer der Bahn und öffnet sie im Telefon. Eine eigene Nummer, etwa den BahnBonus Statusservice, legst du als `bahn_nummer.txt` in den Datenordner des Servers.
+
 BahnCard 25/50: das Ersatzdokument (PDF) aus dem Kundenkonto auf bahn.de dorthin legen (BahnCard → Details und Rechnungen → „Ersatzdokument anzeigen“). Reisen, die über 14 Tage her sind, stehen unter „Ältere Tickets“; gelöscht wird nichts.
 
 ## Claude

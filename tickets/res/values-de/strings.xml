@@ -36,4 +36,6 @@
     <string name="channel_expiry">Ablauf von Karten</string>
     <string name="expires_on">läuft am %1$s ab</string>
     <string name="expired_on">ist am %1$s abgelaufen</string>
+    <string name="call_db">Bahn anrufen</string>
+    <string name="no_phone_app">Keine Telefon-App</string>
 </resources>
