@@ -1,4 +1,4 @@
-PdfText.java, Reise.java, Mail.java and the window search in Seite.java are Java ports of parts of
+PdfText.java, Reise.java and the window search in Seite.java are Java ports of parts of
 FOX Gleis Light (https://github.com/meisterreineke83/FOX-Gleis-Light), changed for kuckuck.
 Its license:
 
