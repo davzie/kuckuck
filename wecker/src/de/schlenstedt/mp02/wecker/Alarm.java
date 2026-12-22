@@ -53,8 +53,8 @@ public class Alarm extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         setShowWhenLocked(true);
-        setTurnScreenOn(true);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setTurnScreenOn(true);   // reicht auf dem MP02 allein nicht: steht deshalb auch im Manifest und als Fenstermerkmal
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
         Punkt.fenster(this);
         anzeige = new Anzeige(this);
         setContentView(anzeige);
