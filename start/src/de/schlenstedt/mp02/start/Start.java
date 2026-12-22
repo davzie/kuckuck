@@ -120,8 +120,10 @@ public class Start extends Activity {
     final PhoneStateListener funk = new PhoneStateListener() {
         @Override public void onServiceStateChanged(ServiceState s) {
             int d = s == null ? -1 : s.getState();
-            if (d == dienst) return;
+            boolean w = ueberWlan();
+            if (d == dienst && w == wlanNetz) return;
             dienst = d;
+            wlanNetz = w;
             if (ansicht == STATUS) status(false); else neuZeichnen();
         }
         @Override public void onSignalStrengthsChanged(SignalStrength s) {
@@ -833,6 +835,12 @@ public class Start extends Activity {
         }
     }
 
+    boolean wlanNetz;
+    /** Anrufe ueber WLAN: die SIM ist dann ueber WLAN im Netz (IWLAN), Telefon und SMS gehen auch ohne Mobilfunk. */
+    boolean ueberWlan() {
+        try { return tm.getDataNetworkType() == TelephonyManager.NETWORK_TYPE_IWLAN; } catch (Exception e) { return false; }
+    }
+
     String netzHinweis() {
         if (flugmodus()) return getString(R.string.airplane_mode);
         int sim;
@@ -842,6 +850,7 @@ public class Start extends Activity {
         int d = dienst;
         if (d < 0) try { ServiceState s = tm.getServiceState(); if (s != null) d = s.getState(); } catch (Exception ignored) { }
         if (d < 0 || d == ServiceState.STATE_IN_SERVICE) return null;
+        if (ueberWlan()) return null;
         return getString(d == ServiceState.STATE_OUT_OF_SERVICE ? R.string.no_service : R.string.no_signal);
     }
 
