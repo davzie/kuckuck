@@ -87,7 +87,7 @@ GPS only while the app is open. Maps and Weather share the last position (`/sdca
 ## Calendar
 up/down day · 2/8 week · 1/3 month · 0 today · OK opens the day · OK on “+ New event” (below the events of the day): create · OK in an open event: edit or delete · * sync · # in an event with a place: connection there (Maps) · 5 in an event with a place: find the place on the map · subscribed calendars (e.g. school holidays) are not handed out by iCloud and are missing here
 
-In the form: up/down changes the field, OK moves on or steps through reminder and calendar, the call key saves. Date as 2412 or 24.12., time as 1430; an empty start means all day. A note on an event is shown and kept when you edit it, but cannot be written here. Saving needs a connection; without one the form stays with everything you typed. Recurring events, events with guests and read-only calendars can only be viewed: change them on your iPhone.
+In the form: up/down changes the field, OK moves on or steps through reminder and calendar, the call key saves. Date as 2412 or 24.12., time as 1430; an empty start means all day, with a time it suggests a reminder 15 min before. A note on an event is shown and kept when you edit it, but cannot be written here. Saving needs a connection; without one the form stays with everything you typed. Recurring events, events with guests and read-only calendars can only be viewed: change them on your iPhone.
 
 ## Lists
 OK opens or ticks · # new entry · 0 twice removes done items · * reload

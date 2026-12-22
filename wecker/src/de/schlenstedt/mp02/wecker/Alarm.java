@@ -253,7 +253,8 @@ public class Alarm extends Activity {
                 c.drawText(w[i], f ? Punkt.FOCUS_X : Punkt.ROW_X, y, p);
                 y += Punkt.ROW_H * k;
             }
-            Punkt.fuss(c, this, p, k, new SimpleDateFormat("EEEE", Locale.getDefault()).format(new Date()), getString(R.string.hint_0_back_off));
+            if (y - Punkt.ROW_H * k < getHeight() - 56 * k)   // niedriger Bildschirm: die Auswahl geht vor
+                Punkt.fuss(c, this, p, k, new SimpleDateFormat("EEEE", Locale.getDefault()).format(new Date()), getString(R.string.hint_0_back_off));
         }
 
         @Override protected void onDraw(Canvas c) {

@@ -87,7 +87,7 @@ GPS nur, solange die App offen ist. Die zuletzt bestimmte Position teilen sich K
 ## Kalender
 hoch/runter Tag · 2/8 Woche · 1/3 Monat · 0 heute · Punkt Tag öffnen · Punkt auf „+ Neuer Termin“ (unter den Terminen des Tages): anlegen · Punkt im geöffneten Termin: bearbeiten oder löschen · * abgleichen · # im Termin mit Ort: Verbindung dorthin (Karten) · 5 im Termin mit Ort: Ort auf der Karte suchen · abonnierte Kalender (z. B. Ferien) gibt iCloud nicht heraus, sie fehlen hier
 
-Im Formular: hoch/runter wechselt das Feld, Punkt geht weiter bzw. schaltet Erinnerung und Kalender durch, die Annehmen-Taste speichert. Datum als 2412 oder 24.12., Zeit als 1430; Beginn leer = ganztägig. Eine Notiz zum Termin wird angezeigt und bleibt beim Ändern erhalten, schreiben lässt sie sich hier nicht. Speichern braucht eine Verbindung, ohne sie bleibt das Formular mit allen Eingaben stehen. Serientermine, Termine mit Gästen und schreibgeschützte Kalender sind nur zum Ansehen: bitte am iPhone ändern.
+Im Formular: hoch/runter wechselt das Feld, Punkt geht weiter bzw. schaltet Erinnerung und Kalender durch, die Annehmen-Taste speichert. Datum als 2412 oder 24.12., Zeit als 1430; Beginn leer = ganztägig, mit Uhrzeit schlägt es 15 min Erinnerung vor. Eine Notiz zum Termin wird angezeigt und bleibt beim Ändern erhalten, schreiben lässt sie sich hier nicht. Speichern braucht eine Verbindung, ohne sie bleibt das Formular mit allen Eingaben stehen. Serientermine, Termine mit Gästen und schreibgeschützte Kalender sind nur zum Ansehen: bitte am iPhone ändern.
 
 ## Listen
 Punkt öffnen bzw. abhaken · # neuer Eintrag · 0 zweimal Erledigtes entfernen · * neu laden
