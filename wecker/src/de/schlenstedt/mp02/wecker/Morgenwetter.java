@@ -35,7 +35,7 @@ final class Morgenwetter {
         new Thread(() -> {
             try {
                 for (int i = 0; i < VERSUCHE; i++) {
-                    Bundle b = a.getContentResolver().call(QUELLE, "laden", null, null);
+                    Bundle b = laden(a);
                     final String t = b == null ? null : b.getString("text");
                     if (t != null) {
                         new Handler(Looper.getMainLooper()).post(() -> { text = t; if (horcher != null) horcher.run(); });
@@ -46,6 +46,15 @@ final class Morgenwetter {
             } catch (Exception ignored) { } // keine Wetter-App: es bleibt bei der Datei
             synchronized (Morgenwetter.class) { laeuft = false; }
         }).start();
+    }
+
+    /** Ueber eine lose Verbindung: endet die Wetter-App mitten im Aufruf, reisst Android sonst den klingelnden Wecker mit. */
+    private static Bundle laden(Context a) throws Exception {
+        android.content.ContentProviderClient p = a.getContentResolver().acquireUnstableContentProviderClient(QUELLE);
+        if (p == null) throw new IllegalStateException("keine Wetter-App");
+        try { return p.call("laden", null, null); }
+        catch (android.os.DeadObjectException e) { return null; }   // naechster Versuch
+        finally { p.close(); }
     }
 
     /** Aus den frischen Werten, sonst aus der Datei; null, wenn fuer heute nichts bekannt ist. */
