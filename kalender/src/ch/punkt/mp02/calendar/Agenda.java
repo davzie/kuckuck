@@ -117,7 +117,7 @@ final class Agenda {
         } catch (Exception ignored) { }
         if (!mitAlarm.isEmpty()) {
             Map<Long, Integer> min = erinnerungen(c);
-            for (Ev e : out) { Integer m = min.get(e.id); if (m != null) e.rem = m; }
+            for (Ev e : out) { Integer m = min.get(e.id); if (m != null) { e.rem = m; e.rems = new int[]{m}; } }
         }
         Collections.sort(out);
         return out;

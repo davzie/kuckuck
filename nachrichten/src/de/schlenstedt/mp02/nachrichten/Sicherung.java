@@ -31,7 +31,7 @@ import org.json.JSONObject;
  */
 public class Sicherung extends JobService {
     static final String SCHALTER = "mp02_sms_server";
-    static final int BEI_AENDERUNG = 71, REGELMAESSIG = 72, PAKET = 300;
+    static final int BEI_AENDERUNG = 71, REGELMAESSIG = 72, JETZT = 73, PAKET = 300;
     static final Object EINER = new Object();
 
     static boolean an(Context c) { return Settings.Global.getInt(c.getContentResolver(), SCHALTER, 0) == 1; }
@@ -40,7 +40,7 @@ public class Sicherung extends JobService {
     static void planen(Context c) {
         JobScheduler js = c.getSystemService(JobScheduler.class);
         try {
-            if (!an(c)) { js.cancel(BEI_AENDERUNG); js.cancel(REGELMAESSIG); return; }
+            if (!an(c)) { js.cancel(BEI_AENDERUNG); js.cancel(REGELMAESSIG); js.cancel(JETZT); return; }
             if (js.getPendingJob(BEI_AENDERUNG) == null) beiAenderung(c);
             if (js.getPendingJob(REGELMAESSIG) == null)   // auch nach einem Neustart; legt den anderen wieder an
                 js.schedule(new JobInfo.Builder(REGELMAESSIG, new ComponentName(c, Sicherung.class))
@@ -59,10 +59,9 @@ public class Sicherung extends JobService {
     public static class Wach extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
             planen(c);
-            if (!an(c)) return;
-            final PendingResult pr = goAsync();
-            final Context a = c.getApplicationContext();
-            new Thread(() -> { try { abgleichen(a); } catch (Exception ignored) { } finally { pr.finish(); } }).start();
+            // als Auftrag, nicht hier im Empfaenger: das erste Hochladen dauert laenger, als Android einem Empfaenger laesst
+            if (an(c)) c.getSystemService(JobScheduler.class).schedule(new JobInfo.Builder(JETZT, new ComponentName(c, Sicherung.class))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
         }
     }
 
@@ -72,7 +71,7 @@ public class Sicherung extends JobService {
             boolean nochmal = false;
             try { abgleichen(this); }
             catch (Ablehnung e) { android.util.Log.w("Sicherung", "Server: " + e.getMessage()); }   // Wiederholen hilft nicht, der naechste Lauf fragt wieder
-            catch (Exception e) { nochmal = p.getJobId() == BEI_AENDERUNG; }
+            catch (Exception e) { nochmal = p.getJobId() != REGELMAESSIG; }
             if (!nochmal) try { if (p.getJobId() == BEI_AENDERUNG) beiAenderung(this); else planen(this); } catch (Exception ignored) { }
             jobFinished(p, nochmal);
         }).start();

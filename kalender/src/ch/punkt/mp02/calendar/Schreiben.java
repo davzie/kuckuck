@@ -109,6 +109,7 @@ final class Schreiben {
         try {
             Sync.Antwort a = holen(c, url);
             if (a.code == 200) Sync.ersetzen(c, url, Sync.lesen(a.text, url, kal, Long.MIN_VALUE / 2, Long.MAX_VALUE / 2));
+            else Sync.veraltet(c);
         } catch (Exception ignored) { Sync.veraltet(c); }
     }
 

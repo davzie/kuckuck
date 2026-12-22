@@ -131,7 +131,9 @@ final class IcsText {
                 int ende = i;
                 while (ende < z.size() - 1 && !ist(z.get(ende), "END:VALARM")) ende++;
                 List<String> block = z.subList(i, ende + 1);
-                if (!(erin && da.erinnerung() != Ev.KEINE && minuten(block) == da.erinnerung())) o.addAll(block);
+                int m = minuten(block);   // geaendert wird nur die gezeigte Erinnerung; „keine“ nimmt alle weg
+                boolean raus = erin && m != Ev.KEINE && (e.erinnerung() == Ev.KEINE || m == da.erinnerung());
+                if (!raus) o.addAll(block);
                 i = ende; continue;
             }
             if (tiefe > 0 && n.equals("BEGIN")) tiefe++;
