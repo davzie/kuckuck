@@ -178,6 +178,6 @@ final class Reise {
 
     /** „Freiburg(Breisgau) Hbf“ → „Freiburg (Breisgau)“: auf 320 Punkten zaehlt der Ort, nicht das „Hbf“. */
     private static String sauber(String s) {
-        return s.replaceAll("(\\S)\\(", "$1 (").replaceAll("\\)(\\p{L})", ") $1").replaceAll("\\s+", " ").replaceAll("[,.:;-]+$", "").replaceAll(" Hbf$", "").trim();
+        return s.replaceAll("(\\S)\\(", "$1 (").replaceAll("\\)(\\p{L})", ") $1").replaceAll("\\s+", " ").replaceAll("[,.:;-]+$", "").replaceAll(" Gl\\. ?\\d+(-\\d+)?$", "").replaceAll(" Hbf$", "").trim(); // „München Hbf Gl.27-36“
     }
 }
