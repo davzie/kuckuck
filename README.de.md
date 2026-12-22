@@ -22,7 +22,7 @@ Leitregel: so wenig Akkuverbrauch wie möglich – nichts läuft im Hintergrund,
 Versionsgeschichte: [CHANGELOG.de.md](CHANGELOG.de.md) · aktuell: **2.2** (18.12.2026)
 
 **Installationsstufen** (Assistent am Mac): 1 · Punkt repariert – Punkts Apps bleiben, nur die Fehler werden behoben · 2 · Apps nach
-Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extras – Hintergrund- und Signalfarbe. Die Apps lassen sich mit
+Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extras – Gestaltung (wie Punkt oder mit Punkten), Hintergrund- und Signalfarbe. Die Apps lassen sich mit
 `deinstallieren.sh` wieder entfernen. Optionale System-Reparatur und Entsperren: nur MP02, siehe „Systemänderungen“.
 
 | Funktion | MP02 | Andere Telefone |
@@ -32,7 +32,7 @@ Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extra
 | Startbildschirm, Telefon, Kontakte, Nachrichten, Wecker, Notizen, Rechner im Punkt-Design | ✓ | ✓ |
 | Satz | Punkts eigener (320×240) | skaliert, Auswahl auf dem Goldenen Schnitt |
 | Statusbalken (Uhrzeit, WLAN, Empfang, Akku) | Punkts Statusmenü | ✓ seit 2.1.1 |
-| Ruhebildschirm mit Zahl im Kreis, Weckerglocke, wahlweise Wetter / Weltuhr | Punkts Aufbau | ✓ seit 2.1.1 |
+| Ruhebildschirm mit Weckerglocke, wahlweise Wetter / Weltuhr | Punkts Aufbau | ✓ seit 2.1.1 |
 | Chat mit offener Leitung, Rauschfilter, Kontakte in Chat/Kalender/Karte | ✓ seit 2.1 | ✓ seit 2.1 |
 | Farben (Grün / Schwarz / Hell, Signalfarbe) | ✓ | ✓ |
 | Entsperren im Assistenten (experimentell) | ✓ seit 2.0.3 | nicht nötig |

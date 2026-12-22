@@ -120,11 +120,11 @@ end einrichtung
 on stufeWaehlen()
 	set s1 to my tx("1 · Punkt, repariert – Punkts Apps bleiben, nur die Fehler sind behoben", "1 · Punkt, repaired – Punkt's apps stay, only the bugs are fixed")
 	set s2 to my tx("2 · Dazu einzeln wählbar: neue Tastatur und kuckuck-Apps", "2 · Plus, each by choice: new keyboard and kuckuck apps")
-	set s3 to my tx("3 · Dazu Extras: Signalfarbe und Farben", "3 · Plus extras: signal colour and colours")
+	set s3 to my tx("3 · Dazu Extras: Gestaltung, Signalfarbe und Farben", "3 · Plus extras: design, signal colour and colours")
 	set liste to {s1, s2, s3}
 	if andere then set liste to {s2, s3}
 	activate
-	set w to choose from list liste with title appTitel with prompt my tx("Wie viel soll sich ändern?" & linefeed & linefeed & "Stufe 1 behebt Punkts Fehler (System, Tasten, Akku, Einstellungen) und lässt sonst alles, wie es ist. Stufe 2 lässt dich dazu jede neue App einzeln wählen; Zugänge (Kalender, Chat) gibst du am Mac ein. Stufe 3 bietet zusätzlich Signalfarbe und Farben.", "How much should change?" & linefeed & linefeed & "Level 1 fixes Punkt's bugs (system, keys, battery, settings) and leaves everything else as it is. Level 2 also lets you pick each new app; you enter accounts (calendar, chat) on the Mac. Level 3 adds signal colour and colours.") default items {s2} OK button name my tx("Weiter", "Continue") cancel button name my tx("Abbrechen", "Cancel")
+	set w to choose from list liste with title appTitel with prompt my tx("Wie viel soll sich ändern?" & linefeed & linefeed & "Stufe 1 behebt Punkts Fehler (System, Tasten, Akku, Einstellungen) und lässt sonst alles, wie es ist. Stufe 2 lässt dich dazu jede neue App einzeln wählen; Zugänge (Kalender, Chat) gibst du am Mac ein. Stufe 3 bietet zusätzlich Gestaltung, Signalfarbe und Farben.", "How much should change?" & linefeed & linefeed & "Level 1 fixes Punkt's bugs (system, keys, battery, settings) and leaves everything else as it is. Level 2 also lets you pick each new app; you enter accounts (calendar, chat) on the Mac. Level 3 adds design, signal colour and colours.") default items {s2} OK button name my tx("Weiter", "Continue") cancel button name my tx("Abbrechen", "Cancel")
 	if w is false then error number -128
 	set w to item 1 of w
 	if w is s1 then
@@ -432,6 +432,17 @@ on einstellungen()
 			gem("adb shell settings put global mp02_farbe " & nr & " >/dev/null 2>&1; adb shell settings put secure accessibility_display_inversion_enabled " & inv & " >/dev/null 2>&1; true")
 		end if
 	end try
+	-- Gestaltung: wie Punkt oder kuckucks eigene mit Punkten; später in Einstellungen › Anzeige änderbar
+	try
+		set arten to {my tx("Wie Punkt", "Like Punkt"), my tx("kuckuck, mit Punkten", "kuckuck, with dots")}
+		activate
+		set d to choose from list arten with title appTitel with prompt my tx("Gestaltung" & linefeed & "Mit Punkten: Punktreihen statt Zahlen für Helligkeit und Lautstärke.", "Design" & linefeed & "With dots: rows of dots instead of numbers for brightness and volume.") default items {item 1 of arten} OK button name my tx("Weiter", "Continue") cancel button name my tx("Überspringen", "Skip")
+		if d is not false then
+			set nr to 0
+			if (item 1 of d) is (item 2 of arten) then set nr to 1
+			gem("adb shell settings put global mp02_ruhe_signal " & nr & " >/dev/null 2>&1; true")
+		end if
+	end try
 	-- Signalfarbe: nur für Zustände (der pulsierende Punkt); später in Einstellungen › Anzeige änderbar
 	try
 		set farben to {my tx("Bernstein", "Amber"), my tx("Grün", "Green"), my tx("Blau", "Blue"), my tx("Keine (weiß)", "None (white)")}
@@ -497,10 +508,10 @@ on rueckgaengig()
 	-- Erst Punkts Apps einschalten und zum Standard machen, dann unsere entfernen
 	if andere then
 		-- anderes Telefon: nur unsere eigenen Schalter löschen; Standard-Apps fallen beim Entfernen von selbst zurück
-		shq("ta shell " & quoted form of "settings delete global mp02_farbe; settings delete global mp02_tastenhilfe; settings delete global mp02_akzent" & " >/dev/null 2>&1")
+		shq("ta shell " & quoted form of "settings delete global mp02_farbe; settings delete global mp02_tastenhilfe; settings delete global mp02_akzent; settings delete global mp02_ruhe_signal" & " >/dev/null 2>&1")
 	else
 		gem("punkt_einschalten >/dev/null 2>&1; true")
-		set b to "cmd package set-home-activity com.android.launcher3/.Launcher; telecom set-default-dialer com.android.dialer; settings put secure sms_default_application com.android.mms; settings put global mp02_farbe 0; settings put secure accessibility_display_inversion_enabled 0; settings delete secure enabled_accessibility_services; settings delete global mp02_tastenhilfe; for d in 2 3 4 5 6 7 8 9; do settings delete global mp02_kurz$d; done; settings put global animator_duration_scale 1; settings put global window_animation_scale 1; settings put global transition_animation_scale 1; settings put system vibrate_when_ringing 0; settings put global low_power_trigger_level 15; settings put global low_power 0; settings put secure night_display_activated 0; settings put global zen_mode 0"
+		set b to "cmd package set-home-activity com.android.launcher3/.Launcher; telecom set-default-dialer com.android.dialer; settings put secure sms_default_application com.android.mms; settings put global mp02_farbe 0; settings put secure accessibility_display_inversion_enabled 0; settings delete secure enabled_accessibility_services; settings delete global mp02_tastenhilfe; settings delete global mp02_ruhe_signal; for d in 2 3 4 5 6 7 8 9; do settings delete global mp02_kurz$d; done; settings put global animator_duration_scale 1; settings put global window_animation_scale 1; settings put global transition_animation_scale 1; settings put system vibrate_when_ringing 0; settings put global low_power_trigger_level 15; settings put global low_power 0; settings put secure night_display_activated 0; settings put global zen_mode 0"
 		shq("ta shell " & quoted form of b & " >/dev/null 2>&1")
 	end if
 	set progress completed steps to 1
