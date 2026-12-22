@@ -4,6 +4,7 @@
 
 | Version | Date | Summary |
 |---|---|---|
+| Unreleased | | Unlocking: second bootloader lock, clearer output, `unlock.sh` |
 | [2.2](https://github.com/moschle/kuckuck/releases/tag/v2.2) | 18 Dec 2026 | Other phones: own apps in the folder, duplicate question, network block; processor check |
 | [2.1.1](https://github.com/moschle/kuckuck/releases/tag/v2.1.1) | 17 Dec 2026 | Other phones: status bar, idle screen like Punkt's, example phones |
 | [2.1](https://github.com/moschle/kuckuck/releases/tag/v2.1) | 17 Dec 2026 | Chat open line, noise filter, contacts everywhere |
@@ -16,6 +17,12 @@
 | [1.2](https://github.com/moschle/kuckuck/releases/tag/v1.2-preview) | 14 Dec 2026 | Maps and Departures in one app; everything bilingual |
 | [1.1](https://github.com/moschle/kuckuck/releases/tag/v1.1-preview) | 14 Dec 2026 | Home address in Maps, first apps bilingual |
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
+
+## Unreleased
+- **Fixed (unlocking):** on some MP02s `fastboot boot` (and so lk2nd) is refused with "unlock device to use this command" although the bootloader says `unlocked: yes`: a second lock, "critical unlocked", is still closed. `entsperren.sh` now reads both locks, shows them and opens the closed one (`fastboot flashing unlock_critical`), waits for "OEM unlocking" to be switched back on after every erase, and `sicher.sh` names the cause instead of "lk2nd did not start". The window assistant checks the same before flashing and no longer says "flashing failed" when nothing was flashed.
+- **New:** `unlock.sh`, the English front end for `entsperren.sh` (`--help` explains each step). `aussehen.sh`: shared look for `entsperren.sh`, `zurueck.sh` and the installer (steps, ✓/!/✕, progress spinners, boxes for warnings).
+- **More robust:** hint about charge-only cables while waiting for the phone; `vdexExtractor` is built from source if it is missing; the test install waits for the phone to settle and has a time limit.
+- **Docs:** "Learnt on a second MP02" in SYSTEM-GUIDE.md / ANLEITUNG-SYSTEM.md.
 
 ## 2.2 – 18 Dec 2026
 - **New (other phones, preview, tried in the emulator only):** the phone's own apps appear in the Applications folder, alphabetically; # in the folder moves an app into the menu and back.
