@@ -66,26 +66,19 @@ final class Zeilen extends View {
         float x = getWidth() - 7 * k, r = d / 2;
         p.setTextSize((fokus ? 24 : 16) * k);
         if (it.entwurf) {
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * k); p.setColor(fokus ? Punkt.FG : Punkt.DIM);
-            c.drawCircle(x - r, yMitte, r - k, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(k); p.setColor(fokus ? Punkt.FG : Punkt.DIM);
+            c.drawCircle(x - r, yMitte, r - 0.5f * k, p);
             p.setStyle(Paint.Style.FILL);
             c.drawText("D", x - r - p.measureText("D") / 2, yMitte + p.getTextSize() * 0.36f, p);
             x -= d + 7 * k;
         }
-        if (it.neu > 0) {   // andere Telefone: Anzahl im Kreis als Umriss, wie auf Punkts eigenen Bildern
+        if (it.neu > 0) {   // Anzahl im Kreis als Umriss: 32 bzw. 24 gross, Strich 1, Zahl 24 bzw. 16 (Punkts unread_background)
             String n = it.neu > 99 ? "99" : String.valueOf(it.neu);
             x -= Punkt.FOCUS_X;
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * k); p.setColor(fokus ? Punkt.FG : Punkt.DIM);
-            c.drawCircle(x - r, yMitte, r - k, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(k); p.setColor(fokus ? Punkt.FG : Punkt.DIM);
+            c.drawCircle(x - r, yMitte, r - 0.5f * k, p);
             p.setStyle(Paint.Style.FILL);
-            p.setTextSize((fokus ? 20 : 14) * k);
-            c.drawText(n, x - r - p.measureText(n) / 2, yMitte + p.getTextSize() * 0.36f, p);
-            x -= d + 7 * k;
-        } else if (it.neu > 0) {
-            String n = it.neu > 99 ? "99" : String.valueOf(it.neu);
-            p.setColor(fokus ? Punkt.FG : Punkt.DIM);
-            c.drawCircle(x - r, yMitte, r, p);
-            p.setColor(Punkt.BG);
+            if (n.length() > 1) p.setTextSize((fokus ? 20 : 14) * k);   // zweistellig passt sie sonst nicht hinein
             c.drawText(n, x - r - p.measureText(n) / 2, yMitte + p.getTextSize() * 0.36f, p);
             x -= d + 7 * k;
         }

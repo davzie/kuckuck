@@ -594,9 +594,9 @@ public final class Punkt {
             p.setTextSize(ROW_T * k); p.setColor(FG);
             float x = FOCUS_X + 3 * k;
             if (it.pfeil != 0) { pfeil(c, p, x, y, 12 * k, k, it.pfeil); x += 22 * k; }
-            String t = fit(p, it.ueber, w - x - 40 * k);
+            String t = fit(p, it.ueber, w - x - 52 * k);
             c.drawText(t, x, y, p); x += p.measureText(t) + 8 * k;
-            if (it.kreis > 1) Zeichen.kreis(c, p, x, y, it.kreis, k);
+            if (it.kreis > 0) Zeichen.kreis(c, p, x, y, it.kreis, k);
         }
 
         private void unterzeile(Canvas c, String sub, float w, float y) {

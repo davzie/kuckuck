@@ -46,15 +46,18 @@ public final class Zeichen {
         p.setStyle(st); p.setStrokeWidth(sw);
     }
 
-    /** Breite, die kreis() belegt (ohne Abstand davor). */
-    public static float kreisBreite(float k) { return 20 * k; }
+    /** Breite, die kreis() fuer n belegt (ohne Abstand davor). */
+    public static float kreisBreite(int n, float k) { return (n > 50 ? 42 : 24) * k; }
 
-    /** Anzahl im Kreis in einer Zeile (Liste: Zeile ueber der Auswahl): Kreis r 10, Strich 1,4, Zahl 14, hoechstens 99. */
+    /** Anzahl im Kreis ueber der gewaehlten Zeile, Masse aus Punkts Anrufliste (call_log_count_background):
+     *  Kreis 24, Strich 1, Zahl 16; ueber 50 steht „50+“ in einem 42 breiten Oval. */
     public static void kreis(Canvas c, Paint p, float x, float grund, int n, float k) {
         Paint.Style st = p.getStyle(); float sw = p.getStrokeWidth(), ts = p.getTextSize();
-        String z = String.valueOf(Math.min(99, n)); float r = 10 * k;
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f * k); c.drawCircle(x + r, grund - 8 * k, r, p);
-        p.setStyle(Paint.Style.FILL); p.setTextSize(14 * k); c.drawText(z, x + r - p.measureText(z) / 2, grund - 3 * k, p);
+        String z = n > 50 ? "50+" : String.valueOf(n);
+        float b = kreisBreite(n, k), m = grund - 8 * k, h = 0.5f * k;
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(k);
+        c.drawRoundRect(x + h, m - 12 * k + h, x + b - h, m + 12 * k - h, 12 * k, 12 * k, p);
+        p.setStyle(Paint.Style.FILL); p.setTextSize(16 * k); c.drawText(z, x + (b - p.measureText(z)) / 2, m + 16 * k * 0.36f, p);
         p.setStyle(st); p.setStrokeWidth(sw); p.setTextSize(ts);
     }
 
