@@ -29,7 +29,13 @@ def stand():
     d = dict(re.findall(r'<(?:int|long|boolean) name="(\w+)" value="([^"]*)"', t)); d.update(re.findall(r'<string name="(\w+)">(.*?)</string>', t, re.S)); return d
 def taste(*k): sh('input keyevent ' + ' '.join(k)); time.sleep(.5)
 RUNTER, PUNKT = 'KEYCODE_DPAD_DOWN', 'KEYCODE_DPAD_CENTER'
-def seite(): sh(f'am force-stop {K}; am start -W -n {K}/.MainActivity --es seite icloud'); time.sleep(.8)
+def seite():
+    """Seite oeffnen und warten, bis sie wirklich vorn ist und nichts mehr laeuft: vorher gedrueckte Tasten gehen unter Last verloren."""
+    sh(f'am force-stop {K}; am start -W -n {K}/.MainActivity --es seite icloud')
+    for _ in range(40):
+        if K in sh('dumpsys window | grep mCurrentFocus'): break
+        time.sleep(.3)
+    time.sleep(1.5)
 def waehle(runter=0, ja=False):
     """Zeile auf der Seite iCloud waehlen und auf das Ende des Laufs warten."""
     seite(); vor = protokoll_n()
@@ -76,11 +82,12 @@ def bestand():
        'item2.URL;type=pref:https://example.org/a\\,b', 'item2.X-ABLabel:_$!<HomePage>!$_', 'EMAIL;type=INTERNET;type=HOME:ada@example.org', 'NOTE:Mag Käse\\, Brot\\; und Tee ☕️ ' + 'ü' * 90,
        'BDAY;X-APPLE-OMIT-YEAR=1604;value=date:1604-05-17', 'ADR;type=HOME;type=pref:;;Beispielweg 1;Leipzig;;04109;Deutschland', 'X-SOCIALPROFILE;type=twitter:https://example.org/ada', 'PHOTO;ENCODING=b;TYPE=JPEG:' + FOTO)
     vc('U-FIRMA', 'Autohaus Beispiel', ';;;;', 'ORG:Autohaus Beispiel;Werkstatt', 'X-ABShowAs:COMPANY', 'TEL;type=WORK;type=VOICE:0341 1000003')
-    vc('U-DUP1', 'Bea Doppelt', 'Doppelt;Bea;;;', 'TEL;type=CELL:0170 1000004'); vc('U-DUP2', 'Beate D.', 'D.;Beate;;;', 'TEL;type=CELL:0170 1000005')
+    vc('U-DUP1', 'Bea Doppelt', 'Doppelt;Bea;;;', 'TEL;type=CELL;type=pref:0170 1000004', 'item1.TEL:0341 1000009', 'item1.X-ABLabel:Garten', 'EMAIL:bea@example.org', 'NOTE:Mag Tee', 'BDAY;value=date:1980-05-17', 'PHOTO;ENCODING=b;TYPE=JPEG:' + FOTO)
+    vc('U-DUP2', 'Beate D.', 'D.;Beate;;;', 'TEL;type=CELL:0170 1000005', 'item1.URL:https://example.org/b', 'item1.X-ABLabel:Seite', 'NOTE:Mag Kaffee')
     vc('U-DUP3', 'Bea', ';Bea;;;', 'TEL;type=CELL:(0170) 1000004')
     vc('U-LEO1', 'Leo', ';Leo;;;', 'TEL;type=CELL:0170 1000006'); vc('U-LEO2', 'Leo', ';Leo;;;', 'TEL;type=CELL:0170 1000007')
     vc('U-MAIL', 'Nur Mail', 'Mail;Nur;;;', 'EMAIL:nur@example.org'); vc('U-OHNE', '', ';;;;', 'TEL:0170 1000008')
-    schreib('U-GRUPPE', 'BEGIN:VCARD\r\nVERSION:3.0\r\nN:Familie\r\nFN:Familie\r\nX-ADDRESSBOOKSERVER-KIND:group\r\nX-ADDRESSBOOKSERVER-MEMBER:urn:uuid:U-ADA\r\nUID:U-GRUPPE\r\nEND:VCARD\r\n')
+    schreib('U-GRUPPE', 'BEGIN:VCARD\r\nVERSION:3.0\r\nN:Familie\r\nFN:Familie\r\nX-ADDRESSBOOKSERVER-KIND:group\r\nX-ADDRESSBOOKSERVER-MEMBER:urn:uuid:U-ADA\r\nX-ADDRESSBOOKSERVER-MEMBER:urn:uuid:U-DUP1\r\nUID:U-GRUPPE\r\nEND:VCARD\r\n')
     for i in range(20): vc(f'U-{i:03}', f'Person {i:03}', f'{i:03};Person;;;', f'TEL;type=CELL:0171 20000{i:02}')
 def alt(name, nr, jetzt=None, stern=0):
     neu('raw_contacts', starred=stern); r = str(max(int(x[0]) for x in lies('raw_contacts', ['_id'])))
@@ -102,6 +109,8 @@ try:
     if 'Account {name=iCloud' in sh('dumpsys account'):
         seite(); taste(RUNTER); taste(RUNTER); taste(PUNKT); taste(RUNTER); taste(PUNKT); time.sleep(3)
         pruefe('Ausschalten nimmt Konto und Kontakte vom Telefon', not re.search('Account {name=iCloud', sh('dumpsys account')) and not hier())
+    if fehler: sys.exit('Ausgangszustand nicht sauber, Abbruch')
+    pruefe('Schreiben ist am Anfang aus', stand().get('schreiben') != 'true')
     alt('Ada Müller-Lüdenscheidt', '+49 170 1000001', stern=1); b1 = alt('Bea Doppelt', '0170 1000004'); b2 = alt('Beate D.', '0170 1000005'); b3 = alt('Bea', '+49 170 1000004')
     # wie beim Zusammenfuehren am 22.12.: doppelte Nummer beim dritten Eintrag entfernt, ein Name als namensgebend gesetzt
     sh(f"content delete --uri {CON}data --where " + q(f"raw_contact_id={b3} AND mimetype='vnd.android.cursor.item/phone_v2'")); setze('data', f"raw_contact_id={b2} AND mimetype='vnd.android.cursor.item/name'", is_super_primary=1)
@@ -144,7 +153,18 @@ try:
     print('-- Schreiben einschalten'); vor = {u: karte(u) for u in ('U-LEO1', 'U-ADA', 'U-010')}; waehle(zeile_jetzt() + 1, ja=1)
     s = stand(); pruefe('Schreiben an, Wartendes gesendet', s.get('schreiben') == 'true' and s.get('wartet') == '0' and 'FN:Leo Dresden' in karte('U-LEO1') and 'FN:Hier Geaendert' in karte('U-010') and 'NOTE:x' in karte('U-010'), (s, karte('U-LEO1')))
     pruefe('vollstaendige Sicherung vor dem Schreiben', len([x for x in sh(f'ls /sdcard/Android/data/{K}/files/sicherung').split() if x.startswith(('icloud', 'telefon'))]) == 4)
-    h = hier(); r = h['U-ADA'][0]
+    k = karte('U-DUP2') if os.path.exists(KARTEN + '/U-DUP2.vcf') else ''; flach = k.replace('\r\n ', '')
+    pruefe('Zusammengefuehrte: in iCloud eine Karte, die mit dem gewaehlten Namen', k and not os.path.exists(KARTEN + '/U-DUP1.vcf') and not os.path.exists(KARTEN + '/U-DUP3.vcf') and 'FN:Beate D.' in k, k[:500])
+    pruefe('alles dabei: Nummern je einmal, Mail, Beschriftung, Notizen, Geburtstag, Foto', flach.count('TEL') == 3 and all(x in flach for x in ('1000004', '1000005', 'item2.TEL:0341 1000009', 'item2.X-ABLabel:Garten', 'item1.X-ABLabel:Seite', 'bea@example.org', 'NOTE:Mag Kaffee\\nMag Tee', 'BDAY;value=date:1980-05-17', FOTO)), k[:900])
+    pruefe('Gruppe nennt die verbliebene Karte', 'urn:uuid:U-DUP2' in karte('U-GRUPPE') and 'U-DUP1' not in karte('U-GRUPPE') and 'U-ADA' in karte('U-GRUPPE'), karte('U-GRUPPE'))
+    h = hier(); pruefe('am Telefon ein Eintrag mit drei Nummern, die alten Karten gesichert', 'U-DUP1' not in h and 'U-DUP3' not in h and len(h['U-DUP2'][2]) == 3 and h['U-DUP2'][3] == '0' and all(f'vorher_U-DUP{i}' in sh(f'ls /sdcard/Android/data/{K}/files/sicherung') for i in (1, 2, 3)), h.get('U-DUP2'))
+    ab = protokoll_n(); lauf(); pruefe('danach nichts mehr zu tun', not zugriffe(ab) and stand().get('wartet') == '0', zugriffe(ab))
+    a1, a2 = h['U-018'][0], h['U-019'][0]; setze('raw_contacts', f'_id={a2}', starred=1); setze('aggregation_exceptions', '1=1', type=1, raw_contact_id1=int(a1), raw_contact_id2=int(a2))
+    neu('data', raw_contact_id=int(a1), mimetype='vnd.android.cursor.item/phone_v2', data1='0170 6666666', data2=2); ab = protokoll_n(); lauf(); lauf(); h = hier()
+    eins = [u for u in ('U-018', 'U-019') if os.path.exists(f'{KARTEN}/{u}.vcf')]
+    pruefe('spaeter zusammengefuehrt, zugleich Nummer dazu: eine Karte, nichts verloren', len(eins) == 1 and all(x in karte(eins[0]) for x in ('2000018', '2000019', '6666666')) and zugriffe(ab).count('DELETE') == 1, (eins, zugriffe(ab)))
+    pruefe('Favorit bleibt', lies('raw_contacts', ['starred'], f'_id={h[eins[0]][0]}') == [['1']])
+    r = h['U-ADA'][0]
     neu('data', raw_contact_id=int(r), mimetype='vnd.android.cursor.item/phone_v2', data1='0170 5555555', data2=2); sh(f"content delete --uri {CON}data --where " + q(f"raw_contact_id={r} AND data1='+49 341 1000002'"))
     lauf(); k = karte('U-ADA'); soll = vor['U-ADA'].replace('item1.TEL:+49 341 1000002\r\nitem1.X-ABLabel:Ferienhaus\r\n', '').replace('END:VCARD', 'TEL;type=CELL;type=VOICE:0170 5555555\r\nEND:VCARD')
     pruefe('Nummer dazu und weg, Foto und alles Unbekannte Byte fuer Byte gleich', k == soll, k[:900])
@@ -184,6 +204,7 @@ try:
     waehle(2); pruefe('Zurueckholen', all(f'U-{i:03}' in hier() for i in range(3, 8)) and stand().get('weg') == '0', stand()); h = hier()
     for i in range(3, 8): weg(f'U-{i:03}')
     lauf(); waehle(0, ja=1); pruefe('bestaetigt: 5 in iCloud geloescht', not any(os.path.exists(f'{KARTEN}/U-{i:03}.vcf') for i in range(3, 8)) and stand().get('weg') == '0', stand())
+    t = sh('dumpsys jobscheduler'); t = t[t.find('/51: '):][:2500]; m = re.search(r'(?:latency|delay|Minimum latency)[^\n]*', t); pruefe('naechster Lauf geplant, kein 4-Stunden-Takt', '/51: ' in sh('dumpsys jobscheduler') and 'PERIODIC' not in t.split('JOB #')[0], m and m[0])
     ab = protokoll_n(); lauf(); pruefe('Ruhelauf: Stand gleich, keine Liste geholt', not zugriffe(ab) and not [z for z in open(ORT + '/protokoll.txt').readlines()[ab:] if z.startswith('REPORT')])
     t = sh(f'logcat -d -b crash'); pruefe('kein Absturz', K not in t, t[-1500:])
 finally:

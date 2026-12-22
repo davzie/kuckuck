@@ -94,5 +94,6 @@
     <string name="sync_send">An iCloud senden</string>
     <string name="sync_on">An</string>
     <string name="sync_is_off">Aus</string>
+    <string name="sync_merge">Zusammenführung unvollständig</string>
     <string name="sync_check">%1$d prüfen</string>
 </resources>

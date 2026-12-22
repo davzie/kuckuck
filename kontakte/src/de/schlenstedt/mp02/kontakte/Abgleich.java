@@ -58,6 +58,7 @@ import org.json.JSONObject;
  *  - Geschrieben wird nur mit passendem ETag und nur, was sich geaendert hat (s. Karte).
  *  - Mehr als GRENZE Loeschungen auf einmal bleiben stehen, bis sie bestaetigt sind, in beide Richtungen.
  *  - Name auf beiden Seiten verschieden geaendert: nichts anfassen, sondern fragen.
+ *  - Am Telefon zusammengefuehrte Kontakte werden mit SCHREIBEN auch in iCloud eine Karte (s. zusammenlegen).
  *  - Eintraege ohne Namen oder ohne Nummer bleiben in iCloud und kommen nicht aufs Telefon.
  */
 final class Abgleich {
@@ -126,10 +127,23 @@ final class Abgleich {
 
     // ---------- Auftraege ----------
 
-    /** Alle 4 Stunden wie der Kalender, nur mit Netz und nicht bei leerem Akku. */
+    /** Zweimal am Tag, um 0 und um 12 Uhr (sobald danach Netz da ist); jeder Lauf plant den naechsten. */
     static void planen(Context c) {
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        int h = k.get(java.util.Calendar.HOUR_OF_DAY);
+        k.set(java.util.Calendar.MINUTE, 0); k.set(java.util.Calendar.SECOND, 0); k.set(java.util.Calendar.MILLISECOND, 0);
+        if (h < 12) k.set(java.util.Calendar.HOUR_OF_DAY, 12); else { k.set(java.util.Calendar.HOUR_OF_DAY, 0); k.add(java.util.Calendar.DAY_OF_MONTH, 1); }
+        planen(c, Math.max(60000, k.getTimeInMillis() - System.currentTimeMillis()));
+    }
+    private static void planen(Context c, long warten) {
         ((JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE)).schedule(new JobInfo.Builder(JOB, new ComponentName(c, Auftrag.class))
-            .setPeriodic(4 * 3600000L).setPersisted(true).setRequiresBatteryNotLow(true).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+            .setMinimumLatency(warten).setPersisted(true).setRequiresBatteryNotLow(true).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+    }
+    /** Falls kein Lauf geplant ist oder noch der alte Takt (alle 4 Stunden) gilt. */
+    static void nachplanen(Context c) {
+        if (!an(c) || laeuft) return;
+        JobInfo j = ((JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE)).getPendingJob(JOB);
+        if (j == null || j.isPeriodic()) planen(c);
     }
 
     /** Nach einer Aenderung in der App: bald abgleichen, sobald Netz da ist. */
@@ -141,8 +155,10 @@ final class Abgleich {
 
     public static class Auftrag extends JobService {
         @Override public boolean onStartJob(final JobParameters j) {
-            if (!an(this) || (j.getJobId() == JOB && android.os.SystemClock.elapsedRealtime() < 15 * 60000L)) return false; // nicht in die Last nach dem Start
-            new Thread(() -> { lauf(this); jobFinished(j, false); }).start();
+            if (!an(this)) return false;
+            final boolean takt = j.getJobId() == JOB;
+            if (takt && android.os.SystemClock.elapsedRealtime() < 15 * 60000L) { planen(this, 15 * 60000L); return false; } // nicht in die Last nach dem Start
+            new Thread(() -> { lauf(this); jobFinished(j, false); if (takt && an(this)) planen(this); }).start();
             return true;
         }
         @Override public boolean onStopJob(JobParameters j) { return false; }
@@ -193,6 +209,7 @@ final class Abgleich {
         List<Eintrag> hier = eintraege();
         boolean offen = false;
         for (Eintrag e : hier) if (e.geaendert || e.geloescht || !e.konflikt.isEmpty()) offen = true;
+        if (schreiben(c) && !gruppen(hier).isEmpty()) offen = true;
         String stand = dav.stand(buch);
         if (!offen && !stand.isEmpty() && stand.equals(p.getString("stand", "")) && !hier.isEmpty()) { zaehlen(0); return; }
 
@@ -267,6 +284,7 @@ final class Abgleich {
         if (!darf) wartet += loeschen.size();
         else if (loeschen.size() > Math.max(GRENZE, freiDort)) weg = loeschen.size();
         else for (Eintrag e : loeschen) if (!loesche(e, dort)) wartet++;
+        if (darf) for (List<Eintrag> g : gruppen(eintraege())) if (!zusammenlegen(g, ohneNeu)) wartet++;
 
         p.edit().putString("stand", sperre ? "" : stand).putString("ohne", ohneNeu.toString())
             .putInt("fehlt", sperre ? fehlt.size() : 0).putInt("weg", weg).putInt("wartet", wartet).putInt("konflikte", konflikte)
@@ -360,6 +378,97 @@ final class Abgleich {
         return true;
     }
 
+    // ---------- Zusammengefuehrte Kontakte ----------
+
+    /** iCloud-Eintraege, die am Telefon ausdruecklich zu einem Kontakt zusammengefuehrt sind (nicht, was Android von selbst zusammenfasst). Der namensgebende steht vorn. */
+    private List<List<Eintrag>> gruppen(List<Eintrag> alle) {
+        Map<Long, Eintrag> nachId = new HashMap<>();
+        Map<Long, Set<Long>> zu = new HashMap<>();
+        for (Eintrag e : alle) if (!e.geloescht) nachId.put(e.id, e);
+        try (Cursor k = r.query(AggregationExceptions.CONTENT_URI, new String[]{AggregationExceptions.RAW_CONTACT_ID1, AggregationExceptions.RAW_CONTACT_ID2, AggregationExceptions.TYPE}, null, null, null)) {
+            while (k != null && k.moveToNext()) {
+                long a = k.getLong(0), b = k.getLong(1);
+                if (k.getInt(2) != AggregationExceptions.TYPE_KEEP_TOGETHER || a == b || !nachId.containsKey(a) || !nachId.containsKey(b) || kontakt(a) != kontakt(b)) continue;
+                zu.computeIfAbsent(a, x -> new HashSet<>()).add(b); zu.computeIfAbsent(b, x -> new HashSet<>()).add(a);
+            }
+        }
+        List<List<Eintrag>> l = new ArrayList<>();
+        Set<Long> fertig = new HashSet<>();
+        for (Long start : zu.keySet()) {
+            if (!fertig.add(start)) continue;
+            List<Long> g = new ArrayList<>(Collections.singletonList(start));
+            for (int i = 0; i < g.size(); i++) for (Long n : zu.get(g.get(i))) if (fertig.add(n)) g.add(n);
+            Collections.sort(g);
+            long vorn = 0;
+            try (Cursor k = r.query(ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, kontakt(start)), new String[]{ContactsContract.Contacts.NAME_RAW_CONTACT_ID}, null, null, null)) { if (k != null && k.moveToFirst()) vorn = k.getLong(0); }
+            if (g.remove(vorn)) g.add(0, vorn);
+            List<Eintrag> x = new ArrayList<>();
+            for (Long n : g) x.add(nachId.get(n));
+            l.add(x);
+        }
+        return l;
+    }
+    private long kontakt(long roh) {
+        try (Cursor k = r.query(ContentUris.withAppendedId(RawContacts.CONTENT_URI, roh), new String[]{RawContacts.CONTACT_ID}, null, null, null)) { return k != null && k.moveToFirst() ? k.getLong(0) : -roh; }
+    }
+
+    /**
+     * Aus mehreren Karten in iCloud eine machen: alles in die erste, zuruecklesen, und erst wenn dort jede Nummer und Mailadresse steht,
+     * die uebrigen loeschen (alle vorher gesichert). Bricht es dazwischen ab, macht der naechste Lauf weiter. false = wartet.
+     */
+    private boolean zusammenlegen(List<Eintrag> g, JSONObject ohne) throws Exception {
+        List<String> pfade = new ArrayList<>();
+        for (Eintrag e : g) { if (e.pfad == null || e.uid == null || e.geaendert || !e.konflikt.isEmpty()) return false; pfade.add(e.pfad); }
+        if (g.size() > 5) return false;                           // so viele Karten einer Person: eher ein Irrtum
+        Map<String, String[]> s = dav.hole(buch, pfade);
+        for (Eintrag e : g) if (s.get(e.pfad) == null || !s.get(e.pfad)[0].equals(e.etag)) return false; // eben geaendert: naechster Lauf
+        Eintrag haupt = g.get(0);
+        Karte k = new Karte(s.get(haupt.pfad)[1]);
+        Set<String> tel = new HashSet<>(), mail = new HashSet<>();
+        for (Eintrag e : g) {
+            Karte x = new Karte(s.get(e.pfad)[1]);
+            for (Karte.Nummer n : x.nummern()) tel.add(ziffern(n.nr));
+            for (String m : x.mails()) mail.add(m.toLowerCase(Locale.ROOT));
+            if (e != haupt) k.dazuAus(x);
+        }
+        for (Eintrag e : g) aufheben(e.pfad, s.get(e.pfad)[1]);
+        if (!k.toString().equals(s.get(haupt.pfad)[1])) {
+            try { dav.schreibe(buch, haupt.pfad, k.toString(), haupt.etag); }
+            catch (Dav.Fehler f) { if (f.code == 412) return false; throw f; }
+        }
+        String[] neu = dav.hole(buch, Collections.singletonList(haupt.pfad)).get(haupt.pfad);
+        if (neu == null) return false;
+        k = new Karte(neu[1]);
+        for (Karte.Nummer n : k.nummern()) tel.remove(ziffern(n.nr));
+        for (String m : k.mails()) mail.remove(m.toLowerCase(Locale.ROOT));
+        if (!tel.isEmpty() || !mail.isEmpty()) throw new Stopp(c.getString(R.string.sync_merge));
+
+        // Gruppen („Familie“) nennen ihre Mitglieder: die neue Karte tritt an die Stelle der alten
+        List<String> andere = new ArrayList<>();
+        for (java.util.Iterator<String> i = ohne.keys(); i.hasNext(); ) andere.add(i.next());
+        for (int i = 0; i < andere.size(); i += 10) for (Map.Entry<String, String[]> x : dav.hole(buch, andere.subList(i, Math.min(andere.size(), i + 10))).entrySet()) {
+            Karte f = new Karte(x.getValue()[1]);
+            if (!f.gruppe()) continue;
+            for (Eintrag e : g) if (e != haupt) f.mitglied(new Karte(s.get(e.pfad)[1]).uid(), k.uid());
+            if (f.toString().equals(x.getValue()[1])) continue;
+            aufheben(x.getKey(), x.getValue()[1]);
+            try { dav.schreibe(buch, x.getKey(), f.toString(), x.getValue()[0]); }
+            catch (Dav.Fehler y) { if (y.code == 412) return false; throw y; }
+            ohne.put(x.getKey(), "");                             // naechster Lauf liest sie neu
+        }
+
+        boolean fav = false, alle = true;
+        for (Eintrag e : g) try (Cursor q = r.query(ContentUris.withAppendedId(RawContacts.CONTENT_URI, e.id), new String[]{RawContacts.STARRED}, null, null, null)) { if (q != null && q.moveToFirst() && q.getInt(0) != 0) fav = true; }
+        ersetze(haupt, k, neu[0]);
+        if (fav) { ContentValues v = new ContentValues(); v.put(RawContacts.STARRED, 1); r.update(ContentUris.withAppendedId(ROH, haupt.id), v, null, null); }
+        for (Eintrag e : g) if (e != haupt) {
+            try { dav.loesche(buch, e.pfad, e.etag); }
+            catch (Dav.Fehler f) { if (f.code == 412) { alle = false; continue; } if (f.code != 404) throw f; }
+            entferne(e);
+        }
+        return alle;
+    }
+
     // ---------- Androids Kontaktspeicher ----------
 
     private static Uri alsAbgleich(Uri u) {
@@ -436,7 +545,7 @@ final class Abgleich {
     /** Was in a steht, aber nicht in b. */
     private static List<String> fehlend(JSONObject a, JSONObject b, String was) { List<String> l = liste(a, was); l.removeAll(liste(b, was)); return l; }
     /** Zum Wiedererkennen: Schreibweise der Nummer und des Namens zaehlt nicht. */
-    private static String ziffern(String nr) { String z = nr.replaceAll("[^0-9]", ""); return z.length() > 9 ? z.substring(z.length() - 9) : z.isEmpty() ? nr : z; }
+    private static String ziffern(String nr) { return Karte.ziffern(nr); }
     private static String glatt(String s) { return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFC).replaceAll("\\s+", " ").trim().toLowerCase(Locale.ROOT); }
     private static boolean gleich(JSONObject vorher, JSONObject jetzt) {
         return vorher.optString("name").equals(jetzt.optString("name")) && new HashSet<>(liste(vorher, "tel")).equals(new HashSet<>(liste(jetzt, "tel")))

@@ -233,6 +233,75 @@ final class Karte {
     void nummerDazu(String nr) { for (Nummer x : nummern()) if (x.nr.equals(nr)) return; dazu("TEL;type=CELL;type=VOICE", maske(nr)); }
     void mailDazu(String m) { if (!mails().contains(m)) dazu("EMAIL;type=INTERNET;type=HOME", maske(m)); }
 
+    // ---------- Zusammenlegen ----------
+
+    /** Davon darf eine Karte mehrere haben; alles andere gibt es nur einmal. */
+    private static final java.util.Set<String> MEHRFACH = new java.util.HashSet<>(java.util.Arrays.asList("TEL", "EMAIL", "ADR", "URL", "IMPP", "X-SOCIALPROFILE", "X-ABDATE", "X-ABRELATEDNAMES"));
+    /** Gehoert zur Karte selbst, nicht zur Person. */
+    private static final java.util.Set<String> EIGEN = new java.util.HashSet<>(java.util.Arrays.asList("", "BEGIN", "END", "VERSION", "PRODID", "UID", "REV", "N", "FN", "X-ABSHOWAS", "X-ABLABEL", "X-ABADR"));
+
+    /** Letzte 9 Ziffern: dieselbe Nummer mit und ohne Landesvorwahl. */
+    static String ziffern(String nr) { String z = nr.replaceAll("[^0-9]", ""); return z.length() > 9 ? z.substring(z.length() - 9) : z.isEmpty() ? nr : z; }
+
+    private static String kern(Zeile z) {
+        switch (z.name) {
+            case "TEL": return ziffern(nr(z));
+            case "EMAIL": return klar(z.wert).trim().toLowerCase(Locale.ROOT);
+            case "ADR": return String.join("\n", teile(z.wert, 7)).toLowerCase(Locale.ROOT);
+            default: return klar(z.wert).trim();
+        }
+    }
+
+    /**
+     * Alles aus x, was hier fehlt, dazunehmen. Name und einzelne Angaben (Foto, Geburtstag …) bleiben von dieser Karte; ein anderer
+     * Geburtstag, eine andere Firma und die andere Notiz kommen in die Notiz. Zweimal angewandt aendert sich nichts mehr.
+     */
+    void dazuAus(Karte x) {
+        java.util.Map<String, String> gruppen = new java.util.HashMap<>();
+        StringBuilder notiz = new StringBuilder(wert("NOTE"));
+        boolean foto = erste("PHOTO") != null;
+        for (Zeile z : x.zeilen) {
+            if (EIGEN.contains(z.name) || z.name.startsWith("X-ADDRESSBOOKSERVER") || kern(z).isEmpty()) continue;
+            if (z.name.equals("NOTE")) { merken(notiz, kern(z)); continue; }
+            if (foto && (z.name.equals("PHOTO") || z.name.startsWith("X-IMAGE") || z.name.startsWith("X-WALLPAPER") || z.name.startsWith("X-SHARED-PHOTO"))) continue;
+            boolean da = false, art = false;
+            for (Zeile y : zeilen) if (y.name.equals(z.name)) { art = true; if (kern(y).equals(kern(z))) da = true; }
+            if (da) continue;
+            if (art && !MEHRFACH.contains(z.name)) {
+                if (z.name.equals("BDAY")) { if (!x.geburtstag().equals(geburtstag())) merken(notiz, x.geburtstag()); }
+                else if (z.name.equals("ORG") || z.name.equals("TITLE") || z.name.equals("NICKNAME")) merken(notiz, String.join(" ", teile(z.wert, 1)).trim());
+                continue;
+            }
+            String g = "";
+            if (!z.gruppe.isEmpty()) {
+                g = gruppen.get(z.gruppe);
+                if (g == null) {
+                    int n = 1;
+                    while (belegt("item" + n)) n++;
+                    gruppen.put(z.gruppe, g = "item" + n);
+                    for (Zeile y : x.zeilen) if (y.gruppe.equals(z.gruppe) && (y.name.equals("X-ABLABEL") || y.name.equals("X-ABADR"))) dazu(g + "." + (y.name.equals("X-ABLABEL") ? "X-ABLabel" : "X-ABADR") + y.zusatz, y.wert);
+                }
+                g += ".";
+            }
+            dazu(g + z.name + z.zusatz.replaceAll("(?i);type=pref(?=;|$)", ""), z.wert);
+        }
+        String neu = notiz.toString();
+        if (!neu.equals(wert("NOTE"))) setzeOderDazu("NOTE", maske(neu));
+    }
+    private boolean belegt(String g) { for (Zeile z : zeilen) if (z.gruppe.equalsIgnoreCase(g)) return true; return false; }
+    private static void merken(StringBuilder b, String s) { if (!s.isEmpty() && b.indexOf(s) < 0) b.append(b.length() > 0 ? "\n" : "").append(s); }
+
+    /** In einer Gruppe ein Mitglied durch ein anderes ersetzen. */
+    void mitglied(String alt, String neu) {
+        boolean da = false;
+        for (Zeile z : zeilen) if (z.name.equals("X-ADDRESSBOOKSERVER-MEMBER") && z.wert.equalsIgnoreCase("urn:uuid:" + neu)) da = true;
+        for (int i = zeilen.size() - 1; i >= 0; i--) {
+            Zeile z = zeilen.get(i);
+            if (!z.name.equals("X-ADDRESSBOOKSERVER-MEMBER") || !z.wert.equalsIgnoreCase("urn:uuid:" + alt)) continue;
+            if (da) zeilen.remove(i); else { setze(z, "urn:uuid:" + neu); da = true; }
+        }
+    }
+
     static Karte neu(String uid, String anzeige, String[] t) {
         Karte k = new Karte("BEGIN:VCARD\r\nVERSION:3.0\r\nPRODID:-//kuckuck//Kontakte//DE\r\nUID:" + uid + "\r\nEND:VCARD\r\n");
         k.name(anzeige, t);

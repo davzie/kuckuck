@@ -401,6 +401,7 @@ public class MainActivity extends Activity {
             it.add(da ? new Punkt.Item(getString(R.string.sync_turn_on), null, EIN) : new Punkt.Item(getString(R.string.sync_open_calendar), null, ANMELDEN));
             return;
         }
+        Abgleich.nachplanen(this);
         String fehler = p.getString("fehler", null);
         long l = p.getLong("letzte", 0);
         boolean heute = android.text.format.DateUtils.isToday(l);
