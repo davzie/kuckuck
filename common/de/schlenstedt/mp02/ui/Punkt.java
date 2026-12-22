@@ -360,8 +360,10 @@ public final class Punkt {
         public boolean feld;
         /** true: ungewaehlt steht „ueber text“ in einer Zeile (Punkts Einstellungen), gewaehlt ueber klein darueber. */
         public boolean zusammen;
-        /** Zu zusammen: steht ungewaehlt allein da, wenn „ueber text“ nicht in die Zeile passt. */
+        /** Zu zusammen: steht ungewaehlt allein da, wenn „ueber text“ nicht in die Zeile passt oder die Punktskala den Wert schon zeigt. */
         public String kurz;
+        /** Vorschlag „Punktskala“: Stand rechts in der Zeile als Punkte (r 3, Abstand 9); -1 = keine. */
+        public int punkte = -1, punkteMax = 10;
         /** Farbpunkt direkt hinter dem Text (z. B. die Signalfarbe, die die Zeile nennt); 0 = keiner. */
         public int farbpunkt;
         /** Nicht waehlbar (z. B. der Hinweis einer leeren Liste unter der Trennlinie): hoch/runter springen darueber. */
@@ -660,10 +662,14 @@ public final class Punkt {
                 float x0 = ROW_X, platz = w - ROW_X - 6;
                 if (it.pfeil != 0) { pfeil(c, p, ROW_X, y, 12 * k, k, it.pfeil); x0 += 20 * k; platz -= 20 * k; }
                 if (it.rechts != null) { float rw = p.measureText(it.rechts); c.drawText(it.rechts, w - 6 * k - rw, y, p); platz -= rw + 12 * k; }
+                if (it.punkte >= 0) {
+                    float pb = Zeichen.punkteBreite(it.punkteMax, 3 * k, 9 * k);
+                    Zeichen.punkte(c, p, w - 6 * k - pb, y - ROW_T * k * 0.3f, it.punkte, it.punkteMax, 3 * k, 9 * k); platz -= pb + 12 * k;
+                }
                 if (it.haken != 0) { haken(c, p, w, y - 8 * k, it.haken, k); platz -= 36 * k; }
                 if (it.farbpunkt != 0) platz -= 17 * k;
                 String t = it.zusammen && it.ueber != null ? it.ueber + " " + it.text : it.text;
-                if (it.zusammen && it.kurz != null && p.measureText(t) > platz) t = it.kurz;   // lieber ohne Wert als mit abgeschnittenem
+                if (it.zusammen && it.kurz != null && (it.punkte >= 0 || p.measureText(t) > platz)) t = it.kurz;   // lieber ohne Wert als mit abgeschnittenem
                 t = fit(p, t, platz);
                 c.drawText(t, x0, y, p);
                 if (it.farbpunkt != 0) farbpunkt(c, x0 + p.measureText(t), y - ROW_T * k * 0.33f, 4.5f * k, it.farbpunkt);

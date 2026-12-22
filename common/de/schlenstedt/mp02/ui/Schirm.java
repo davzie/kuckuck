@@ -6,7 +6,7 @@ import android.graphics.Paint;
 import android.view.View;
 
 /**
- * Grundlage der ganzen Bildschirme (GrosseZahl, Ruhe): eine Ansicht, die sich selbst zeichnet, im Punkt-Stil (Schrift, Farben, Schriftgroessen-Faktor k). Tasten wertet die App aus und ruft die
+ * Grundlage der ganzen Bildschirme (GrosseZahl, Ruhe, Fortschritt): eine Ansicht, die sich selbst zeichnet, im Punkt-Stil (Schrift, Farben, Schriftgroessen-Faktor k). Tasten wertet die App aus und ruft die
  * Methoden der Ansicht auf, wie bei Punkt.Liste.
  */
 public abstract class Schirm extends View {
