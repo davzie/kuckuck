@@ -93,9 +93,11 @@ public class Sicherung extends JobService {
             SharedPreferences p = c.getSharedPreferences("sicherung", MODE_PRIVATE);
             if (!z.getString("url", "").equals(p.getString("url", ""))) p.edit().clear().putString("url", z.getString("url", "")).commit();   // anderer Server: alles
             long letzte = p.getLong("letzte", 0);
-            try (Cursor q = c.getContentResolver().query(Telephony.Sms.CONTENT_URI, new String[]{Telephony.Sms._ID}, null, null, Telephony.Sms._ID + " DESC LIMIT 1")) {
+            // Steht unter der letzten Kennung nicht mehr dieselbe Nachricht, wurde sie geloescht oder der Speicher ist ein anderer
+            // (Telefon neu aufgesetzt, App-Daten zurueckgespielt): von vorn. Bekanntes ueberspringt der Server.
+            if (letzte > 0) try (Cursor q = c.getContentResolver().query(Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, "" + letzte), SPALTEN, null, null, null)) {
                 if (q == null) throw new java.io.IOException("SMS nicht lesbar");
-                if (!q.moveToFirst() || q.getLong(0) < letzte) letzte = 0;   // Speicher wurde geleert, Kennungen beginnen neu
+                if (!q.moveToFirst() || q.getLong(2) != p.getLong("letzte_zeit", -1)) letzte = 0;
             }
             Set<String> offen = new HashSet<>(p.getStringSet("offen", new HashSet<>()));
             if (letzte == 0) offen.clear();
@@ -110,12 +112,12 @@ public class Sicherung extends JobService {
                 }
             while (true) {
                 int n = 0;
-                long bis = letzte;
+                long bis = letzte, zeit = -1;
                 try (Cursor q = c.getContentResolver().query(Telephony.Sms.CONTENT_URI, SPALTEN, Telephony.Sms._ID + ">?",
                         new String[]{String.valueOf(letzte)}, Telephony.Sms._ID + " ASC LIMIT " + PAKET)) {
                     if (q == null) throw new java.io.IOException("SMS nicht lesbar");
                     while (q.moveToNext()) {
-                        n++; bis = q.getLong(0);
+                        n++; bis = q.getLong(0); zeit = q.getLong(2);
                         if (!dazu(l, q) && q.getInt(3) != Telephony.Sms.MESSAGE_TYPE_DRAFT) offen.add(q.getString(0));
                     }
                 }
@@ -124,7 +126,9 @@ public class Sicherung extends JobService {
                 if (erste && neueNamen) o.put("namen", namen);
                 senden(z, o);   // beim ersten Mal auch ohne Neues: so weiss der Server, dass der Abgleich lebt
                 letzte = bis;
-                SharedPreferences.Editor e = p.edit().putLong("letzte", letzte).putStringSet("offen", new HashSet<>(offen));
+                SharedPreferences.Editor e = p.edit();
+                if (n > 0) e.putLong("letzte_zeit", zeit);
+                e.putLong("letzte", letzte).putStringSet("offen", new HashSet<>(offen));
                 if (erste && neueNamen) e.putInt("namen", namen.toString().hashCode());
                 e.commit();
                 erste = false;
@@ -139,7 +143,7 @@ public class Sicherung extends JobService {
         int typ = q.getInt(3);
         if (typ != Telephony.Sms.MESSAGE_TYPE_INBOX && typ != Telephony.Sms.MESSAGE_TYPE_SENT) return false;
         String an = q.getString(1), text = q.getString(4);
-        if (an == null || an.isEmpty() || q.getLong(2) <= 0) return true;   // nichts, was man ablegen koennte
+        if (an == null || an.isEmpty() || q.getLong(2) <= 1) return true;   // nichts, was man ablegen koennte (Zeit 1: Hilfszeile von tools/sms)
         if (an.length() > 60) an = an.substring(0, 60);
         if (text == null) text = "";
         if (text.length() > 6000) text = text.substring(0, 6000);
