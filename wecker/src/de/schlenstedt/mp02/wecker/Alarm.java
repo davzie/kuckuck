@@ -53,8 +53,8 @@ public class Alarm extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         setShowWhenLocked(true);
-        setTurnScreenOn(true);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setTurnScreenOn(true);   // reicht auf dem MP02 allein nicht: steht deshalb auch im Manifest und als Fenstermerkmal
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
         Punkt.fenster(this);
         anzeige = new Anzeige(this);
         setContentView(anzeige);
@@ -67,6 +67,8 @@ public class Alarm extends Activity {
     void ausloesen(Intent i) {
         gewaehlt = 0;
         erledigt = false;
+        zuTaste = 0;
+        h.removeCallbacks(zu);
         art = i.getStringExtra("art");
         if (art == null) art = "wecker";
         ton = i.getStringExtra("ton");
@@ -185,11 +187,32 @@ public class Alarm extends Activity {
         } else aus();
     }
 
+    /** Taste, die den Alarm gerade beendet. Still ist er sofort, zu geht er erst beim Loslassen: sonst bekaeme der Sperrbildschirm
+     *  dahinter das Loslassen ab, und bei der 0 oeffnet Punkt dort die Notrufwahl. */
+    int zuTaste;
+    final Runnable zu = () -> {
+        int c = zuTaste;
+        zuTaste = 0;
+        if (c == 0 || erledigt || isFinishing()) return;
+        if (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) nimm(); else aus();
+    };
+
+    @Override public boolean onKeyUp(int c, KeyEvent e) {
+        if (c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN) return super.onKeyUp(c, e);
+        if (c == zuTaste) { h.removeCallbacks(zu); zu.run(); }
+        return true;
+    }
+
     @Override public boolean onKeyDown(int c, KeyEvent e) {
+        if (zuTaste != 0) return true;
         switch (c) {
             case KeyEvent.KEYCODE_DPAD_UP: case KeyEvent.KEYCODE_DPAD_DOWN: gewaehlt = c == KeyEvent.KEYCODE_DPAD_UP ? 0 : Math.min(1, wahl().length - 1); anzeige.invalidate(); return true;
-            case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: nimm(); return true;
-            case KeyEvent.KEYCODE_BACK: case KeyEvent.KEYCODE_0: aus(); return true; // immer sofort aus
+            case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_BACK: case KeyEvent.KEYCODE_0: // Zurueck und 0: immer aus
+                zuTaste = c;
+                still();
+                h.postDelayed(zu, 5000); // falls das Loslassen nie ankommt
+                return true;
             case KeyEvent.KEYCODE_VOLUME_UP: case KeyEvent.KEYCODE_VOLUME_DOWN: return super.onKeyDown(c, e);
             default: return true; // andere Tasten aendern nichts, damit nichts aus Versehen passiert
         }
