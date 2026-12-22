@@ -76,7 +76,7 @@ Stand: alle Apps bauen; am Gerät gelaufen sind bisher nur die älteren (siehe `
 |---|---|---|
 | `start/` | Startbildschirm | Uhr, Menü (Reihenfolge und sichtbare Apps einstellbar), Statusmenü, Benachrichtigungen wie bei Punkt und von Apps – ohne Dauer-Sensor; eigene Apps vor Punkts Apps |
 | `telefon/` | Telefon | Standard-Telefon-App: Wählfeld, Anrufliste, Gespräch (hoch/runter = Lautstärke) |
-| `kontakte/` | Kontakte | Suche (Androids Kontaktsuche, Buchstaben durch Mehrfachdruck), Favoriten, Kurzwahl 2–9 (gilt auch am Startbildschirm und im Wählfeld) |
+| `kontakte/` | Kontakte | Suche (Androids Kontaktsuche, Buchstaben durch Mehrfachdruck), Favoriten, Kurzwahl 2–9 (gilt auch am Startbildschirm und im Wählfeld), Abgleich mit iCloud (CardDAV) |
 | `nachrichten/` | Nachrichten | Standard-SMS-App: Sprechblasen, Entwürfe, Vorlagen; MMS werden nur gemeldet |
 | `wecker/` | Wecker | Wecker (Anschwellen, Vorwecken, Schlummern), Timer, Stoppuhr, Schlafenszeit, „Guten Morgen“ |
 | `notizen/` | Notizen | einfache .txt-Dateien in `/sdcard/Notizen` |
@@ -109,6 +109,7 @@ Getestet nur auf dem Punkt MP02. Die anderen sollten laufen (Android 8 oder neue
 
 ## Wie die Apps zusammenarbeiten
 - **Telefon ↔ Kontakte ↔ Nachrichten:** „Nachricht senden“, „Nummer speichern“, „Kontakt anzeigen“, „Anrufen“ gehen immer zuerst an die eigene App (`common/…/Apps.java`), sonst an Punkts.
+- **Kalender → Kontakte:** Der Abgleich mit iCloud nutzt die Anmeldung aus dem Kalender (`Anmeldung.java`, lesbar nur für Apps mit derselben Signatur). Prüfen ohne echtes Konto: `tools/carddav/probe.py` im Emulator.
 - **Kurzwahl:** Kontakte schreibt `Settings.Global mp02_kurz2…9`; Startbildschirm und Wählfeld lesen sie.
 - **Gemeinsame Dateien unter `/sdcard/MP02/`:** `wetter.txt` (schreibt Wetter beim Laden), `heute.txt` (schreibt Kalender beim Abgleich) – beide liest „Guten Morgen“ im Wecker; `ort.txt` (letzte Position, schreiben und lesen Karten und Wetter); `zuhause.txt` (Heimatadresse: Karten speichert sie aus dem Menü eines Treffers und führt mit 0 nach Hause).
 - **Schlafenszeit (Wecker):** Nicht stören setzt der Wecker selbst; Funk aus und Bildschirm dunkel/warm erledigt der Helfer (Empfänger `Schlafenszeit`, nur für Apps mit derselben Signatur); „Einschlafen mit …“ startet Fokus (Klangraum) oder Hören (Hörbuch) mit Schlaf-Timer.
