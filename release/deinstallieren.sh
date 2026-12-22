@@ -23,6 +23,7 @@ ist_mp02 && adb shell settings delete secure enabled_accessibility_services
 meldungen_entziehen   # Zugriff des Startbildschirms auf Benachrichtigungen
 adb shell settings delete global mp02_tastenhilfe
 adb shell settings delete global mp02_akzent
+adb shell settings delete global mp02_ruhe_signal   # Gestaltung
 for d in 2 3 4 5 6 7 8 9; do adb shell settings delete global mp02_kurz$d >/dev/null 2>&1; done   # Kurzwahl der Kontakte-App
 if ist_mp02; then
   for k in animator_duration_scale window_animation_scale transition_animation_scale; do adb shell settings put global $k 1; done

@@ -443,9 +443,8 @@
     <string name="chat_instant_off">every 15 min · saves battery</string>
     <string name="idle_screen">Idle screen</string>
     <string-array name="idle_modes"><item>clock only</item><item>with alarm</item><item>with alarm and weather</item><item>with alarm and world clock</item></string-array>
-    <string name="idle_signal">Notifications</string>
-    <string name="idle_signal_circle">number in circle</string>
-    <string name="idle_signal_dot">signal dot</string>
+    <string name="design">Design</string>
+    <string-array name="design_names"><item>like Punkt</item><item>kuckuck, with dots</item></string-array>
     <string name="brightness_of_10">%1$d of 10</string>
     <string name="brightness_of_10_night">%1$d of 10 · darker at night</string>
     <string name="backup_sms_question">Save SMS to Download?</string>
