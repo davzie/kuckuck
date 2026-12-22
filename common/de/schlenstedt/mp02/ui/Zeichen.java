@@ -31,12 +31,12 @@ public final class Zeichen {
     }
 
     /** Auswahlzeichen 16 x 16 rechts in der Zeile (x = w - 28), Mitte bei mitte. art LEER oder AN.
-     *  Ohne Signalfarbe Punkts Kaestchen (leer, angehakt), im Punkt-System (Punkt.punktSystem) Ring und gefuellter Kreis.
+     *  Wie Punkt: Kaestchen (leer, angehakt); in der Gestaltung mit Punkten (Punkt.mitPunkten) Ring und gefuellter Kreis.
      *  Entscheidung Moritz 22.12.2026, siehe DESIGN.md, Regel 6. */
     public static void haken(Canvas c, Paint p, float w, float mitte, int art, float k) {
         Paint.Style st = p.getStyle(); float sw = p.getStrokeWidth();
         float s = 16 * k, x = w - 28 * k, cx = x + s / 2;
-        if (!Punkt.punktSystem()) {
+        if (!Punkt.mitPunkten()) {
             float o = mitte - s / 2;
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * k);
             c.drawRect(x, o, x + s, o + s, p);

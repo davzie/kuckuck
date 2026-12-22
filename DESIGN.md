@@ -14,16 +14,17 @@ came out of that comparison. They apply to the rebuilt stock apps and to kuckuck
    right end of the line, or in a white line above the selected one.
 6. **Signs instead of words** where the original uses signs: an arrow for incoming / outgoing / missed, a number in a
    circle for unread, a hairline between commands and content.
-   A selectable row ends in Punkt's tick box, empty or ticked. Only when the dot system is chosen, that is, when a
-   signal colour other than white is set, it ends in a circle instead: a ring when off, filled when on.
-   A choice list opens on the value that is set, under a white title; only the dot system also marks that value.
-   A level that the original does not have (brightness, warmth) is a row of dots, with the reached ones lit;
-   this too is kuckuck's own.
-7. **Numbers are set large:** time, timer, volume as big digits, not as a list.
+   A selectable row ends in a tick box. A choice list opens on the value that is set, under a white title.
+7. **Numbers are set large:** time, timer, volume, brightness as big digits, not as a list.
 8. **Confirmations** stand on a grey ground: the question small and white, “No” large, “Yes” below.
 9. **Status lives in two places only:** the idle screen and the status menu (key up). Apps show no clock and no battery.
 10. **Typeface:** Noto Sans Display, the MP02's system font (bundled for other phones, SIL Open Font License).
 11. **Lists run off the lower edge** – a cut line shows that there is more.
+
+**kuckuck's own design (opt-in).** The rules above are the default. Level 3 of the installer and Settings › Display ›
+Design offer kuckuck's own language of dots instead, as one choice and with any signal colour, white included:
+a dot to the left of a waiting notification, a circle instead of the tick box (a ring when off, filled when on; choice
+lists mark the value that is set), and a row of dots for a level (brightness, warmth, volume).
 
 Colours: ground `#000e00`, selected white, the rest white at 50 %.
 

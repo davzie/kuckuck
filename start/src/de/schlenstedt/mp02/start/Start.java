@@ -787,10 +787,14 @@ public class Start extends Activity {
             }
             if (hinweis != null) {
                 // andere Telefone, wie Punkt: die Anzahl im Kreis vor der Zeile (statt Zahl im Text); wahlweise unser Signalpunkt
-                if (!Punkt.MP02 && !Punkt.ruheSignal(Start.this)) {
+                if (!Punkt.MP02 && !Punkt.mitPunkten()) {
                     String t = hinweis.replaceFirst("^\\d+\\s*", ""); if (!t.isEmpty()) t = Character.toUpperCase(t.charAt(0)) + t.substring(1);
                     z.add(Ruhe.Zeile.anzahl(wartend(), t));
-                } else z.add(new Ruhe.Zeile(hinweis));
+                } else {
+                    Ruhe.Zeile h = new Ruhe.Zeile(hinweis);
+                    h.punkt = Punkt.mitPunkten();   // der Punkt in der Signalfarbe links davor, auch auf dem MP02
+                    z.add(h);
+                }
             }
             String n = netzHinweis();
             if (n != null) z.add(new Ruhe.Zeile(n));
@@ -801,8 +805,6 @@ public class Start extends Activity {
             if (z.size() < 3 && ((AudioManager) getSystemService(AUDIO_SERVICE)).getRingerMode() != AudioManager.RINGER_MODE_NORMAL)
                 z.add(new Ruhe.Zeile(getString(R.string.silent_on))); // neu: es gibt keine Statusleiste
             if (!Punkt.MP02) ruhig(z, Punkt.ruheHinweise(Start.this)); // andere Telefone: die hohe Seite ruhig fuellen
-            // andere Telefone: vor der ersten Zeile der Punkt in der Signalfarbe, wenn etwas wartet (nicht vor einer Anzahl im Kreis)
-            if (!Punkt.MP02 && wartend() > 0 && !z.isEmpty() && z.get(0).kreis == 0) z.get(0).punkt = true;
             return z;
         }
 

@@ -443,9 +443,8 @@
     <string name="chat_instant_off">alle 15 min · spart Akku</string>
     <string name="idle_screen">Ruhebildschirm</string>
     <string-array name="idle_modes"><item>nur Uhr</item><item>mit Wecker</item><item>mit Wecker und Wetter</item><item>mit Wecker und Weltuhr</item></string-array>
-    <string name="idle_signal">Hinweise</string>
-    <string name="idle_signal_circle">Zahl im Kreis</string>
-    <string name="idle_signal_dot">Signalpunkt</string>
+    <string name="design">Gestaltung</string>
+    <string-array name="design_names"><item>wie Punkt</item><item>kuckuck, mit Punkten</item></string-array>
     <string name="brightness_of_10">%1$d von 10</string>
     <string name="brightness_of_10_night">%1$d von 10 · nachts dunkler</string>
     <string name="backup_sms_question">SMS in Download sichern?</string>

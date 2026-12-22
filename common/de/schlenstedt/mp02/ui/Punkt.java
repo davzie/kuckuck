@@ -25,9 +25,12 @@ public final class Punkt {
     public static final String AKZENT_KEY = "mp02_akzent";
     public static final int[] AKZENTE = {0xffffffff, 0xffef9f27, 0xff97c459, 0xff85b7eb};
     public static int AKZENT = 0xffffffff;
-    /** Punkt-System: gewaehlt, sobald eine Signalfarbe eingestellt ist. Nur dann markieren gefuellte Kreise eine Auswahl;
-     *  mit Weiss (Voreinstellung) steht dort Punkts Kaestchen. */
-    public static boolean punktSystem() { return AKZENT != AKZENTE[0]; }
+    /** Gestaltung (Installer Stufe 3, Einstellungen › Anzeige): 0 = wie Punkt (Standard), 1 = kuckucks eigene mit Punkten:
+     *  Signalpunkt links vor Benachrichtigungen, Auswahlkreise, Punktskala. Unabhaengig von der Signalfarbe.
+     *  Der Schluessel heisst noch nach dem alten Schalter „Hinweise: Signalpunkt“, damit dessen Wert gilt. */
+    public static final String GESTALTUNG = "mp02_ruhe_signal";
+    private static boolean mitPunkten;
+    public static boolean mitPunkten() { return mitPunkten; }
     static {
         try {
             Context c = (Context) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
@@ -249,6 +252,7 @@ public final class Punkt {
         int a = 0;
         try { a = android.provider.Settings.Global.getInt(c.getContentResolver(), AKZENT_KEY, 0); } catch (Exception ignored) { }
         AKZENT = AKZENTE[a < 0 || a >= AKZENTE.length ? 0 : a];
+        try { mitPunkten = android.provider.Settings.Global.getInt(c.getContentResolver(), GESTALTUNG, 0) == 1; } catch (Exception ignored) { }
     }
     public static final int HEAD = 84, FOCUS_H = 56, FOCUS_T = 40, FOCUS_X = 5, ROW_H = 32, ROW_T = 24, ROW_X = 30;
     // Schrift: Auf dem MP02 ist die Systemschrift Noto Sans (so hat Punkt sie gewaehlt). Andere Telefone haben eine andere
@@ -311,12 +315,6 @@ public final class Punkt {
         return android.provider.Settings.Global.getInt(c.getContentResolver(), RUHE_HINWEISE, 1);
     }
 
-    /** Andere Telefone: Benachrichtigungen auf dem Ruhebildschirm mit unserem Signalpunkt statt Punkts Zahl im Kreis (Standard aus). */
-    public static final String RUHE_SIGNAL = "mp02_ruhe_signal";
-    public static boolean ruheSignal(android.content.Context c) {
-        return android.provider.Settings.Global.getInt(c.getContentResolver(), RUHE_SIGNAL, 0) == 1;
-    }
-
     public static boolean rauschfilter(android.content.Context c) {
         return android.provider.Settings.Global.getInt(c.getContentResolver(), RAUSCHFILTER, 1) == 1;
     }
@@ -357,7 +355,7 @@ public final class Punkt {
         // steht ueber ihr eine weisse Zeile (Pfeil, „Heute um 19:56“, Anzahl im Kreis).
         public String ueber, rechts;
         public int pfeil, kreis;
-        /** Auswahlzeichen rechts (Kaestchen, im Punkt-System ein Kreis): 0 = keins, 1 = leer, 2 = ausgewaehlt. */
+        /** Auswahlzeichen rechts (Kaestchen, in der Gestaltung mit Punkten ein Kreis): 0 = keins, 1 = leer, 2 = ausgewaehlt. */
         public int haken;
         /** Eingabefeld: ist die Zeile gewaehlt, zeichnet die App dort ein Textfeld (Text bleibt leer). */
         public boolean feld;
@@ -365,7 +363,7 @@ public final class Punkt {
         public boolean zusammen;
         /** Zu zusammen: steht ungewaehlt allein da, wenn „ueber text“ nicht in die Zeile passt oder die Punktskala den Wert schon zeigt. */
         public String kurz;
-        /** Vorschlag „Punktskala“: Stand rechts in der Zeile als Punkte (r 3, Abstand 9); -1 = keine. */
+        /** Vorschlag „Punktskala“: Stand rechts in der Zeile als Punkte (r 3, Abstand 9), nur in der Gestaltung mit Punkten; -1 = keine. */
         public int punkte = -1, punkteMax = 10;
         /** Farbpunkt direkt hinter dem Text (z. B. die Signalfarbe, die die Zeile nennt); 0 = keiner. */
         public int farbpunkt;
@@ -665,14 +663,15 @@ public final class Punkt {
                 float x0 = ROW_X, platz = w - ROW_X - 6;
                 if (it.pfeil != 0) { pfeil(c, p, ROW_X, y, 12 * k, k, it.pfeil); x0 += 20 * k; platz -= 20 * k; }
                 if (it.rechts != null) { float rw = p.measureText(it.rechts); c.drawText(it.rechts, w - 6 * k - rw, y, p); platz -= rw + 12 * k; }
-                if (it.punkte >= 0) {
+                boolean skala = it.punkte >= 0 && mitPunkten;   // sonst steht der Wert als Text da
+                if (skala) {
                     float pb = Zeichen.punkteBreite(it.punkteMax, 3 * k, 9 * k);
                     Zeichen.punkte(c, p, w - 6 * k - pb, y - ROW_T * k * 0.3f, it.punkte, it.punkteMax, 3 * k, 9 * k); platz -= pb + 12 * k;
                 }
                 if (it.haken != 0) { haken(c, p, w, y - 8 * k, it.haken, k); platz -= 36 * k; }
                 if (it.farbpunkt != 0) platz -= 17 * k;
                 String t = it.zusammen && it.ueber != null ? it.ueber + " " + it.text : it.text;
-                if (it.zusammen && it.kurz != null && (it.punkte >= 0 || p.measureText(t) > platz)) t = it.kurz;   // lieber ohne Wert als mit abgeschnittenem
+                if (it.zusammen && it.kurz != null && (skala || p.measureText(t) > platz)) t = it.kurz;   // lieber ohne Wert als mit abgeschnittenem
                 t = fit(p, t, platz);
                 c.drawText(t, x0, y, p);
                 if (it.farbpunkt != 0) farbpunkt(c, x0 + p.measureText(t), y - ROW_T * k * 0.33f, 4.5f * k, it.farbpunkt);

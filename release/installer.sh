@@ -86,8 +86,8 @@ if [ -z "${STUFE:-}" ]; then
      "   1  Punkt, repaired – Punkt's apps stay, only the bugs are fixed (system, key service, battery, settings)"
   tx "   2  Dazu einzeln waehlbar: neue Tastatur (TT9) und kuckuck-Apps, mit Zugaengen (Kalender, Chat)" \
      "   2  Plus, each by choice: new keyboard (TT9) and kuckuck apps, with accounts (calendar, chat)"
-  tx "   3  Dazu Extras: Signalfarbe, Farben (Punkt-Gruen, Schwarz oder Hell)" \
-     "   3  Plus extras: signal colour, colours (Punkt green, black or light)"
+  tx "   3  Dazu Extras: Gestaltung (wie Punkt oder kuckuck mit Punkten), Signalfarbe, Farben (Punkt-Gruen, Schwarz oder Hell)" \
+     "   3  Plus extras: design (like Punkt or kuckuck with dots), signal colour, colours (Punkt green, black or light)"
   read -r -p "  $(tx "Stufe [1/2/3, Enter = 2]" "Level [1/2/3, Enter = 2]"): " STUFE
 fi
 case "${STUFE:-2}" in 1|2|3) STUFE=${STUFE:-2} ;; *) STUFE=2 ;; esac
@@ -233,6 +233,9 @@ fi
 
 if [ "$STUFE" = 3 ]; then
   schritt "$(tx "Extras" "Extras")"
+  tx "  Gestaltung: 0 wie Punkt, 1 kuckuck mit Punkten (Punkt vor Benachrichtigungen, Kreise statt Kaestchen, Punktreihen)" \
+     "  Design: 0 like Punkt, 1 kuckuck with dots (dot before notifications, circles instead of tick boxes, rows of dots)"
+  read -r -p "  [0/1, Enter = 0]: " fg; case "${fg:-0}" in 0|1) adb shell settings put global mp02_ruhe_signal "${fg:-0}" </dev/null ;; esac
   tx "  Signalfarbe (zeigt nur an, dass etwas laeuft): 0 weiss, 1 Bernstein, 2 Gruen, 3 Blau" \
      "  Signal colour (only shows that something is running): 0 white, 1 amber, 2 green, 3 blue"
   read -r -p "  [0-3, Enter = 1]: " fa; case "${fa:-1}" in [0-3]) adb shell settings put global mp02_akzent "${fa:-1}" </dev/null ;; esac
@@ -241,7 +244,7 @@ if [ "$STUFE" = 3 ]; then
     0|1) adb shell settings put global mp02_farbe "${fb:-0}" </dev/null; adb shell settings put secure accessibility_display_inversion_enabled 0 </dev/null ;;
     2) adb shell settings put global mp02_farbe 1 </dev/null; adb shell settings put secure accessibility_display_inversion_enabled 1 </dev/null ;;   # wie „Hell“ im Helfer
   esac
-  unset fa fb
+  unset fa fb fg
 fi
 
 [ -f VERSION ] && adb shell settings put global mp02_version "$(cat VERSION)" </dev/null >/dev/null 2>&1

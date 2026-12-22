@@ -27,7 +27,7 @@ follows the computer's language. Key shortcuts: [GUIDE.md](GUIDE.md).
 Version history: [CHANGELOG.md](CHANGELOG.md) · latest: **2.2** (18 Dec 2026)
 
 **Install levels** (setup assistant on the Mac): 1 · Punkt repaired – Punkt's apps stay, only the bugs are fixed · 2 · Apps of your
-choice – TT9 keyboard and every kuckuck app opt-in, chat included · 3 · Extras – background and signal colour. The apps can be removed
+choice – TT9 keyboard and every kuckuck app opt-in, chat included · 3 · Extras – design (like Punkt or with dots), background and signal colour. The apps can be removed
 again with `deinstallieren.sh`. Optional system repair and unlocking: MP02 only, see "System changes".
 
 | Feature | MP02 | Other phones |
