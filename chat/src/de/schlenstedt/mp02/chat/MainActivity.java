@@ -266,6 +266,8 @@ public class MainActivity extends Activity {
         if (e instanceof Gw.Fehler && ((Gw.Fehler) e).code == 401) melde(getString(R.string.no_access));
         else if (e instanceof Gw.Fehler && ((Gw.Fehler) e).code == 403) melde(getString(R.string.blocked_by_access));
         else melde(getString(R.string.no_connection));
+        if (raeume.length() == 0 && zeilen.current() == null) // noch nie geladen: nicht leer stehen bleiben
+            zeilen.set(java.util.Collections.singletonList(new Zeilen.Z(getString(R.string.no_connection), null, 0, false, null)), 0, -1);
     }
 
     // ---------------------------------------------------------------- Liste
