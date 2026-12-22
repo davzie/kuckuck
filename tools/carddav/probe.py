@@ -98,6 +98,10 @@ try:
     t = sh(f'am broadcast -n de.schlenstedt.mp02.kalender/ch.punkt.mp02.calendar.Zugang --es user test@example.com --es pass test-test-test-test --es url http://127.0.0.1:{PORT}')
     pruefe('Anmeldung im Kalender hinterlegt', 'result=1' in t, t)
     pruefe('Anmeldung fuer Fremde (adb-Shell) gesperrt', 'test-test' not in subprocess.run([ADB, '-s', GER, 'shell', 'su 2000 content query --uri content://de.schlenstedt.mp02.kalender.anmeldung 2>&1'], capture_output=True).stdout.decode())
+    seite(); time.sleep(3)  # erster Start nach dem Hochfahren ist langsam
+    if 'Account {name=iCloud' in sh('dumpsys account'):
+        seite(); taste(RUNTER); taste(RUNTER); taste(PUNKT); taste(RUNTER); taste(PUNKT); time.sleep(3)
+        pruefe('Ausschalten nimmt Konto und Kontakte vom Telefon', not re.search('Account {name=iCloud', sh('dumpsys account')) and not hier())
     alt('Ada Müller-Lüdenscheidt', '+49 170 1000001', stern=1); b1 = alt('Bea Doppelt', '0170 1000004'); b2 = alt('Beate D.', '0170 1000005'); b3 = alt('Bea', '+49 170 1000004')
     # wie beim Zusammenfuehren am 22.12.: doppelte Nummer beim dritten Eintrag entfernt, ein Name als namensgebend gesetzt
     sh(f"content delete --uri {CON}data --where " + q(f"raw_contact_id={b3} AND mimetype='vnd.android.cursor.item/phone_v2'")); setze('data', f"raw_contact_id={b2} AND mimetype='vnd.android.cursor.item/name'", is_super_primary=1)
