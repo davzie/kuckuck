@@ -22,13 +22,13 @@ import org.json.JSONObject;
  */
 final class Abholen {
     private Abholen() { }
-    static final int NETZ = -1;
+    static final int NETZ = -1, POSTFACH = -2; // POSTFACH: Server erreichbar, aber er kommt nicht an die Mails
     private static final int JOB = 1;
 
     static SharedPreferences sp(Context c) { return c.getSharedPreferences("abholen", Context.MODE_PRIVATE); }
     static boolean da(Context c) { return !Netz.token(c).isEmpty(); }
 
-    /** Ergebnis: Zahl der neuen Tickets oder NETZ. Nie im Hauptfaden rufen. */
+    /** Ergebnis: Zahl der neuen Tickets, NETZ oder POSTFACH. Nie im Hauptfaden rufen. */
     static synchronized int holen(Context c) {
         if (!da(c)) return 0;
         SharedPreferences sp = sp(c);
@@ -38,7 +38,9 @@ final class Abholen {
         File tmp = new File(c.getCacheDir(), "ticket.pdf");
         int neu = 0;
         try {
-            JSONArray a = new JSONObject(Netz.call(c, "a=ticket_liste")).getJSONArray("tickets");
+            JSONObject antwort = new JSONObject(Netz.call(c, "a=ticket_liste"));
+            String post = antwort.optString("postfach");
+            JSONArray a = antwort.getJSONArray("tickets");
             for (int i = 0; i < a.length(); i++) {
                 String name = a.getJSONObject(i).getString("name"), k = name + "|" + a.getJSONObject(i).getString("summe");
                 aktuell.add(k);
@@ -51,6 +53,7 @@ final class Abholen {
             }
             geholt.retainAll(aktuell); // was der Server nicht mehr hat, muss nicht gemerkt bleiben
             sp.edit().putStringSet("geholt", geholt).putLong("abruf", System.currentTimeMillis()).commit();
+            if (neu == 0 && !post.equals("ok") && !post.equals("laeuft schon")) return POSTFACH;
         } catch (Exception | OutOfMemoryError e) { return neu > 0 ? neu : NETZ; }
         finally { tmp.delete(); }
         return neu;

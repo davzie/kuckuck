@@ -25,5 +25,6 @@
     <string name="trip_pattern">EEE, M/d</string>
     <string name="fetch_tickets">Fetch new tickets</string>
     <string name="fetching_tickets">Fetching tickets …</string>
+    <string name="mail_unavailable">Server cannot read the mail</string>
     <string name="no_new_tickets">No new tickets</string>
 </resources>

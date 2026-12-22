@@ -249,7 +249,7 @@ public class MainActivity extends Activity {
                 if (isFinishing()) return;
                 if (n > 0 && code.getVisibility() != View.VISIBLE) load();
                 if (n > 0) liste.status(getString(R.string.tickets_imported, n));
-                else if (jetzt) liste.status(getString(n == Abholen.NETZ ? R.string.common_no_connection : R.string.no_new_tickets));
+                else if (jetzt) liste.status(getString(n == Abholen.NETZ ? R.string.common_no_connection : n == Abholen.POSTFACH ? R.string.mail_unavailable : R.string.no_new_tickets));
             });
         }).start();
     }
