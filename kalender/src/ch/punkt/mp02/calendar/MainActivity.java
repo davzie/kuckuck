@@ -269,59 +269,46 @@ public class MainActivity extends Activity {
         @Override protected void onDraw(Canvas cv) {
             cv.drawColor(Punkt.BG);
             float w = getWidth(), h = getHeight();
-            float colW = (w - 30) / 7f;
-            // Kopf: Monat (wie Original: 24px, links 44px eingerueckt)
-            p.setTextSize(24 * k); p.setColor(Punkt.FG); p.setTextAlign(Paint.Align.LEFT);
+            // Masse aus Punkts Kalender (activity_main): Wochenspalte 40, sieben Spalten zu 40, sechs Zeilen zu 28 ab 67,
+            // Monat ab 44 = linke Kante von „MO“. Feste Groessen wie dort (px): groessere Ziffern passen nicht in den Kreis.
+            float g = Math.min(k, 1f), colW = (w - 40) / 7f, rowH = (h - 72) / 6f;
+            float radius = Math.min(13.5f, Math.min(rowH, colW) / 2 - 0.5f);   // Nachbarkreise beruehren sich nie
+            p.setStyle(Paint.Style.FILL);
+            p.setTextSize(24 * g); p.setColor(Punkt.FG); p.setTextAlign(Paint.Align.LEFT);
             String title = head.format(sel.getTime());
             title = title.substring(0, 1).toUpperCase(Locale.getDefault()) + title.substring(1);
             cv.drawText(title, 44, 30, p);
             // Wochentage
-            p.setTextSize(19 * k); p.setTextAlign(Paint.Align.CENTER);
-            float y0 = 42;
-            for (int i = 0; i < 7; i++) { p.setColor(i == 6 ? Punkt.DIM : Punkt.FG); cv.drawText(wd[i], 30 + colW * i + colW / 2, y0 + 19, p); }
+            p.setTextSize(19 * g); p.setTextAlign(Paint.Align.CENTER);
+            for (int i = 0; i < 7; i++) { p.setColor(i == 6 ? Punkt.DIM : Punkt.FG); cv.drawText(wd[i], Math.round(40 + colW * (i + 0.5f)), 61, p); }
             // Raster
-            Calendar first = (Calendar) sel.clone();
-            first.set(Calendar.DAY_OF_MONTH, 1);
-            int offset = (first.get(Calendar.DAY_OF_WEEK) + 5) % 7;
-            Calendar c = (Calendar) first.clone();
-            c.add(Calendar.DAY_OF_MONTH, -offset);
-            Calendar wk = Calendar.getInstance();
-            wk.setFirstDayOfWeek(Calendar.MONDAY);
-            wk.setMinimalDaysInFirstWeek(4);
+            Calendar c = (Calendar) sel.clone();
+            c.set(Calendar.DAY_OF_MONTH, 1);
+            int spalte = (c.get(Calendar.DAY_OF_WEEK) + 5) % 7, tage = c.getActualMaximum(Calendar.DAY_OF_MONTH);
+            c.setFirstDayOfWeek(Calendar.MONDAY);
+            c.setMinimalDaysInFirstWeek(4);
             Calendar now = today();
-            float rowH = (h - y0 - 26) / 6f;
-            int month = sel.get(Calendar.MONTH);
-            for (int r = 0; r < 6; r++) {
-                float cy = y0 + 26 + rowH * r + rowH / 2;
-                wk.setTimeInMillis(c.getTimeInMillis());
-                boolean rowInMonth = false;
-                Calendar probe = (Calendar) c.clone();
-                for (int i = 0; i < 7; i++) { if (probe.get(Calendar.MONTH) == month) rowInMonth = true; probe.add(Calendar.DAY_OF_MONTH, 1); }
-                if (!rowInMonth) break;
-                p.setTextSize(17 * k); p.setColor(Punkt.DIM);
-                cv.drawText(String.format(Locale.ROOT, "%02d", wk.get(Calendar.WEEK_OF_YEAR)), 15, cy + 6, p);
-                for (int i = 0; i < 7; i++) {
-                    float cx = 30 + colW * i + colW / 2;
-                    boolean inMonth = c.get(Calendar.MONTH) == month;
-                    if (inMonth) {
-                        boolean isSel = same(c, sel), isToday = same(c, now);
-                        p.setTextSize(19 * k);
-                        if (isSel) {
-                            p.setColor(Punkt.FG);
-                            cv.drawCircle(cx, cy, Math.min(rowH, colW) / 2 - 1, p);
-                            p.setColor(Punkt.BG);
-                        } else {
-                            p.setColor(i == 6 ? Punkt.DIM : Punkt.FG);
-                        }
-                        p.setFakeBoldText(isToday);
-                        cv.drawText(String.valueOf(c.get(Calendar.DAY_OF_MONTH)), cx, cy + 7, p);
-                        p.setFakeBoldText(false);
-                        if (isToday && !isSel) { p.setColor(Punkt.FG); cv.drawRect(cx - 8, cy + 10, cx + 8, cy + 11.5f, p); }
-                        if (!on(c).isEmpty()) {
-                            p.setColor(isSel ? Punkt.BG : Punkt.FG);
-                            cv.drawCircle(cx + 10, cy - 9, 2.2f, p);
-                        }
+            for (int tag = 1, r = 0; tag <= tage; r++, spalte = 0) {
+                float cy = Math.round(67 + rowH * (r + 0.5f)), grund = cy + 6;
+                p.setTextSize(17 * g); p.setColor(Punkt.DIM);
+                cv.drawText(String.format(Locale.ROOT, "%02d", c.get(Calendar.WEEK_OF_YEAR)), 20, grund, p);
+                p.setTextSize(19 * g);
+                for (int i = spalte; i < 7 && tag <= tage; i++, tag++) {
+                    float cx = Math.round(40 + colW * (i + 0.5f));
+                    int farbe = i == 6 ? Punkt.DIM : Punkt.FG;
+                    if (same(c, sel)) {                     // gewaehlter Tag: voller Kreis (bei Punkt: heute)
+                        p.setColor(Punkt.FG);
+                        cv.drawCircle(cx, cy, radius, p);
+                        farbe = Punkt.BG;
+                    } else if (same(c, now)) {              // heute, wenn ein anderer Tag gewaehlt ist: derselbe Kreis als Ring
+                        p.setColor(Punkt.FG); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1);
+                        cv.drawCircle(cx, cy, radius, p);
+                        p.setStyle(Paint.Style.FILL);
                     }
+                    p.setColor(farbe);
+                    cv.drawText(String.valueOf(tag), cx, grund, p);
+                    // Termine: ein Punkt mittig unter der Zahl, in ihrer Farbe: 3 Bildpunkte, 3 unter der Ziffer, 1 vor dem Ring
+                    if (!on(c).isEmpty()) cv.drawCircle(cx + 0.5f, grund + 4.5f, 1.5f, p);
                     c.add(Calendar.DAY_OF_MONTH, 1);
                 }
             }
@@ -329,15 +316,12 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Status wie in den anderen Apps unten mittig (auf einem Streifen ueber dem Raster). */
+    /** Meldung wie bei Punkt: steht kurz allein und mittig, hoechstens zwei Zeilen. */
     void statuszeile(Canvas cv, Paint p, float w, float h) {
         if (status.isEmpty()) return;
         p.setTextAlign(Paint.Align.LEFT);
-        // wie bei Punkt: eine Meldung steht kurz allein und mittig
-        p.setColor(Punkt.BG); cv.drawRect(0, 0, w, h, p);
-        p.setTextSize(24 * k); p.setColor(Punkt.FG);
-        String s = Punkt.fit(p, status, w - 20);
-        cv.drawText(s, Math.max(5, (w - p.measureText(s)) / 2), h / 2f + 8 * k, p);
+        cv.drawColor(Punkt.BG);
+        Punkt.mittig(cv, p, w, h, k, status, Punkt.FG);
     }
 
     static boolean same(Calendar a, Calendar b) {
@@ -345,21 +329,31 @@ public class MainActivity extends Activity {
     }
 
     // ---------------------------------------------------------------- Tagesansicht
+    /**
+     * Oben der Tag, darunter je Termin Titel (20) und Zeit (16), der gewaehlte weiss, die uebrigen grau. Alles an einer
+     * linken Kante, nur ganze Eintraege. Geoeffneter Termin: Titel, Zeit und Dauer, Ort, Kalender, Notiz; hoch/runter blaettert.
+     * Bewusst nicht Punkts 40/24-Liste: So stehen vier Termine mit Beginn und Ende auf einen Blick da.
+     */
     final class DayView extends View {
+        private static final float X = 20, KOPF = 30, OBEN = 70, TITEL = 20, ZEIT = 16, ABSTAND = 45, ZEILE = 26, UNTEN = 12;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private List<Ev> list = new ArrayList<>();
         private int pos;
         private boolean detail;
+        private int oben, sicht = 1, gesamt; // geoeffneter Termin: erste sichtbare Zeile, Zeilen je Seite, Zeilen insgesamt
         private final SimpleDateFormat dayFmt = new SimpleDateFormat(getString(R.string.day_pattern), Locale.getDefault());
+        private final SimpleDateFormat kurz = new SimpleDateFormat(getString(R.string.day_short), Locale.getDefault());
         private final SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
         DayView(Context c) { super(c); p.setTypeface(font); }
 
         private boolean plus; // Zeile „Neuer Termin“ am Ende (nur mit beschreibbarem Kalender im Kalenderspeicher)
 
-        void open() { list = on(sel); plus = kannAnlegen(); pos = 0; detail = false; }
+        void open() { list = on(sel); plus = kannAnlegen(); pos = 0; detail = false; oben = 0; laufText = null; }
 
         int zeilen() { return list.size() + (plus ? 1 : 0); }
+
+        private String titel(Ev e) { return e.title.isEmpty() ? getString(R.string.untitled) : e.title; }
 
         /** Nach neuem Laden: denselben Termin ausgewaehlt lassen (Detailansicht nur, wenn es ihn noch gibt). */
         void aktualisieren() {
@@ -379,18 +373,18 @@ public class MainActivity extends Activity {
         boolean key(int k) {
             switch (k) {
                 case KeyEvent.KEYCODE_DPAD_UP:
-                    if (detail) return true;
+                    if (detail) { blaettern(-1); return true; }
                     if (pos > 0) pos--; else { sel.add(Calendar.DAY_OF_MONTH, -1); open(); }
                     break;
                 case KeyEvent.KEYCODE_DPAD_DOWN:
-                    if (detail) return true;
+                    if (detail) { blaettern(1); return true; }
                     if (pos < zeilen() - 1) pos++; else { sel.add(Calendar.DAY_OF_MONTH, 1); open(); }
                     break;
                 case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
                     if (plus && pos == list.size()) { formular(null); return true; }
                     if (list.isEmpty()) break;
                     if (detail && Agenda.aktiv(MainActivity.this)) { zeigeAktionen(list.get(pos)); return true; }
-                    detail = !detail;
+                    detail = !detail; oben = 0;
                     break;
                 case KeyEvent.KEYCODE_POUND:
                     // Verbindung zum Ort des Termins, Ankunft zum Beginn
@@ -432,76 +426,127 @@ public class MainActivity extends Activity {
             return e.end > e.start ? hm.format(e.start) + "–" + hm.format(e.end) : hm.format(e.start);
         }
 
+        /** Zeit und Dauer des ganzen Termins (nicht nur des gezeigten Tags) fuer die Einzelheiten. */
+        private String zeitraum(Ev e) {
+            Calendar a = Calendar.getInstance(), b = Calendar.getInstance();
+            a.setTimeInMillis(e.start); b.setTimeInMillis(Math.max(e.start, e.end - 1)); // Ende um Mitternacht zaehlt zum Vortag
+            if (e.allDay) {
+                if (same(a, b)) return getString(R.string.all_day);
+                return kurz.format(a.getTime()) + " – " + kurz.format(b.getTime()) + ", " + getString(R.string.dur_days, Math.round((e.end - e.start) / 86400000f));
+            }
+            if (e.end <= e.start) return hm.format(e.start);
+            long min = (e.end - e.start) / 60000;
+            String d = min < 60 ? "" : getString(R.string.dur_h, min / 60);
+            if (min % 60 != 0 || min < 60) d += (d.isEmpty() ? "" : " ") + getString(R.string.dur_min, min % 60);
+            if (same(a, b)) return hm.format(e.start) + "–" + hm.format(e.end) + ", " + d;
+            return kurz.format(e.start) + " " + hm.format(e.start) + " – " + kurz.format(e.end) + " " + hm.format(e.end) + ", " + d;
+        }
+
+        /** Seitenweise; die letzte Zeile der alten Seite steht oben auf der neuen. */
+        private void blaettern(int d) {
+            oben = Math.max(0, Math.min(Math.max(0, gesamt - sicht), oben + d * Math.max(1, sicht - 1)));
+            invalidate();
+        }
+
         @Override protected void onDraw(Canvas cv) {
             cv.drawColor(Punkt.BG);
-            float w = getWidth();
-            p.setTextAlign(Paint.Align.LEFT);
+            float w = getWidth(), h = getHeight();
+            if (!status.isEmpty()) { statuszeile(cv, p, w, h); return; }
+            String rechts = detail ? einzelheiten(cv, w, h) : liste(cv, w, h);
+            float platz = w - 2 * X;
+            if (rechts != null) { // „2/6“: es gibt mehr, als auf den Bildschirm passt
+                p.setTextSize(ZEIT * k); p.setColor(Punkt.DIM);
+                float rw = p.measureText(rechts);
+                cv.drawText(rechts, w - X - rw, KOPF * k, p);
+                platz -= rw + 12;
+            }
             p.setTextSize(24 * k); p.setColor(Punkt.FG);
-            cv.drawText(dayFmt.format(sel.getTime()), 20, 30, p);
-            inhalt(cv, w);
-            statuszeile(cv, p, w, getHeight());
+            cv.drawText(Punkt.fit(p, dayFmt.format(sel.getTime()), platz), X, KOPF * k, p);
         }
 
-        private void inhalt(Canvas cv, float w) {
-            if (list.isEmpty()) {
-                p.setTextSize(20 * k); p.setColor(Punkt.DIM);
-                cv.drawText(getString(R.string.no_events), 20, 90, p);
-                if (plus) { p.setTextSize(22 * k); p.setColor(Punkt.FG); cv.drawText(getString(R.string.ed_new_event), 20, 90 + 40 * k, p); }
-                return;
-            }
-            if (detail) {
-                Ev e = list.get(pos);
-                float y = 70;
-                p.setTextSize(22 * k); p.setColor(Punkt.FG);
-                for (String line : wrap(e.title.isEmpty() ? getString(R.string.untitled) : e.title, w - 40, 3)) { cv.drawText(line, 20, y, p); y += 28 * k; }
-                p.setTextSize(19 * k); p.setColor(Punkt.DIM);
-                cv.drawText(when(e), 20, y + 4, p); y += 30 * k;
-                if (!e.location.isEmpty()) for (String line : wrap(e.location, w - 40, 2)) { cv.drawText(line, 20, y, p); y += 24 * k; }
-                if (!e.cal.isEmpty()) cv.drawText(e.cal, 20, y, p);
-                if (!e.location.isEmpty() && status.isEmpty() && Punkt.hinweiseAn(getContext())) { p.setTextSize(14 * k); cv.drawText(getString(R.string.hint_event_place), 20, getHeight() - 8, p); } // Tastenhinweis
-                return;
-            }
-            // Liste: ausgewaehlter Eintrag hell, uebrige gedimmt (Punkt-Listenstil)
+        private String liste(Canvas cv, float w, float h) {
             int n = zeilen();
-            int first = Math.max(0, Math.min(pos - 1, n - 4));
-            float y = 72;
-            for (int i = first; i < n && i < first + 4; i++) {
-                boolean on = i == pos;
-                if (i == list.size()) { // letzte Zeile: neuer Termin an diesem Tag
-                    p.setColor(on ? Punkt.FG : Punkt.DIM);
-                    p.setTextSize((on ? 22 : 19) * k);
-                    cv.drawText(getString(R.string.ed_new_event), 20, y, p);
-                    y += 46 * k;
-                    continue;
-                }
+            float y = OBEN * k;
+            if (list.isEmpty()) {
+                p.setTextSize(TITEL * k); p.setColor(Punkt.DIM);
+                cv.drawText(getString(R.string.no_events), X, y, p);
+                if (plus) { p.setColor(Punkt.FG); cv.drawText(getString(R.string.ed_new_event), X, y + ABSTAND * k, p); }
+                return null;
+            }
+            int passen = 1 + (int) Math.max(0, (h - (OBEN + 19) * k - UNTEN) / (ABSTAND * k));
+            int first = Math.max(0, Math.min(pos - 1, n - passen));
+            for (int i = first; i < n && i < first + passen; i++, y += ABSTAND * k) {
+                boolean an = i == pos;
+                p.setTextSize(TITEL * k); p.setColor(an ? Punkt.FG : Punkt.DIM);
+                if (i == list.size()) { cv.drawText(getString(R.string.ed_new_event), X, y, p); continue; }
                 Ev e = list.get(i);
-                p.setColor(on ? Punkt.FG : Punkt.DIM);
-                p.setTextSize((on ? 22 : 19) * k);
-                cv.drawText(ellipsize(e.title.isEmpty() ? getString(R.string.untitled) : e.title, w - 40), 20, y, p);
-                p.setTextSize(16 * k);
-                cv.drawText(when(e), 20, y + 20 * k, p);
-                y += 46 * k;
+                if (an) lauf(cv, titel(e), y, w - 2 * X); else cv.drawText(Punkt.fit(p, titel(e), w - 2 * X), X, y, p);
+                p.setTextSize(ZEIT * k);
+                cv.drawText(when(e), X, y + 19 * k, p);
+            }
+            return n > passen ? (pos + 1) + "/" + n : null;
+        }
+
+        private String einzelheiten(Canvas cv, float w, float h) {
+            Ev e = list.get(pos);
+            p.setTextSize(TITEL * k);
+            List<String> z = new ArrayList<>();
+            float b = w - 2 * X;
+            umbruch(z, titel(e), b);
+            int weiss = z.size();
+            umbruch(z, zeitraum(e), b);
+            if (!e.location.isEmpty()) umbruch(z, e.location, b);
+            if (!e.cal.isEmpty()) umbruch(z, e.cal, b);
+            int notiz = z.size();
+            if (!e.note.isEmpty()) { z.add(""); umbruch(z, e.note, b); }
+            sicht = 1 + (int) Math.max(0, (h - OBEN * k - UNTEN) / (ZEILE * k));
+            gesamt = z.size();
+            oben = Math.max(0, Math.min(oben, gesamt - sicht));
+            float y = OBEN * k;
+            for (int i = oben; i < gesamt && i < oben + sicht; i++, y += ZEILE * k) {
+                p.setColor(i < weiss || i >= notiz ? Punkt.FG : Punkt.DIM);
+                cv.drawText(z.get(i), X, y, p);
+            }
+            if (gesamt <= sicht) return null;
+            int schritt = Math.max(1, sicht - 1);
+            return ((oben + schritt - 1) / schritt + 1) + "/" + ((gesamt - sicht + schritt - 1) / schritt + 1);
+        }
+
+        /** Umbruch am Wortende; Absaetze bleiben, zu lange Woerter (Adressen im Netz) werden geteilt. */
+        private void umbruch(List<String> out, String s, float b) {
+            for (String absatz : s.split("\n", -1)) {
+                String rest = absatz.trim();
+                do {
+                    int n = p.breakText(rest, true, b, null);
+                    if (n < rest.length()) { int sp = rest.lastIndexOf(' ', n); if (sp > 0) n = sp; n = Math.max(1, n); }
+                    out.add(rest.substring(0, n).trim());
+                    rest = rest.substring(n).trim();
+                } while (!rest.isEmpty());
             }
         }
 
-        private String ellipsize(String s, float max) {
-            if (p.measureText(s) <= max) return s;
-            while (s.length() > 1 && p.measureText(s + "…") > max) s = s.substring(0, s.length() - 1);
-            return s + "…";
-        }
+        // Gewaehlter Titel zu lang: laeuft wie in Punkts Listen nach einer Pause zweimal durch, dann steht er gekuerzt
+        private String laufText;
+        private long laufSeit;
 
-        private List<String> wrap(String s, float max, int lines) {
-            List<String> out = new ArrayList<>();
-            String rest = s.trim();
-            while (!rest.isEmpty() && out.size() < lines) {
-                int n = p.breakText(rest, true, max, null);
-                if (n < rest.length()) { int sp = rest.lastIndexOf(' ', n); if (sp > 0) n = sp; }
-                String line = rest.substring(0, n).trim();
-                rest = rest.substring(n).trim();
-                if (out.size() == lines - 1 && !rest.isEmpty()) line = ellipsize(line + " " + rest, max);
-                out.add(line);
+        private void lauf(Canvas cv, String s, float y, float b) {
+            float tw = p.measureText(s);
+            if (tw <= b) { laufText = null; cv.drawText(s, X, y, p); return; }
+            long jetzt = android.os.SystemClock.uptimeMillis();
+            if (!s.equals(laufText)) { laufText = s; laufSeit = jetzt; }
+            float weg = tw + 40 * k;
+            long pause = 1500, runde = pause + (long) (weg / (28 * k) * 1000), t = jetzt - laufSeit;
+            long inRunde = t % runde - pause;
+            if (t >= 2 * runde || inRunde < 0) {
+                cv.drawText(Punkt.fit(p, s, b), X, y, p);
+                if (t < 2 * runde) postInvalidateDelayed(-inRunde);
+                return;
             }
-            return out;
+            float x = X - weg * inRunde / (runde - pause);
+            cv.save(); cv.clipRect(X, y - TITEL * k * 1.2f, X + b, y + TITEL * k * 0.4f);
+            cv.drawText(s, x, y, p); cv.drawText(s, x + weg, y, p);
+            cv.restore();
+            postInvalidateDelayed(50);
         }
     }
 

@@ -8,7 +8,7 @@ final class Ev implements Comparable<Ev> {
     boolean allDay;
     int rem = -1; // Erinnerung in Minuten vor Beginn, -1 = keine
     int[] rems = {};  // alle Erinnerungen in Minuten vor Beginn; negativ = danach (ganztaegig: „am Tag um 9 Uhr“)
-    String title = "", location = "", cal = "", uid = "";
+    String title = "", location = "", cal = "", uid = "", note = "";
     // Nur aus Androids Kalenderspeicher (Agenda): Termin-ID, Kalender, Serie, darf geaendert werden
     long id = -1, calId = -1;
     boolean serie, schreibbar;
@@ -21,6 +21,14 @@ final class Ev implements Comparable<Ev> {
         return z;
     }
 
+    /** Notiz fuer die Anzeige: Kalender von Google und Outlook schicken HTML; hoechstens eine Leerzeile, gekuerzt. */
+    static String notiz(String s) {
+        if (s == null) return "";
+        if (s.matches("(?is).*<(br|p|a|b|i|div|span|html|ul|ol|li|table)\\b[^>]*>.*")) s = android.text.Html.fromHtml(s, 0).toString();
+        s = s.replace("\r", "").replace('\u00a0', ' ').replaceAll("[ \\t]+\n", "\n").replaceAll("\n{3,}", "\n\n").trim();
+        return s.length() > 4000 ? s.substring(0, 4000).trim() + " …" : s;
+    }
+
     JSONObject toJson() throws Exception {
         JSONObject o = new JSONObject();
         o.put("s", start); o.put("e", end); o.put("a", allDay);
@@ -28,13 +36,14 @@ final class Ev implements Comparable<Ev> {
         org.json.JSONArray m = new org.json.JSONArray();
         for (int x : rems) m.put(x);
         o.put("m", m);
+        if (!note.isEmpty()) o.put("n", note);
         return o;
     }
 
     static Ev fromJson(JSONObject o) {
         Ev e = new Ev();
         e.start = o.optLong("s"); e.end = o.optLong("e"); e.allDay = o.optBoolean("a");
-        e.title = o.optString("t"); e.location = o.optString("l"); e.cal = o.optString("c"); e.uid = o.optString("u"); e.rem = o.optInt("r", -1);
+        e.title = o.optString("t"); e.location = o.optString("l"); e.cal = o.optString("c"); e.uid = o.optString("u"); e.note = o.optString("n"); e.rem = o.optInt("r", -1);
         org.json.JSONArray m = o.optJSONArray("m");
         if (m != null) { e.rems = new int[m.length()]; for (int i = 0; i < e.rems.length; i++) e.rems[i] = m.optInt(i); }
         return e;
