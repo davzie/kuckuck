@@ -24,10 +24,9 @@ final class Morgenwetter {
     private static String text;
     static Runnable horcher; // „Guten Morgen“, solange es offen ist
 
-    /** Lage heute und in der Nacht; jetztCode -1 und jetzt null, wenn die Werte aelter als zwei Stunden sind. */
-    String heute, nacht, nachtMin, min, max, jetzt;
-    int regen, code = -1, jetztCode = -1;
-    boolean hell = true;
+    /** Lage heute; jetzt ist null, wenn die Werte aelter als zwei Stunden sind. */
+    String heute, min, max, jetzt;   // jetzt: „3°, leichter Regen“
+    int regen;
 
     static synchronized void holen(Context c) {
         if (laeuft) return;
@@ -65,15 +64,10 @@ final class Morgenwetter {
         if (t.length < 4) return null;
         Morgenwetter w = new Morgenwetter();
         w.heute = t[0]; w.min = t[1].trim(); w.max = t[2].trim(); w.regen = zahl(t[3], 0);
-        if (t.length > 4) w.code = zahl(t[4], -1);
-        String n = m.get("nacht");
-        if (n != null) { String[] x = n.split("\\|"); if (x.length == 3 && x[0].equals(tag)) { w.nacht = x[1]; w.nachtMin = x[2]; } }
         long alter = System.currentTimeMillis() - lang(m.get("zeit"));
         String j = m.get("jetzt");
         if (j != null && alter >= 0 && alter < 2 * 3600000L) {
-            w.jetzt = j.split(",")[0].trim();
-            w.jetztCode = zahl(m.get("jetzt.code"), -1);
-            w.hell = !"0".equals(m.get("jetzt.hell"));
+            w.jetzt = j.trim();
         }
         return w;
     }

@@ -28,8 +28,8 @@ public class Ruhe extends Schirm {
     }
 
     private final List<Zeile> zeilen = new ArrayList<>();
-    /** Uhr und Datum um so viele Punkte tiefer (negativ: hoeher), damit darunter Platz ist, z. B. fuer „Guten Morgen“. */
-    protected float versatz;
+    /** Wie weit Wochentag und Datum zu sehen sind (0 bis 1); „Guten Morgen“ laesst sie weg und blendet sie beim Schliessen ein. */
+    protected float datumDa = 1;
 
     public Ruhe(Context c) { super(c); }
 
@@ -39,6 +39,9 @@ public class Ruhe extends Schirm {
     /** Die Zeilen, wie sie jetzt gezeichnet werden. Haengen sie vom Zustand der App ab, hier ueberschreiben: dann
      *  genuegt invalidate(), und die Zeilen sind bei jedem Zeichnen frisch. */
     protected List<Zeile> zeilen() { return zeilen; }
+
+    /** Farbe, um den Anteil da (0 bis 1) durchscheinend. */
+    protected static int blass(int farbe, float da) { return (farbe & 0x00ffffff) | (Math.round((farbe >>> 24) * da) << 24); }
 
     private String zeit(Date d) { return new SimpleDateFormat(DateFormat.is24HourFormat(getContext()) ? "H:mm" : "h:mm", Locale.getDefault()).format(d); }
     private static String wochentag(Date d) { String w = new SimpleDateFormat("EEE", Locale.getDefault()).format(d); return w.endsWith(".") ? w.substring(0, w.length() - 1) : w; }
@@ -59,20 +62,21 @@ public class Ruhe extends Schirm {
 
     private void mp02(Canvas c, Date jetzt, String t, boolean gestellt, boolean zwoelf) {
         float tiefer = Punkt.tiefer(this, k);
-        c.save(); c.translate(0, tiefer + versatz * k);
+        c.save(); c.translate(0, tiefer);
         p.setColor(Punkt.FG); p.setTextSize(77 * k);
         c.drawText(t, 5 * k, 120 * k, p);
         float rechts = 5 * k + p.measureText(t);
         if (zwoelf) { p.setTextSize(16 * k); c.drawText(amPm(), rechts + 2 * k, 120 * k, p); rechts += 2 * k + p.measureText("PM"); }
         p.setTextSize(24 * k);
         float dx = Math.max(225 * k, rechts + 12 * k);
+        p.setColor(blass(Punkt.FG, datumDa));
         if (gestellt) { c.drawText(wochentag(jetzt), dx, 87 * k, p); c.drawText(datum(jetzt), dx, 119 * k, p); }
-        darunter(c, 120 * k, getHeight() - tiefer - versatz * k);
+        darunter(c, 120 * k, getHeight() - tiefer);
         c.restore();
     }
 
     private void hoch(Canvas c, Date jetzt, String t, boolean gestellt, boolean zwoelf) {
-        float B = Punkt.grund(this, k) + versatz * k;
+        float B = Punkt.grund(this, k);
         p.setTextSize(Punkt.ROW_T * k);
         float dw = gestellt ? Math.max(p.measureText(wochentag(jetzt)), p.measureText(datum(jetzt))) : 0;
         p.setTextSize(16 * k); float aw = zwoelf ? 2 * k + p.measureText("PM") : 0;
@@ -84,6 +88,7 @@ public class Ruhe extends Schirm {
         if (zwoelf) { p.setTextSize(16 * k); c.drawText(amPm(), rechts + 2 * k, B, p); rechts += aw; }
         p.setTextSize(Punkt.ROW_T * k);
         float dx = Math.min(Math.max(225 * k, rechts + 12 * k), Math.max(rechts + 12 * k, getWidth() - Punkt.FOCUS_X - dw));
+        p.setColor(blass(Punkt.FG, datumDa));
         if (gestellt) { c.drawText(wochentag(jetzt), dx, B - 33 * k, p); c.drawText(datum(jetzt), dx, B - 1 * k, p); }
         darunter(c, B, getHeight());
     }
