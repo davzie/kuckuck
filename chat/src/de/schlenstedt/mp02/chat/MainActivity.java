@@ -226,6 +226,7 @@ public class MainActivity extends Activity {
     }
 
     void zeige(int m) {
+        if (modus != m) druck.wechsel();
         modus = m;
         boolean schreibt = m == SCHREIBEN;
         zeilen.setVisibility(m == LISTE ? View.VISIBLE : View.GONE);
@@ -706,7 +707,10 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- Tasten
 
+    final de.schlenstedt.mp02.ui.Druck druck = new de.schlenstedt.mp02.ui.Druck();
+
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (druck.alt(e)) return true;
         if (modus == SCHREIBEN && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
             if (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) { senden(); return true; }

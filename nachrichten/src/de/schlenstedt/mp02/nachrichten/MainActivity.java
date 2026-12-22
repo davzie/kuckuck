@@ -229,7 +229,7 @@ public class MainActivity extends Activity {
 
     void zeige(int m) {
         if (m == LISTE) mehrere.clear();
-        if (modus != m) gewechselt = android.os.SystemClock.uptimeMillis();
+        if (modus != m) druck.wechsel();
         modus = m;
         fadenView.aktiv(m != SCHREIBEN);
         boolean schreibt = m == SCHREIBEN || m == NUMMER || m == VORLAGE_NEU;
@@ -697,22 +697,10 @@ public class MainActivity extends Activity {
 
     // ---------- Tasten ----------
 
-    long gewechselt;   // wann die jetzige Seite kam
-
-    /**
-     * Die Tastatur meldet einen Druck auf die Mitteltaste im Textfeld doppelt (Enter und die Taste selbst), und gehaltene
-     * Tasten wiederholen sich. Was vor dem Seitenwechsel gedrueckt wurde, darf auf der neuen Seite nichts ausloesen,
-     * sonst oeffnet ein Druck das Menue und sendet sofort.
-     */
-    boolean alterDruck(KeyEvent e) {
-        int c = e.getKeyCode();
-        if (e.getAction() != KeyEvent.ACTION_DOWN || (c != KeyEvent.KEYCODE_DPAD_CENTER && c != KeyEvent.KEYCODE_ENTER)) return false;
-        if (e.getDownTime() > 0) return e.getDownTime() <= gewechselt;
-        return android.os.SystemClock.uptimeMillis() - gewechselt < 400;   // von der Tastatur erzeugtes Enter hat keine Zeit
-    }
+    final de.schlenstedt.mp02.ui.Druck druck = new de.schlenstedt.mp02.ui.Druck();
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        if (alterDruck(e)) return true;
+        if (druck.alt(e)) return true;
         if (modus == KONTAKTE && feld.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
             Punkt.Item it = liste.current();
