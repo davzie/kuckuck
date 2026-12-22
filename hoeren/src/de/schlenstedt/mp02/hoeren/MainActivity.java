@@ -31,7 +31,7 @@ import java.util.concurrent.Executors;
 /**
  * Hoeren: Hoerbuecher und Podcasts. Listen wie im Punkt-Menue.
  * Listen: hoch/runter, Punkt oeffnen, Zurueck. Podcasts: * neu laden, # Folge laden.
- * Player: Punkt/5 Start-Pause, 4/6 30 s zurueck/vor, 1/3 Kapitel, 7/9 Tempo, 8 Schlaftimer, hoch/runter Lautstaerke.
+ * Player: Punkt/5 Start-Pause, 4/6 voriger/naechster Titel oder Kapitel, 1/3 30 s zurueck/vor, 7/9 Tempo, 8 Schlaftimer, hoch/runter Lautstaerke.
  * Von aussen: Extra „schlaf“ (Minuten) = zuletzt Gehoertes weiterspielen mit Schlaf-Timer (Schlafenszeit im Wecker).
  */
 public class MainActivity extends Activity {
@@ -293,10 +293,10 @@ public class MainActivity extends Activity {
                 case KeyEvent.KEYCODE_DPAD_UP: am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI); return true;
                 case KeyEvent.KEYCODE_DPAD_DOWN: am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI); return true;
                 case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_5: s.toggle(); break;
-                case KeyEvent.KEYCODE_4: s.seek(-30000); break;
-                case KeyEvent.KEYCODE_6: s.seek(30000); break;
-                case KeyEvent.KEYCODE_1: s.chapter(-1); break;
-                case KeyEvent.KEYCODE_3: s.chapter(1); break;
+                case KeyEvent.KEYCODE_4: s.chapter(-1); break;
+                case KeyEvent.KEYCODE_6: s.chapter(1); break;
+                case KeyEvent.KEYCODE_1: s.seek(-30000); break;
+                case KeyEvent.KEYCODE_3: s.seek(30000); break;
                 case KeyEvent.KEYCODE_7: s.speed(-0.1f); break;
                 case KeyEvent.KEYCODE_9: s.speed(0.1f); break;
                 case KeyEvent.KEYCODE_8: s.sleep(); break;

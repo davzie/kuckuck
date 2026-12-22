@@ -61,7 +61,7 @@ Punkt Konversation öffnen bzw. Menü zur Nachricht (Antworten, Weiterleiten, Al
 Punkt lesen bzw. Menü (Bearbeiten, Als SMS senden, Löschen) · # neue Notiz bzw. bearbeiten · 0 Notiz löschen (fragt nach) · hoch/runter blättern · **Schreiben:** Punkt oder runter am Ende Menü (Speichern, Löschen), Zurück speichert · Dateien: `/sdcard/Notizen/*.txt`
 
 ## Hören
-Punkt oder 5 Start/Pause · 4/6 30 s zurück/vor · 1/3 Kapitel · 7/9 Tempo · 8 Schlaf-Timer (mehrmals: 15/30/45/60 min) · Podcasts: * neu laden, # Folge laden · Aufruf mit Extra `schlaf` (Minuten) spielt das zuletzt Gehörte mit Schlaf-Timer (Schlafenszeit im Wecker)
+Punkt oder 5 Start/Pause · 4/6 voriger/nächster Titel oder Kapitel · 1/3 30 s zurück/vor · 7/9 Tempo · 8 Schlaf-Timer (mehrmals: 15/30/45/60 min) · Podcasts: * neu laden, # Folge laden · Aufruf mit Extra `schlaf` (Minuten) spielt das zuletzt Gehörte mit Schlaf-Timer (Schlafenszeit im Wecker)
 
 ## Karten
 Karte, Fußwege, Bus und Bahn und Abfahrtstafeln in einer App (früher „Karte“ und „Abfahrten“).
