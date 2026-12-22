@@ -22,7 +22,7 @@ public class Fortschritt extends Schirm {
     }
 
     @Override protected void onDraw(Canvas c) {
-        c.drawColor(Punkt.BG);
+        c.drawColor(Punkt.schwarz());   // wie GrosseZahl und Punkts Einstellungen: am MP02 rein schwarz
         float w = getWidth(), B = Punkt.grund(this, k);
         text(c, titel, Punkt.FOCUS_X + 3 * k, B - 47 * k, Punkt.ROW_T, Punkt.FG, w - 2 * Punkt.FOCUS_X - 3 * k);
         p.setColor(Punkt.FG);

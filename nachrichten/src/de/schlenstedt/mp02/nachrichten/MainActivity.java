@@ -290,7 +290,7 @@ public class MainActivity extends Activity {
             for (Kopf k : m.values()) {
                 if (k.id == gewaehlt) sel = l.size();
                 String s = (k.typ != Telephony.Sms.MESSAGE_TYPE_INBOX ? "Ich: " : "") + (k.text == null ? "" : k.text.replace('\n', ' '));
-                l.add(new Zeilen.Z(Sms.name(this, k.nr), wann(k.datum) + " · " + s, k.neu, prefs.contains("t" + k.id), k));
+                l.add(new Zeilen.Z(Sms.name(this, k.nr), wann(k.datum) + " · " + s, k.neu, prefs.contains("t" + k.id), k, Punkt.kurzDatum(this, k.datum)));
             }
             if (m.isEmpty()) l.add(new Zeilen.Z(getString(R.string.no_conversations), null, 0, false, null));
             final int s = sel;
