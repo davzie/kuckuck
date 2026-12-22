@@ -132,7 +132,8 @@ public class Einstellungen extends Activity {
             it.add(new Punkt.Item(getString(R.string.alarms), null, "s:" + WECKER));
             it.add(wert(getString(R.string.silent_in_status_menu), getString(sys("vibrate_when_ringing", 0) == 1 ? R.string.with_vibration : R.string.fully_silent), "lautlos"));
             it.add(wert(getString(R.string.menu_sounds), sys("sound_effects_enabled", 1) == 1 ? getString(R.string.menu_sounds_on) : getString(R.string.off), "menuton"));
-            it.add(wert(getString(R.string.lock_sounds), an(sys("lockscreen_sounds_enabled", 1) == 1), "sperrton"));
+            if (!Punkt.MP02) // Apps duerfen den Wert nicht aendern, und Punkts Tonseite hat keinen Schalter dafuer
+                it.add(wert(getString(R.string.lock_sounds), an(sys("lockscreen_sounds_enabled", 1) == 1), "sperrton"));
             it.add(wert(getString(R.string.noise_filter), Punkt.rauschfilter(this) ? getString(R.string.noise_filter_on) : getString(R.string.off), Punkt.RAUSCHFILTER));
             if (chatDa())
                 it.add(wert(getString(R.string.chat_instant), glob(LEITUNG, 1) == 1 ? getString(R.string.chat_instant_on) : getString(R.string.chat_instant_off), LEITUNG));
@@ -355,7 +356,7 @@ public class Einstellungen extends Activity {
         if (wahl(k, it)) return;
         if (k.equals("hell") || k.equals("waerme")) { skalaZeigen(k); return; }
         if (k.equals(Hell.TAG_AB) || k.equals(Hell.NACHT_AB)) { uhrZeigen(k, it.ueber); return; }
-        if (k.equals("sperrton")) k = "og:Settings$SoundSettingsActivity"; // Android laesst Apps diesen Wert nicht aendern, die Systemseite schon
+        if (k.equals("sperrton")) k = "og:Settings$SoundSettingsActivity";
         if (k.startsWith("og:") && !Punkt.MP02) { fremd(k.substring(3)); return; }   // andere Telefone: eigene Seiten im Punkt-Stil
         if (k.startsWith("og:")) {   // fehlt Punkts Seite (geaendertes System), dann unsere
             try { startActivity(new Intent().setClassName("com.android.settings", "com.android.settings." + k.substring(3))); } catch (Exception ignored) { fremd(k.substring(3)); }
