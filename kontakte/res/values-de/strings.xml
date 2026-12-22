@@ -26,7 +26,6 @@
     <string name="cancel">Abbrechen</string>
     <string name="add_number_to">Nummer hinzufügen zu</string>
     <string name="type_digits">Ziffern tippen</string>
-    <string name="search_for">Suche %1$s</string>
     <string name="favorite_prefix">Favorit ·\u0020</string>
     <string name="no_number">keine Nummer</string>
     <string name="nothing_found">Nichts gefunden</string>
@@ -55,7 +54,6 @@
     <string name="only_here">\u0020(nur hier)</string>
     <string name="no_mail_app">Keine Mail-App</string>
     <string name="remove_speed_dial_n">Kurzwahl %1$d entfernen</string>
-    <string name="type_digits_help">Ziffern tippen: 2 = abc, 3 = def …</string>
     <string name="delete_name">Kontakt löschen?</string>
     <string name="name_deleted">%1$s gelöscht</string>
     <string name="delete_not_allowed">Löschen nicht erlaubt</string>

@@ -50,7 +50,7 @@ Punkt Auswahl zum Anruf (Anrufen, Nachricht senden, Nummer speichern bzw. Kontak
 (H) = macht der Helfer. Mit Punkts altem Telefon statt unserem gilt: 2× hoch zeigt die Lautstärke, Annehmen-Taste kurz im Gespräch hält.
 
 ## Kontakte
-Punkt Kontakt öffnen · Ziffern suchen über die Tastenbuchstaben (2 = abc …), Zurück kürzt die Suche · Annehmen-Taste anrufen · # Nachricht schreiben · Punkt auf einer Nummer: Anrufen, Nachricht senden, Kurzwahl festlegen · oben im Menü: Neuer Kontakt, Meine Nummer, Kurzwahl · im Kontakt oben: Löschen (fragt nach), Favorit, Bearbeiten
+Punkt Kontakt öffnen · „Suchen“ oder eine Zifferntaste öffnet die Suche: Buchstaben durch Mehrfachdruck (2 = a, b, c), Taste halten = Ziffer, # = nur Ziffern, Zurück löscht einen Buchstaben, halten löscht alles · Annehmen-Taste anrufen · # Nachricht schreiben · Punkt auf einer Nummer: Anrufen, Nachricht senden, Kurzwahl festlegen · oben im Menü: Neuer Kontakt, Meine Nummer, Kurzwahl · im Kontakt oben: Löschen (fragt nach), Favorit, Bearbeiten
 
 ## Nachrichten
 Punkt Konversation öffnen bzw. Menü zur Nachricht (Antworten, Weiterleiten, Als Notiz speichern, Anrufen, Löschen) · # neue Nachricht bzw. antworten · 0 Konversation löschen (fragt nach) · Annehmen-Taste anrufen
