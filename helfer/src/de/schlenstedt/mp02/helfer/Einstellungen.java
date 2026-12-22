@@ -102,7 +102,7 @@ public class Einstellungen extends Activity {
         } else if (seite == ANZEIGE) {
             boolean auto = get(this, HELL_AUTO);
             int wm = Warm.modus(this);
-            Punkt.Item h = wert(getString(R.string.brightness), getString(auto ? R.string.brightness_of_10_night : R.string.brightness_of_10, hell()), "hell");
+            Punkt.Item h = wert(getString(R.string.brightness), getString(R.string.brightness_of_10, hell()), "hell");
             h.punkte = hell(); h.punkteMax = Hell.STUFE.length;
             it.add(h);
             it.add(wert(getString(R.string.brightness_by_time), an(auto), HELL_AUTO));
@@ -127,17 +127,17 @@ public class Einstellungen extends Activity {
             it.add(farbig);
             it.add(wert(getString(R.string.charge_hint), an(get(this, LADEN)), LADEN));
             if (!Punkt.MP02) it.add(wert(getString(R.string.idle_screen), getResources().getStringArray(R.array.idle_modes)[Math.max(0, Math.min(3, Punkt.ruheHinweise(this)))], Punkt.RUHE_HINWEISE));
-        } else if (seite == TOENE) {
-            it.add(wert(getString(R.string.quiet_mode), Ruhe.on(this) ? getString(R.string.quiet_mode_on) : getString(R.string.off), "ruhe"));
+        } else if (seite == TOENE) {   // wie in allen Seiten: erst Punkts Eintraege, darunter unsere
+            it.add(new Punkt.Item(getString(R.string.og_sounds), null, "og:Settings$SoundSettingsActivity"));
+            it.add(wert(getString(R.string.quiet_mode), Ruhe.on(this) ? getString(R.string.on) : getString(R.string.off), "ruhe"));
             it.add(new Punkt.Item(getString(R.string.alarms), null, "s:" + WECKER));
             it.add(wert(getString(R.string.silent_in_status_menu), getString(sys("vibrate_when_ringing", 0) == 1 ? R.string.with_vibration : R.string.fully_silent), "lautlos"));
-            it.add(wert(getString(R.string.menu_sounds), sys("sound_effects_enabled", 1) == 1 ? getString(R.string.menu_sounds_on) : getString(R.string.off), "menuton"));
+            it.add(wert(getString(R.string.menu_sounds), sys("sound_effects_enabled", 1) == 1 ? getString(R.string.on) : getString(R.string.off), "menuton"));
             if (!Punkt.MP02) // Apps duerfen den Wert nicht aendern, und Punkts Tonseite hat keinen Schalter dafuer
                 it.add(wert(getString(R.string.lock_sounds), an(sys("lockscreen_sounds_enabled", 1) == 1), "sperrton"));
-            it.add(wert(getString(R.string.noise_filter), Punkt.rauschfilter(this) ? getString(R.string.noise_filter_on) : getString(R.string.off), Punkt.RAUSCHFILTER));
+            it.add(wert(getString(R.string.noise_filter), Punkt.rauschfilter(this) ? getString(R.string.on) : getString(R.string.off), Punkt.RAUSCHFILTER));
             if (chatDa())
                 it.add(wert(getString(R.string.chat_instant), glob(LEITUNG, 1) == 1 ? getString(R.string.chat_instant_on) : getString(R.string.chat_instant_off), LEITUNG));
-            it.add(new Punkt.Item(getString(R.string.og_more), null, "og:Settings$SoundSettingsActivity"));
         } else if (seite == WECKER) {
             it.add(new Punkt.Item(getString(R.string.gentle_wake), null, "wecker_einst"));
             it.add(new Punkt.Item(getString(R.string.bedtime), null, "wecker_schlaf"));
@@ -146,16 +146,16 @@ public class Einstellungen extends Activity {
             if (punktUhr && next.getTriggerTime() - System.currentTimeMillis() < 24 * 3600000L)
                 it.add(wert(getString(R.string.skip_next_alarm), new java.text.SimpleDateFormat("EEEE, HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(next.getTriggerTime())), "wecker"));
         } else if (seite == EINGABE) {
+            it.add(new Punkt.Item(getString(Punkt.MP02 ? R.string.og_preferences : R.string.og_phone_settings), null, "og:Settings$PreferencesDashboardActivity"));
             it.add(wert(getString(R.string.language), getResources().getStringArray(R.array.sprachen)[Sprache.aktuell()], "sprache"));
-            it.add(new Punkt.Item(getString(R.string.backup_sms), getString(R.string.backup_sms_sub), "sms"));
-            if (chatDa()) it.add(wert(getString(R.string.sms_server), getString(glob(SMS_SERVER, 0) == 1 ? R.string.sms_server_on : R.string.sms_server_off), SMS_SERVER));
-            it.add(new Punkt.Item(getString(R.string.og_more), null, "og:Settings$PreferencesDashboardActivity"));
+            it.add(new Punkt.Item(getString(R.string.backup_sms), null, "sms"));
+            if (chatDa()) it.add(wert(getString(R.string.sms_server), getString(glob(SMS_SERVER, 0) == 1 ? R.string.on : R.string.off), SMS_SERVER));
         } else if (seite == TELEFON) {
+            it.add(new Punkt.Item(getString(Punkt.MP02 ? R.string.og_calls : R.string.og_phone_settings), null, "og:Settings$CallsDashboardActivity"));
             it.add(wert(getString(R.string.ring_in_quiet_mode), getString(get(this, RUHE_FAV) ? R.string.only_favorites_repeaters : R.string.all_calls_sms), RUHE_FAV));
-            it.add(wert(getString(R.string.lift_to_answer), get(this, Annehmen.HEBEN) ? getString(R.string.lift_to_answer_on) : getString(R.string.off), Annehmen.HEBEN));
+            it.add(wert(getString(R.string.lift_to_answer), get(this, Annehmen.HEBEN) ? getString(R.string.on) : getString(R.string.off), Annehmen.HEBEN));
             it.add(wert(getString(R.string.updown_in_call), getString(get(this, LAUT_PFEILE) ? R.string.volume : R.string.like_punkt), LAUT_PFEILE));
-            it.add(wert(getString(R.string.screen_at_ear), get(this, OHR) ? getString(R.string.screen_at_ear_on) : getString(R.string.off), OHR));
-            it.add(new Punkt.Item(getString(R.string.og_more), null, "og:Settings$CallsDashboardActivity"));
+            it.add(wert(getString(R.string.screen_at_ear), get(this, OHR) ? getString(R.string.on) : getString(R.string.off), OHR));
         } else if (seite == APPS) {
             if (apps == null) apps = appsLaden();
             for (String[] a : apps) {
