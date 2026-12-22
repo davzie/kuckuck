@@ -32,7 +32,7 @@ final class Tafel extends View {
     int marke = -1; // Waehlfeld: Schreibmarke in der Nummer (-1 = keine)
     boolean grossOben = true; // true: Waehlfeld · false: Anruf
     boolean toene;   // Anruf: links ist die Nummer mit den gesendeten Tastentoenen
-    private float shift; // Anruf: Bewegung beim Schritt, laeuft gegen 0 (positiv: kommt von unten)
+    private float shift; // Bewegung beim Schritt, laeuft gegen 0 (positiv: kommt von unten)
     private android.animation.ValueAnimator lauf;
 
     static final float ZUSTAND = 72, FOKUS = 116, DRUEBER = 63, DRUNTER = 152, SCHRITT = 33;
@@ -48,7 +48,7 @@ final class Tafel extends View {
         int n = Math.max(grossWaehlbar ? -1 : 0, Math.min(punkte.size() - 1, sel + d));
         if (n == sel) return false;
         sel = n;
-        if (!grossOben) {
+        {
             if (lauf != null) lauf.cancel();
             lauf = android.animation.ValueAnimator.ofFloat(sel < 0 || d > 0 ? 1 : -1, 0);
             lauf.setDuration(sel < 0 ? 270 : 300);
@@ -136,7 +136,9 @@ final class Tafel extends View {
             }
             if (!gross.isEmpty()) z.add(gross);
             for (String s : punkte) z.add(name(s));
+            c.save(); c.translate(0, shift * SCHRITT * k);
             liste(c, z, sel + (gross.isEmpty() ? 0 : 1), 0);
+            c.restore();
             return;
         }
         // ---------- Anruf ----------
