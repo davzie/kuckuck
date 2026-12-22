@@ -28,6 +28,9 @@ public final class Leitung extends Service {
     private volatile Thread faden;
     private volatile Gw gw;
     private int fehler;
+    private android.net.ConnectivityManager.NetworkCallback wlan;   // fuer Zuhause
+
+    @Override public void onCreate() { super.onCreate(); wlan = Zuhause.horchen(this); }
 
     static boolean an(Context c) {
         return Settings.Global.getInt(c.getContentResolver(), SCHALTER, 1) == 1;
@@ -87,6 +90,7 @@ public final class Leitung extends Service {
 
     @Override public void onDestroy() {
         laeuft = false;
+        Zuhause.weghoeren(this, wlan);
         Gw g = gw; if (g != null) g.abbrechen();
         PendingIntent pi = PendingIntent.getBroadcast(this, 1, new Intent(this, Wach.class), PendingIntent.FLAG_NO_CREATE);
         if (pi != null) ((AlarmManager) getSystemService(ALARM_SERVICE)).cancel(pi);

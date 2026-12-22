@@ -22,6 +22,7 @@
 - **New – Calendar:** create, change and delete events (CalDAV). Notes are shown in the event.
 - **New – Phone:** in-call screen like Punkt's (name, actions below), reject with a template, "remind me later", block a number, the reason at the end with "call again", a page for the times of each call.
 - **New – Messages:** conversation, reading page and writing menu like Punkt's, "use content", several recipients. Optionally a copy of your SMS on your own server (off by default, without recognised one-time codes).
+- **New – Report being home:** kuckuck can tell Home Assistant whether you are home, based on your Wi-Fi (off by default, needs your own server).
 - **New – Audio:** play and pause symbols, artist or author below the title, quick way to the player and back, control music from the home screen (long 4/5/6). "Next" and "previous track" on headphones change the track for music.
 - **Changed – Audio:** 4/6 changes track or chapter, 1/3 jumps 30 s (it was the other way round).
 - **Changed:** volume is only a large number everywhere; Settings, Weather, Chat, Notes, Alarms and Bedtime are closer to Punkt's design; "Good morning" shows clock, greeting and weather, events with down. A single alarm is deleted without asking, as on Punkt's phone.

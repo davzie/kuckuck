@@ -64,6 +64,7 @@ OK opens a conversation · OK on a message: read it in full, OK again or down at
 **Writing:** the call key sends right away (on an empty field it calls) · OK or down at the end: menu with "Send to" first, then Save as draft, Edit recipients, Template, Delete conversation · up at the start: into the conversation · Back: to the list, the text stays as a draft · templates: 0 deletes a template (asks first)
 **New message:** type a number, search or choose a contact, one press is enough · more recipients via "Edit recipients"; each gets a separate SMS
 **SMS to your own server** (Settings › Language and input, only with Chat set up, off by default): keeps a copy of all SMS on your gateway so they survive a wiped phone. Recognised one-time codes are not uploaded.
+**Report being home** (Settings › Language and input, only with Chat set up, off by default): tells your server whether you are home, for Home Assistant. Switch it on while connected to your home Wi-Fi; that network then counts as home. "Away" applies after 3 min without it. With Wi-Fi switched off the last report stays. Only yes or no is sent.
 
 ## Chat (only with your own server)
 **List:** OK opens · * reload · call key calls · "Archive" at the very bottom

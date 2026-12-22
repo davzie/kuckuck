@@ -38,6 +38,7 @@ public final class Melder extends JobService {
     }
 
     @Override public boolean onStartJob(final JobParameters p) {
+        Zuhause.pruefen(this);
         Leitung.pruefeStart(this); // offene Leitung wiederbeleben, falls sie beendet wurde
         new Thread(() -> { pruefen(this); jobFinished(p, false); }).start();
         return true;

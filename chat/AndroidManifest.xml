@@ -25,6 +25,9 @@
         <!-- Offene Leitung: wartet auf Neues und schlaeft dazwischen -->
         <service android:name=".Leitung" android:exported="false" />
         <receiver android:name=".Leitung$Wach" android:exported="true" /> <!-- auch vom Schalter in den Einstellungen (Helfer) -->
+        <!-- „Zuhause melden“: sagt dem eigenen Server, ob das WLAN von zu Hause da ist (Vorgabe aus) -->
+        <service android:name=".Zuhause" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
+        <receiver android:name=".Zuhause$Wach" android:exported="true" /> <!-- vom Schalter in den Einstellungen (Helfer); sieht nur nach -->
         <receiver android:name=".Melder$Start" android:exported="false">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
         </receiver>

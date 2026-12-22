@@ -150,6 +150,7 @@ public class Einstellungen extends Activity {
             it.add(wert(getString(R.string.language), getResources().getStringArray(R.array.sprachen)[Sprache.aktuell()], "sprache"));
             it.add(new Punkt.Item(getString(R.string.backup_sms), null, "sms"));
             if (chatDa()) it.add(wert(getString(R.string.sms_server), getString(glob(SMS_SERVER, 0) == 1 ? R.string.on : R.string.off), SMS_SERVER));
+            if (chatDa()) it.add(wert(getString(R.string.report_home), zuhause().isEmpty() ? getString(R.string.off) : zuhause(), ZUHAUSE));
         } else if (seite == TELEFON) {
             it.add(new Punkt.Item(getString(Punkt.MP02 ? R.string.og_calls : R.string.og_phone_settings), null, "og:Settings$CallsDashboardActivity"));
             it.add(wert(getString(R.string.ring_in_quiet_mode), getString(get(this, RUHE_FAV) ? R.string.only_favorites_repeaters : R.string.all_calls_sms), RUHE_FAV));
@@ -276,6 +277,20 @@ public class Einstellungen extends Activity {
     static final String SMS_SERVER = "mp02_sms_server"; // Nachrichten: SMS auf dem eigenen Server ablegen (Sicherung.SCHALTER)
     static final String LEITUNG = "mp02_chat_leitung"; // Chat: offene Leitung (Leitung.SCHALTER)
 
+    static final String ZUHAUSE = "mp02_zuhause"; // Chat: Name des WLANs zu Hause, leer = nicht melden (Zuhause.SCHALTER)
+
+    String zuhause() { String s = Settings.Global.getString(getContentResolver(), ZUHAUSE); return s == null ? "" : s; }
+
+    /** Einschalten macht das WLAN, mit dem das Telefon gerade verbunden ist, zum Zuhause. */
+    void zuhauseUmschalten() {
+        String neu = zuhause().isEmpty() ? de.schlenstedt.mp02.ui.WlanName.jetzt(this) : "";
+        if (neu == null) { liste.status(getString(R.string.report_home_connect)); return; }
+        try { Settings.Global.putString(getContentResolver(), ZUHAUSE, neu); }
+        catch (Exception e) { liste.status(getString(R.string.no_permission)); return; }
+        try { sendBroadcast(new Intent().setClassName("de.schlenstedt.mp02.chat", "de.schlenstedt.mp02.chat.Zuhause$Wach")); } catch (Exception ignored) { }
+        fill(liste.selected());
+    }
+
     boolean chatDa() {
         try { getPackageManager().getPackageInfo("de.schlenstedt.mp02.chat", 0); return true; } catch (Exception e) { return false; }
     }
@@ -396,6 +411,7 @@ public class Einstellungen extends Activity {
             } catch (Exception ex) { liste.status(getString(R.string.alarms_not_installed)); }
             return;
         }
+        if (k.equals(ZUHAUSE)) { zuhauseUmschalten(); return; }
         if (k.equals("lautlos")) putSys("vibrate_when_ringing", sys("vibrate_when_ringing", 0) == 1 ? 0 : 1);
         else if (k.equals("menuton")) putSys("sound_effects_enabled", sys("sound_effects_enabled", 1) == 1 ? 0 : 1);
         else if (k.equals(Punkt.RAUSCHFILTER)) putGlob(k, Punkt.rauschfilter(this) ? 0 : 1);

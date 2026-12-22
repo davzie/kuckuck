@@ -22,6 +22,7 @@
 - **Neu – Kalender:** Termine anlegen, ändern und löschen (CalDAV). Notizen stehen im Termin.
 - **Neu – Telefon:** Gespräch wie bei Punkt (Name, darunter die Handlungen), Ablehnen mit Vorlage, „Später erinnern“, Nummer blockieren, Grund am Ende mit „Erneut anrufen“, eigene Seite für die Anrufzeiten.
 - **Neu – Nachrichten:** Verlauf, Leseseite und Schreibmenü wie bei Punkt, „Inhalt nutzen“, mehrere Empfänger. Wahlweise eine Kopie der SMS auf dem eigenen Server (ab Werk aus, ohne erkannte Einmalcodes).
+- **Neu – Zuhause melden:** kuckuck sagt Home Assistant auf Wunsch, ob du zu Hause bist, erkannt am WLAN (ab Werk aus, braucht den eigenen Server).
 - **Neu – Hören:** Wiedergabe- und Pausezeichen, Interpret oder Autor unter dem Titel, schneller Weg zur Wiedergabe und zurück, Musik vom Startbildschirm steuern (lang 4/5/6). „Nächster“ und „Voriger Titel“ am Kopfhörer wechseln bei Musik den Titel.
 - **Geändert – Hören:** 4/6 wechselt Titel oder Kapitel, 1/3 springt 30 s (bisher umgekehrt).
 - **Geändert:** Lautstärke überall nur als große Zahl; Einstellungen, Wetter, Chat, Notizen, Wecker und Schlafenszeit näher an Punkts Gestaltung; „Guten Morgen“ zeigt Uhr, Gruß und Wetter, Termine mit runter. Ein einzelner Wecker wird wie bei Punkt ohne Rückfrage gelöscht.

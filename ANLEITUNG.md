@@ -64,6 +64,7 @@ Punkt Konversation öffnen · Punkt auf einer Nachricht: ganz lesen, nochmals Pu
 **Schreiben:** Annehmen-Taste sendet sofort (im leeren Feld ruft sie an) · Punkt oder runter am Ende: Menü, „Senden an“ steht vorn, dazu Als Entwurf speichern, Empfänger bearbeiten, Vorlage, Konversation löschen · hoch am Anfang: in den Verlauf · Zurück: zur Liste, der Text bleibt als Entwurf · Vorlagen: 0 löscht eine Vorlage (fragt nach)
 **Neue Nachricht:** Nummer eingeben, suchen oder einen Kontakt wählen, ein Druck genügt · weitere Empfänger über „Empfänger bearbeiten“; jeder bekommt eine eigene SMS
 **SMS auf den eigenen Server** (Einstellungen › Sprache und Eingabe, nur mit eingerichtetem Chat, ab Werk aus): legt eine Kopie aller SMS auf deinem Gateway ab, damit sie einen neu aufgesetzten Speicher überstehen. Erkannte Einmalcodes und TANs werden nicht übertragen.
+**Zuhause melden** (Einstellungen › Sprache und Eingabe, nur mit eingerichtetem Chat, ab Werk aus): sagt deinem Server, ob du zu Hause bist, für Home Assistant. Zu Hause mit dem WLAN verbunden einschalten, dieses WLAN gilt dann als Zuhause. „Weg“ gilt nach 3 min ohne dieses WLAN. Bei ausgeschaltetem WLAN bleibt die letzte Meldung stehen. Übertragen wird nur ja oder nein.
 
 ## Chat (nur mit eigenem Server)
 **Liste:** Punkt öffnen · * neu laden · Annehmen-Taste anrufen · ganz unten „Archiv“
