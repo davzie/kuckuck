@@ -29,6 +29,7 @@
     <string name="departures_not_installed">Karten nicht installiert</string>
     <string name="maps_not_installed">Karte nicht installiert</string>
     <string name="all_day">Ganztägig</string>
+    <string name="from">ab %1$s</string>
     <string name="until">bis %1$s</string>
     <string name="no_events">Keine Termine</string>
     <string name="untitled">(ohne Titel)</string>

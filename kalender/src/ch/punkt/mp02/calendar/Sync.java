@@ -153,6 +153,8 @@ final class Sync {
             return null;
         } catch (SecurityException e) {
             return c.getString(R.string.wrong_password);
+        } catch (java.net.UnknownHostException | java.net.ConnectException | java.net.SocketTimeoutException e) {
+            return c.getString(R.string.common_no_connection);
         } catch (Exception e) {
             return c.getString(R.string.no_sync, e.getMessage());
         }

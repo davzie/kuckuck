@@ -4,7 +4,7 @@
 
 Auch auf dem Telefon: App **Helfer › Tastenkürzel**. Gilt für die eigenen Apps von kuckuck (Startbildschirm, Telefon, Kontakte, Nachrichten, Wecker, Notizen ersetzen Punkts Apps).
 
-**Überall gleich:** Punkt = öffnen/bestätigen bzw. Menü · Zurück = eine Ebene hoch · # = neu bzw. suchen · * = neu laden/abgleichen · Löschen: 0 zweimal, in Nachrichten/Notizen/Kontakten/Wecker 0 bzw. Menü „Löschen“ mit Rückfrage (Nein steht zuerst).
+**Überall gleich:** Punkt = öffnen/bestätigen bzw. Menü · Zurück = eine Ebene hoch · # = neu bzw. suchen · * = neu laden/abgleichen · Löschen: 0 zweimal, in Nachrichten/Notizen/Kontakten/Wecker 0 bzw. Menü „Löschen“ mit Rückfrage (Nein steht zuerst, nur bei „Kontakt löschen?“ wie bei Punkt Ja).
 
 ## Ersteinrichtung
 Startet nach dem Aufspielen einmal von selbst (danach: Menü › **Ersteinrichtung**). Zehn Schritte, jeder öffnet die vorhandene Stelle: Zeitzone und Uhrzeit · WLAN · Zuhause (Karten: Adresse eintippen, Punkt sucht, 0 speichert) · Wetter-Orte · Kalender (Apple-ID und App-Passwort) · Kontakte- und Kalender-Abgleich (DAVx5, falls installiert) · Kurzwahl · Wecker und Schlafenszeit · Anki (AnkiWeb-Anmeldung, falls installiert) · Farben.
@@ -40,8 +40,8 @@ Punkt Auswahl zum Anruf (Anrufen, Nachricht senden, Nummer speichern bzw. Kontak
 | Annehmen-Taste kurz | annehmen |
 | Annehmen-Taste lang | annehmen auf Lautsprecher; im Gespräch: Lautsprecher an/aus |
 | Zurück | ablehnen bzw. auflegen |
-| hoch / runter | Lautstärke (beim Klingeln: Auswahl Annehmen/Ablehnen/Klingeln aus) |
-| Punkt | Auswahl öffnen (Lautsprecher, Stumm, Halten, Anruf hinzufügen, Auflegen), dann hoch/runter und Punkt |
+| hoch / runter | Handlung unten wählen: Halten, Lautstärke, Lautsprecher, Stumm, Anruf hinzufügen (beim Klingeln: Klingeln aus, Nachricht senden, Später erinnern, Nummer blockieren) |
+| Punkt | die unten stehende Handlung ausführen · nach „Lautstärke“ stellen hoch/runter die Lautstärke · „Nummer blockieren“ fragt einmal nach |
 | * lang | stumm an/aus |
 | Ziffer, * , # | Tastentöne (z. B. für Ansagen „drücken Sie 1“) |
 | ans Ohr (H) | Bildschirm aus, Tasten gesperrt; herunternehmen = wieder an |
@@ -71,7 +71,7 @@ Karte, Fußwege, Bus und Bahn und Abfahrtstafeln in einer App (früher „Karte�
 GPS nur, solange die App offen ist. Die zuletzt bestimmte Position teilen sich Karten und Wetter (`/sdcard/MP02/ort.txt`), das Zuhause alle Apps (`/sdcard/MP02/zuhause.txt`).
 
 ## Kalender
-hoch/runter Tag · 2/8 Woche · 1/3 Monat · 0 heute · Punkt Tag öffnen · * abgleichen · # im Termin mit Ort: Verbindung dorthin (Karten) · 5 im Termin mit Ort: Ort auf der Karte suchen
+hoch/runter Tag · 2/8 Woche · 1/3 Monat · 0 heute · Punkt Tag öffnen · * abgleichen · # im Termin mit Ort: Verbindung dorthin (Karten) · 5 im Termin mit Ort: Ort auf der Karte suchen · abonnierte Kalender (z. B. Ferien) gibt iCloud nicht heraus, sie fehlen hier
 
 ## Listen
 Punkt öffnen bzw. abhaken · # neuer Eintrag · 0 zweimal Erledigtes entfernen · * neu laden

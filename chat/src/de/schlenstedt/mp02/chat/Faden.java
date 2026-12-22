@@ -107,6 +107,12 @@ final class Faden extends View {
         return true;
     }
 
+    /** Schreibfeld auf oder zu: die untere Kante bleibt stehen, die Nachricht, auf die man antwortet, sichtbar. */
+    @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+        super.onSizeChanged(w, h, ow, oh);
+        if (oh > 0 && w == ow) { oben += oh - h; klemmen(); }
+    }
+
     @Override protected void onDraw(Canvas c) {
         c.drawColor(Punkt.BG);
         if (getWidth() != breite) anordnen();

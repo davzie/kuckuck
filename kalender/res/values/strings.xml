@@ -29,6 +29,7 @@
     <string name="departures_not_installed">Maps not installed</string>
     <string name="maps_not_installed">Maps not installed</string>
     <string name="all_day">All day</string>
+    <string name="from">from %1$s</string>
     <string name="until">until %1$s</string>
     <string name="no_events">No events</string>
     <string name="untitled">(untitled)</string>

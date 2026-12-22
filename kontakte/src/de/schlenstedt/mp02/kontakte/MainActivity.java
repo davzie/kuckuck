@@ -62,7 +62,7 @@ public class MainActivity extends Activity {
         ANRUFEN = "Anrufen", SMS = "Nachricht senden", KURZ = "Kurzwahl festlegen", NEIN = "Abbrechen", JA = "ja",
         TEILEN = "Via SMS teilen", SIM = "Auf Telefon/SIM kopieren";
     static final int LISTE = 0, KONTAKT = 1, NUMMER = 2, TASTE = 3, UEBERSICHT = 4, FRAGE = 5, FORM = 6, EIGENE = 7;
-    int modus, selListe = -1, selKontakt = -1, zurueck;
+    int modus, selListe = -1, selKontakt = -1, selUeber, zurueck;
     List<Kontakt> alle = new ArrayList<>();
     final StringBuilder such = new StringBuilder();
     Kontakt offen;
@@ -125,6 +125,12 @@ public class MainActivity extends Activity {
         super.onResume();
         Punkt.fenster(this);
         laden();
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        if (modus == LISTE) selListe = liste.selected(); // nach Anruf oder dunklem Display an derselben Stelle weiter
+        if (modus == UEBERSICHT) selUeber = liste.selected();
     }
 
     @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) { laden(); }
@@ -245,7 +251,7 @@ public class MainActivity extends Activity {
         form.setVisibility(m == FORM ? View.VISIBLE : View.GONE);
         liste.setVisibility(m == FORM ? View.GONE : View.VISIBLE);
         kopf.setVisibility(View.GONE);
-        if (m == FORM) return;
+        if (m == FORM) { kopf(getString(meine ? R.string.my_number : bearbeiten ? R.string.edit : R.string.new_contact)); return; }
         List<Punkt.Item> it = new ArrayList<>();
         int sel = 0;
         if (m == LISTE) {
@@ -366,7 +372,11 @@ public class MainActivity extends Activity {
 
     // ---------- Aktionen ----------
 
+    /** Der Rohkontakt, der den angezeigten Namen liefert (bei zusammengefuehrten Kontakten), sonst der erste. */
     long rawId(long kontakt) {
+        try (Cursor c = getContentResolver().query(ContentUris.withAppendedId(Contacts.CONTENT_URI, kontakt), new String[]{Contacts.NAME_RAW_CONTACT_ID}, null, null, null)) {
+            if (c != null && c.moveToFirst() && c.getLong(0) > 0) return c.getLong(0);
+        } catch (Exception ignored) { }
         try (Cursor c = getContentResolver().query(RawContacts.CONTENT_URI, new String[]{RawContacts._ID}, RawContacts.CONTACT_ID + "=?", new String[]{"" + kontakt}, null)) {
             if (c != null && c.moveToFirst()) return c.getLong(0);
         } catch (Exception ignored) { }
@@ -605,8 +615,8 @@ public class MainActivity extends Activity {
                 break;
             }
             case BEARBEITEN:
-                zeige(FORM);
                 bearbeiten = true;
+                zeige(FORM);
                 name.setText(offen.name);
                 nr.setText("");
                 nr.setHint(getString(R.string.another_number));

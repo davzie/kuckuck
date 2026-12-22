@@ -7,15 +7,27 @@ final class Ev implements Comparable<Ev> {
     long start, end;
     boolean allDay;
     int rem = -1; // Erinnerung in Minuten vor Beginn, -1 = keine
+    int[] rems = {};  // alle Erinnerungen in Minuten vor Beginn; negativ = danach (ganztaegig: „am Tag um 9 Uhr“)
     String title = "", location = "", cal = "", uid = "";
     // Nur aus Androids Kalenderspeicher (Agenda): Termin-ID, Kalender, Serie, darf geaendert werden
     long id = -1, calId = -1;
     boolean serie, schreibbar;
 
+    /** Zeitpunkte aller Erinnerungen dieses Termins. */
+    long[] erinnerungen() {
+        if (rems.length == 0) return rem < 0 || allDay ? new long[0] : new long[]{start - rem * 60000L};
+        long[] z = new long[rems.length];
+        for (int i = 0; i < z.length; i++) z[i] = start - rems[i] * 60000L;
+        return z;
+    }
+
     JSONObject toJson() throws Exception {
         JSONObject o = new JSONObject();
         o.put("s", start); o.put("e", end); o.put("a", allDay);
         o.put("t", title); o.put("l", location); o.put("c", cal); o.put("u", uid); o.put("r", rem);
+        org.json.JSONArray m = new org.json.JSONArray();
+        for (int x : rems) m.put(x);
+        o.put("m", m);
         return o;
     }
 
@@ -23,6 +35,8 @@ final class Ev implements Comparable<Ev> {
         Ev e = new Ev();
         e.start = o.optLong("s"); e.end = o.optLong("e"); e.allDay = o.optBoolean("a");
         e.title = o.optString("t"); e.location = o.optString("l"); e.cal = o.optString("c"); e.uid = o.optString("u"); e.rem = o.optInt("r", -1);
+        org.json.JSONArray m = o.optJSONArray("m");
+        if (m != null) { e.rems = new int[m.length()]; for (int i = 0; i < e.rems.length; i++) e.rems[i] = m.optInt(i); }
         return e;
     }
 
