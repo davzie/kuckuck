@@ -375,6 +375,8 @@ public final class Punkt {
         public boolean feld;
         /** true: ungewaehlt steht „ueber text“ in einer Zeile (Punkts Einstellungen), gewaehlt ueber klein darueber. */
         public boolean zusammen;
+        /** true: ungewaehlt steht nur ueber da (Punkts Statusmenue: Zustand), gewaehlt ueber klein und weiss, darunter gross text (die Handlung). */
+        public boolean zustand;
         /** Zu zusammen: steht ungewaehlt allein da, wenn „ueber text“ nicht in die Zeile passt oder die Punktskala den Wert schon zeigt. */
         public String kurz;
         /** Vorschlag „Punktskala“: Stand rechts in der Zeile als Punkte (r 3, Abstand 9), nur in der Gestaltung mit Punkten; -1 = keine. */
@@ -693,7 +695,7 @@ public final class Punkt {
                 }
                 if (it.haken != 0) { haken(c, p, w, y - 8 * k, it.haken, k); platz -= 36 * k; }
                 if (it.farbpunkt != 0) platz -= 17 * k;
-                String t = it.zusammen && it.ueber != null ? it.ueber + " " + it.text : it.text;
+                String t = it.zustand && it.ueber != null ? it.ueber : it.zusammen && it.ueber != null ? it.ueber + " " + it.text : it.text;
                 if (it.zusammen && it.kurz != null && (skala || p.measureText(t) > platz)) t = it.kurz;   // lieber ohne Wert als mit abgeschnittenem
                 t = fit(p, t, platz);
                 c.drawText(t, x0, y, p);
