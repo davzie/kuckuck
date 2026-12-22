@@ -23,7 +23,7 @@ import java.util.List;
 /**
  * Einstellungen im Stil des Punkt-Menues. Punkt schaltet die markierte Zeile um oder oeffnet eine Auswahl.
  * Hauptseite wie Punkts Einstellungen; eigene Seiten: Anzeige, Toene (mit Ruhemodus und Wecker), Apps,
- * Sprache und Eingabe (mit Telefonieren). Zurueck fuehrt eine Seite hoch. Gespeichert wird sofort.
+ * Sprache und Eingabe, Anrufe. Zurueck fuehrt eine Seite hoch. Gespeichert wird sofort.
  * Bauteile aus common/: Wertzeilen (Item.zusammen), Punktskala (Item.punkte und Fortschritt), grosse Zahl (Uhrzeit),
  * Menuetitel und Auswahlkreis in Auswahllisten, Rueckfrage (Liste.fragen), Farbpunkte (Item.farbpunkt).
  */
@@ -94,6 +94,8 @@ public class Einstellungen extends Activity {
             it.add(new Punkt.Item(getString(R.string.sounds), null, "s:" + TOENE));
             it.add(new Punkt.Item(getString(R.string.og_apps), null, "s:" + APPS));
             it.add(new Punkt.Item(getString(R.string.language_input), null, "s:" + EINGABE));
+            it.add(new Punkt.Item(getString(R.string.calls), null, "s:" + TELEFON));
+            it.add(new Punkt.Item(getString(R.string.og_voicemail), null, "og:MpVoicemailSettingsActivity"));
             it.add(new Punkt.Item(getString(R.string.og_security), null, "og:Settings$SecurityDashboardActivity"));
             it.add(new Punkt.Item(getString(R.string.og_developer), null, "og:Settings$DevelopmentSettingsActivity"));
             it.add(new Punkt.Item(getString(R.string.og_about), null, "og:Settings$AboutDashboardActivity"));
@@ -145,8 +147,6 @@ public class Einstellungen extends Activity {
                 it.add(wert(getString(R.string.skip_next_alarm), new java.text.SimpleDateFormat("EEEE, HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(next.getTriggerTime())), "wecker"));
         } else if (seite == EINGABE) {
             it.add(wert(getString(R.string.language), getResources().getStringArray(R.array.sprachen)[Sprache.aktuell()], "sprache"));
-            it.add(new Punkt.Item(getString(R.string.calls), null, "s:" + TELEFON));
-            it.add(new Punkt.Item(getString(R.string.og_voicemail), null, "og:MpVoicemailSettingsActivity"));
             it.add(new Punkt.Item(getString(R.string.backup_sms), getString(R.string.backup_sms_sub), "sms"));
             it.add(new Punkt.Item(getString(R.string.og_more), null, "og:Settings$PreferencesDashboardActivity"));
         } else if (seite == TELEFON) {
