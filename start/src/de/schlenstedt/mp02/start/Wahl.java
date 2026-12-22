@@ -61,6 +61,7 @@ final class Wahl {
     static final Set<String> WERKZEUG = new HashSet<>(Arrays.asList(
         "io.github.sspanak.tt9",            // Einstellungen der Tastatur Traditional T9
         "org.chromium.webview_shell",       // WebView Browser Tester
+        "com.iqqijni.dv12key",              // Punkts Tastatur „12Key-Keyboard“ (MP02)
         "com.android.widgetpreview", "com.android.development", "com.android.customlocale2",
         "com.android.quicksearchbox", "com.android.stk"));
 
