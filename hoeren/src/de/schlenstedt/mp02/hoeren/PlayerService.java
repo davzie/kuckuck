@@ -22,12 +22,13 @@ import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.PowerManager;
+import de.schlenstedt.mp02.ui.Punkt;
 import java.util.Locale;
 
 /**
  * Spielt Hoerbuecher und Folgen im Hintergrund, merkt sich die Stelle je Titel.
  * Akku: Bei Dateien auf dem Telefon haelt die App den Prozessor NICHT wach – der Audiochip spielt allein (Offload),
- * der Hauptprozessor schlaeft. Geweckt wird nur gezielt per Wecker: kurz vor Ende einer Datei (Kapitelwechsel)
+ * der Hauptprozessor schlaeft (Ausnahme MP02/msm8909, siehe blockerStart: dort bleibt er beim Abspielen wach). Geweckt wird nur gezielt per Wecker: kurz vor Ende einer Datei (Kapitelwechsel)
  * und zum Schlaf-Timer. Nur beim Streamen bleiben Prozessor und WLAN wach, sonst stockt der Empfang.
  * Lebenszyklus (Android 8): Die App bindet den Dienst, solange sie sichtbar ist. Beim Abspielen startet er sich selbst
  * als Vordergrunddienst; nach einer Pause des Nutzers ist er wieder ein gewoehnlicher Dienst, den Android im
@@ -105,8 +106,15 @@ public class PlayerService extends Service {
         });
         wifi = ((WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE)).createWifiLock(WifiManager.WIFI_MODE_FULL, "hoeren");
         wifi.setReferenceCounted(false);
-        blockerStart();
+        if (einOffload()) blockerStart();
         h.postDelayed(tick, 10000);
+    }
+
+    /** Nur das MP02 (msm8909) hat den Fehler. Andere Telefone spielen Dateien weiter stromsparend ueber den Audiochip. */
+    private static boolean einOffload() {
+        if (Punkt.MP02) return true;
+        try { return "msm8909".equals(Class.forName("android.os.SystemProperties").getMethod("get", String.class).invoke(null, "ro.board.platform")); }
+        catch (Exception e) { return false; }
     }
 
     /**
@@ -154,13 +162,16 @@ public class PlayerService extends Service {
 
     // ---------- Steuerung ----------
 
-    void open(Lib.Track t) {
+    void open(Lib.Track t) { open(t, false); }
+
+    /** weiter = "Weiterhoeren" oder Schlafenszeit: auch ein Musikalbum setzt an der gespeicherten Stelle fort. */
+    void open(Lib.Track t, boolean weiter) {
         if (track != null && track.key.equals(t.key)) { if (!playing()) play(); return; }
         save();
         track = t;
-        // Music albums (key "m:") always start fresh from track 1 - resuming mid-track is unexpected for music.
+        // Music albums (key "m:") start fresh from track 1 when chosen from the list - resuming mid-track is unexpected for music.
         // Audiobooks ("b:"), podcasts and radio ("r:") keep their saved position.
-        boolean fresh = Lib.live(t) || t.key.startsWith("m:");
+        boolean fresh = Lib.live(t) || (t.key.startsWith("m:") && !weiter);
         String[] p = (fresh ? "0:0" : pos.getString(t.key, "0:0")).split(":");
         int i = 0; long ms = 0;
         try { i = Integer.parseInt(p[0]); ms = Long.parseLong(p[1]); } catch (Exception ignored) { }
@@ -177,9 +188,8 @@ public class PlayerService extends Service {
         error = "";
         mp = new MediaPlayer();
         boolean stream = track.uris[i].startsWith("http");
-        // Local playback runs via PCM (the offload output is held by blockerStart()), so the CPU must stay
-        // awake for local files too, not only while streaming.
-        mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
+        // With the holder (blockerStart(), msm8909 only) local files run via PCM, so the CPU must stay awake for them too.
+        if (stream || blocker != null) mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
         mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
         final long seekTo = startMs;
         mp.setOnPreparedListener(m -> {
@@ -367,6 +377,7 @@ public class PlayerService extends Service {
         PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class).putExtra("player", true), PendingIntent.FLAG_UPDATE_CURRENT);
         return new Notification.Builder(this, "hoeren")
             .setSmallIcon(android.R.drawable.ic_media_play)
+            .setCategory(Notification.CATEGORY_TRANSPORT) // Startbildschirm: Wiedergabe ist keine wartende Benachrichtigung
             .setContentTitle(track == null ? "" : track.title)
             .setContentText(playing() ? getString(R.string.playing_speed, String.format(Locale.getDefault(), "%.1f", speed)) : getString(R.string.paused))
             .setContentIntent(pi)
