@@ -5,7 +5,7 @@ Erwartet: Kontakte und Kalender von kuckuck sind aufgespielt (-g), der Emulator 
 import subprocess, sys, os, re, time, shutil, urllib.request, json, base64, glob
 ADB, GER, ORT = sys.argv[1:4]
 if not GER.startswith('emulator-'): sys.exit('nur im Emulator')
-K, PORT = 'de.schlenstedt.mp02.kontakte', 8765
+K, PORT = 'de.schlenstedt.mp02.kontakte', int(os.environ.get('PORT', 8765))
 KARTEN = ORT + '/karten'
 CON = 'content://com.android.contacts/'
 TYP = 'de.schlenstedt.mp02.icloud'
@@ -112,9 +112,12 @@ try:
     if fehler: sys.exit('Ausgangszustand nicht sauber, Abbruch')
     pruefe('Schreiben ist am Anfang aus', stand().get('schreiben') != 'true')
     alt('Ada Müller-Lüdenscheidt', '+49 170 1000001', stern=1); b1 = alt('Bea Doppelt', '0170 1000004'); b2 = alt('Beate D.', '0170 1000005'); b3 = alt('Bea', '+49 170 1000004')
-    # wie beim Zusammenfuehren am 22.12.: doppelte Nummer beim dritten Eintrag entfernt, ein Name als namensgebend gesetzt
+    # wie beim Zusammenfuehren von Hand: doppelte Nummer beim dritten Eintrag entfernt, ein Name als namensgebend gesetzt
     sh(f"content delete --uri {CON}data --where " + q(f"raw_contact_id={b3} AND mimetype='vnd.android.cursor.item/phone_v2'")); setze('data', f"raw_contact_id={b2} AND mimetype='vnd.android.cursor.item/name'", is_super_primary=1)
     alt('Leo', '0170 1000006', jetzt='Leo Dresden'); alt('Leo', '0170 1000007'); alt('Nur Hier', '0170 9999999')
+    # selbst angelegt, steht genauso in iCloud, hat hier aber eine Notiz: bleibt
+    eigen = alt('Person 000', '0171 2000000'); neu('data', raw_contact_id=int(eigen), mimetype='vnd.android.cursor.item/note', data1='Notiz nur hier')
+    sh('sqlite3 /data/data/com.android.providers.contacts/databases/contacts2.db ' + q(f"update raw_contacts set sourceid=null where _id={eigen}"))
     setze('aggregation_exceptions', '1=1', type=1, raw_contact_id1=int(b1), raw_contact_id2=int(b2))
     for b in (b1, b2): setze('aggregation_exceptions', '1=1', type=1, raw_contact_id1=int(b), raw_contact_id2=int(b3))
     vorher = {f: open(f, 'rb').read() for f in glob.glob(KARTEN + '/*')}
@@ -131,7 +134,7 @@ try:
     d = lies('contacts', ['display_name'], '_id=' + a[h['U-DUP1'][0]][0]); pruefe('gewaehlter Name bleibt', d == [['Beate D.']], d)
     pruefe('Umbenennung umgezogen und wartet', h['U-LEO1'][1] == 'Leo Dresden' and h['U-LEO1'][3] == '1' and h['U-LEO2'][1] == 'Leo' and s.get('wartet') == '1', (h['U-LEO1'], s))
     rest = [x for x in lies('raw_contacts', ['display_name', 'account_type'], 'deleted=0') if x[1] == 'NULL']
-    pruefe('alte Eintraege weg, „Nur Hier“ bleibt', rest == [['Nur Hier', 'NULL']], rest)
+    pruefe('alte Eintraege weg, „Nur Hier“ und der mit eigener Notiz bleiben', rest == [['Nur Hier', 'NULL'], ['Person 000', 'NULL']], rest)
     pruefe('Sicherungen beider Seiten da', len([x for x in sh(f'ls /sdcard/Android/data/{K}/files/sicherung').split() if x.startswith(('icloud', 'telefon'))]) == 2)
     pruefe('iCloud unveraendert', not zugriffe(0) and vorher == {f: open(f, 'rb').read() for f in glob.glob(KARTEN + '/*')})
 
@@ -206,6 +209,10 @@ try:
     lauf(); waehle(0, ja=1); pruefe('bestaetigt: 5 in iCloud geloescht', not any(os.path.exists(f'{KARTEN}/U-{i:03}.vcf') for i in range(3, 8)) and stand().get('weg') == '0', stand())
     t = sh('dumpsys jobscheduler'); t = t[t.find('/51: '):][:2500]; m = re.search(r'(?:latency|delay|Minimum latency)[^\n]*', t); pruefe('naechster Lauf geplant, kein 4-Stunden-Takt', '/51: ' in sh('dumpsys jobscheduler') and 'PERIODIC' not in t.split('JOB #')[0], m and m[0])
     ab = protokoll_n(); lauf(); pruefe('Ruhelauf: Stand gleich, keine Liste geholt', not zugriffe(ab) and not [z for z in open(ORT + '/protokoll.txt').readlines()[ab:] if z.startswith('REPORT')])
+    frisch('Nie Gesendet', '0170 7000003'); setze('data', f"raw_contact_id={hier()['U-011'][0]} AND mimetype='vnd.android.cursor.item/name'", data1='Nur Hier Umbenannt')
+    n = len(hier()); seite(); taste(RUNTER); taste(RUNTER); taste(PUNKT); taste(RUNTER); taste(PUNKT); time.sleep(4)
+    rest = sorted(x[0] for x in lies('raw_contacts', ['display_name', 'account_type'], 'deleted=0') if x[1] == 'NULL')
+    pruefe('Ausschalten: iCloud-Kontakte weg, Ungesendetes bleibt am Telefon', n > 20 and not hier() and rest == ['Nie Gesendet', 'Nur Hier', 'Nur Hier Umbenannt', 'Person 000'], rest)
     t = sh(f'logcat -d -b crash'); pruefe('kein Absturz', K not in t, t[-1500:])
 finally:
     srv.terminate()
