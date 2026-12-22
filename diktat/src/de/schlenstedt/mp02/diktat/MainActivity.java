@@ -83,7 +83,7 @@ public class MainActivity extends Activity {
 
     void fill(int sel) {
         List<Punkt.Item> it = new ArrayList<>();
-        it.add(new Punkt.Item(getString(R.string.new_recording), getString(R.string.dot_starts), null));
+        it.add(new Punkt.Item(getString(R.string.new_recording), null, null));
         SimpleDateFormat df = new SimpleDateFormat(getString(R.string.date_time_pattern), Locale.getDefault());
         for (File f : dateien()) it.add(new Punkt.Item(df.format(new Date(f.lastModified())), dauer(f) + " · " + (f.length() / 1024) + " KB", f));
         liste.set(it, sel);

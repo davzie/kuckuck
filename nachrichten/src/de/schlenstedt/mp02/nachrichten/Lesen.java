@@ -6,6 +6,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.view.View;
+import de.schlenstedt.mp02.ui.Faden;
 import de.schlenstedt.mp02.ui.Punkt;
 import java.util.ArrayList;
 import java.util.List;
