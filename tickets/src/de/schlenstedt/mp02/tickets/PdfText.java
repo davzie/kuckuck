@@ -25,6 +25,14 @@ final class PdfText {
         try { return new Dok(pdf).text(seiten); } catch (Exception | StackOverflowError e) { return ""; }
     }
 
+    /** Eingebettetes Bild: Helligkeit 0–255 je Punkt. */
+    static final class Bild { final int w, h; final byte[] hell; Bild(int w, int h, byte[] hell) { this.w = w; this.h = h; this.hell = hell; } }
+
+    /** Ungefaehr quadratische Bilder im PDF, unveraendert wie eingebettet: Die Bahn legt den Aztec-Code so ab. */
+    static List<Bild> bilder(byte[] pdf) {
+        try { return new Dok(pdf).bilder(); } catch (Exception | StackOverflowError | OutOfMemoryError e) { return new ArrayList<>(); }
+    }
+
     // ---------- Werte: Double, Boolean, null, Map, List und diese ----------
     private static final class Ref { final int nr; Ref(int n) { nr = n; } @Override public int hashCode() { return nr; } @Override public boolean equals(Object o) { return o instanceof Ref && ((Ref) o).nr == nr; } }
     private static final class Name { final String s; Name(String s) { this.s = s; } }
@@ -237,6 +245,54 @@ final class PdfText {
                 if (b == null) return null;
             }
             return b;
+        }
+
+        List<Bild> bilder() {
+            List<Bild> l = new ArrayList<>();
+            for (Integer nr : new java.util.TreeSet<>(objekte.keySet())) {
+                Obj o = objekte.get(nr);
+                Map<?, ?> d = map(o.wert);
+                if (d == null || !"Image".equals(name(wert(d.get("Subtype"))))) continue;
+                int w = (int) zahl(wert(d.get("Width"))), h = (int) zahl(wert(d.get("Height"))), bit = (int) zahl(wert(d.get("BitsPerComponent")));
+                if (bit == 0) bit = 1; // ImageMask darf die Angabe weglassen
+                if (w < 15 || h < 15 || w > 1500 || h > 1500 || Math.abs(w - h) * 5 > w || bit != 1 && bit != 8) continue;
+                byte[] b = entpackt(o);
+                if (b == null) continue;
+                Object p = wert(d.get("DecodeParms"));
+                if (p instanceof List) p = ((List<?>) p).isEmpty() ? null : wert(((List<?>) p).get(((List<?>) p).size() - 1));
+                int vor = map(p) == null ? 1 : (int) zahl(wert(map(p).get("Predictor"))), farben = Math.max(1, map(p) == null ? 0 : (int) zahl(wert(map(p).get("Colors"))));
+                if (vor == 2) continue;
+                if (vor < 10) farben = bit == 8 && b.length >= 3 * w * h ? 3 : 1;
+                int zeile = (w * farben * bit + 7) / 8;
+                if (vor >= 10) b = ungefiltert(b, zeile, h, Math.max(1, farben * bit / 8));
+                if (b.length < zeile * h) continue;
+                byte[] hell = new byte[w * h];
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
+                    hell[y * w + x] = bit == 8 ? b[y * zeile + x * farben] : (byte) ((b[y * zeile + (x * farben >> 3)] >> (7 - (x * farben & 7)) & 1) * 255);
+                l.add(new Bild(w, h, hell));
+            }
+            return l;
+        }
+
+        /** PNG-Zeilenfilter (Predictor 10–15) zuruecknehmen. */
+        private static byte[] ungefiltert(byte[] b, int zeile, int h, int abstand) {
+            byte[] r = new byte[zeile * h];
+            for (int y = 0; y < h && (y + 1) * (zeile + 1) <= b.length; y++) {
+                int art = b[y * (zeile + 1)];
+                for (int i = 0; i < zeile; i++) {
+                    int links = i >= abstand ? r[y * zeile + i - abstand] & 255 : 0, oben = y > 0 ? r[(y - 1) * zeile + i] & 255 : 0;
+                    int ecke = i >= abstand && y > 0 ? r[(y - 1) * zeile + i - abstand] & 255 : 0, plus = 0;
+                    if (art == 1) plus = links;
+                    else if (art == 2) plus = oben;
+                    else if (art == 3) plus = (links + oben) / 2;
+                    else if (art == 4) {
+                        int p = links + oben - ecke, a = Math.abs(p - links), c = Math.abs(p - oben), e = Math.abs(p - ecke);
+                        plus = a <= c && a <= e ? links : c <= e ? oben : ecke;
+                    }
+                    r[y * zeile + i] = (byte) (b[y * (zeile + 1) + 1 + i] + plus);
+                }
+            }
+            return r;
         }
 
         private void seiten(Map<?, ?> n, int tiefe, List<Map<?, ?>> l) {

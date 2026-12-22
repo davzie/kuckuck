@@ -26,19 +26,24 @@ final class PdfImport {
         File[] olds = dir(c).listFiles();
         if (olds != null) for (File old : olds) { Pass o = Pass.read(old); if (o != null) da.add(o.message); }
         int neu = 0, alt = 0;
-        Reise reise = null;
-        try (android.os.ParcelFileDescriptor fd = android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY);
+        byte[] roh;
+        try (FileInputStream in = new FileInputStream(f)) { roh = Pass.readAll(in); } catch (Exception | OutOfMemoryError e) { return 0; }
+        // Erst die eingebetteten Bilder: genau und schnell. Nur wenn dort kein Code steckt, die Seiten rechnen.
+        java.util.List<com.google.zxing.Result> codes = new java.util.ArrayList<>();
+        try { for (PdfText.Bild b : PdfText.bilder(roh)) { com.google.zxing.Result r = Seite.bild(b); if (r != null) codes.add(r); } } catch (OutOfMemoryError e) { /* dann die Seiten */ }
+        if (codes.isEmpty()) try (android.os.ParcelFileDescriptor fd = android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY);
              android.graphics.pdf.PdfRenderer pdf = new android.graphics.pdf.PdfRenderer(fd)) {
-            for (int i = 0; i < Math.min(4, pdf.getPageCount()); i++) {
-                com.google.zxing.Result r = seite(pdf, i);
-                if (r == null) continue;
-                if (!da.add(r.getText())) { alt++; continue; }
-                if (reise == null) try (FileInputStream in = new FileInputStream(f)) { reise = Reise.lesen(PdfText.lesen(Pass.readAll(in), 4), java.time.LocalDate.now()); }
-                if (mail && Uic.bahnCard(r.getText()) == null && reise.bis != null && reise.bis.plusDays(14).isBefore(java.time.LocalDate.now())) continue;
-                String fmt = r.getBarcodeFormat() == BarcodeFormat.AZTEC ? "PKBarcodeFormatAztec" : "PKBarcodeFormatQR";
-                if (Pass.ausPdf(new File(dir(c), System.currentTimeMillis() + "_p" + i + ".pkpass"), titel, fmt, r.getText(), reise)) neu++;
-            }
+            for (int i = 0; i < Math.min(4, pdf.getPageCount()); i++) { com.google.zxing.Result r = seite(pdf, i); if (r != null) codes.add(r); }
         } catch (Exception | OutOfMemoryError e) { /* kaputt oder mit Kennwort: wie ohne Code */ }
+        Reise reise = null;
+        for (int i = 0; i < codes.size(); i++) {
+            com.google.zxing.Result r = codes.get(i);
+            if (!da.add(r.getText())) { alt++; continue; }
+            if (reise == null) reise = Reise.lesen(PdfText.lesen(roh, 4), java.time.LocalDate.now());
+            if (mail && Uic.bahnCard(r.getText()) == null && reise.bis != null && reise.bis.plusDays(14).isBefore(java.time.LocalDate.now())) continue;
+            String fmt = r.getBarcodeFormat() == BarcodeFormat.AZTEC ? "PKBarcodeFormatAztec" : "PKBarcodeFormatQR";
+            if (Pass.ausPdf(new File(dir(c), System.currentTimeMillis() + "_p" + i + ".pkpass"), titel, fmt, r.getText(), reise)) neu++;
+        }
         return neu > 0 ? neu : alt > 0 ? -1 : 0;
     }
 
