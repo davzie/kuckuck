@@ -47,7 +47,8 @@ import org.json.JSONObject;
 /**
  * Chat: Signal, Telegram & Co. ueber die eigene Matrix-Gateway, im Stil der Nachrichten-App.
  *
- * Liste: Gespraeche, neueste oben, Zaehler fuer Ungelesenes. Punkt oeffnet.
+ * Liste: Gespraeche, neueste oben, Zaehler fuer Ungelesenes. Punkt oeffnet. Letzte Zeile „Archiv“ (falls es
+ * archivierte gibt): eigene Liste, Zurueck fuehrt zur Chatliste. Archivierte zaehlen und melden sich nicht.
  * Gespraech: hoch/runter von Nachricht zu Nachricht (oben: aeltere laden), unten raus oder # = schreiben,
  * * = Spraakbericht aufnehmen, Punkt = Aktionen (abspielen, Bild ansehen, antworten). Zurueck = Liste.
  * Schreiben: Punkt sendet, Zurueck behaelt den Entwurf.
@@ -70,6 +71,8 @@ public class MainActivity extends Activity {
     Anzeige anzeige;
     ImageView bild;
     int modus = LISTE;
+    static final Object ARCHIV = new Object();   // Marke der Zeile „Archiv“
+    boolean archiv;                              // die Liste zeigt das Archiv
 
     // Zustand
     JSONArray raeume = new JSONArray();
@@ -156,6 +159,7 @@ public class MainActivity extends Activity {
         String r = i.getStringExtra("raum");
         gw = Gw.laden(this);
         if (gw == null) return;
+        archiv = false;
         if (r != null) oeffnen(r, i.getStringExtra("name")); else { raum = null; zeige(LISTE); }
     }
 
@@ -303,21 +307,34 @@ public class MainActivity extends Activity {
         Zeilen.Z alt = zeilen.current();
         Object altTag = alt == null ? null : alt.tag;
         List<Zeilen.Z> l = new ArrayList<>();
-        int sel = 0, ungelesen = 0;
-        for (int i = 0; i < raeume.length(); i++) { JSONObject r = raeume.optJSONObject(i); if (r != null) ungelesen += Math.max(0, r.optInt("unread")); }
+        int sel = 0, ungelesen = 0, archivierte = 0;
+        for (int i = 0; i < raeume.length(); i++) { JSONObject r = raeume.optJSONObject(i); if (r == null) continue; if (r.optBoolean("archived")) archivierte++; else ungelesen += Math.max(0, r.optInt("unread")); }
+        if (archivierte == 0) archiv = false;
         Melder.zaehler(this, ungelesen);
         for (int i = 0; i < raeume.length(); i++) {
             JSONObject r = raeume.optJSONObject(i);
             if (r == null) continue;
             String id = r.optString("id");
             dienste.put(id, r.optString("service"));
+            if (r.optBoolean("archived") != archiv) continue;
             String sub = dienst(r.optString("service")) + (r.optLong("ts") > 0 ? " · " + wann(r.optLong("ts")) : "") + " · " + vorschau(r.optString("preview"));
             boolean entwurf = entwuerfe.get(id) != null && !entwuerfe.get(id).trim().isEmpty();
             if (id.equals(altTag)) sel = l.size();
             l.add(new Zeilen.Z(de.schlenstedt.mp02.ui.Kontakte.name(this, r.optString("name")), sub, r.optInt("unread"), entwurf, id));
         }
+        if (!archiv && archivierte > 0) {
+            if (altTag == ARCHIV) sel = l.size();
+            l.add(new Zeilen.Z(getString(R.string.archive), null, 0, false, ARCHIV));
+        }
         if (l.isEmpty()) l.add(new Zeilen.Z(getString(R.string.no_chats), null, 0, false, null));
         zeilen.set(l, sel, -1);
+    }
+
+    /** Zwischen Chatliste und Archiv wechseln; zurueck steht die Auswahl wieder auf „Archiv“. */
+    void archivZeigen(boolean a) {
+        archiv = a;
+        zeilen.set(java.util.Collections.singletonList(new Zeilen.Z("", null, 0, false, a ? null : ARCHIV)), 0, -1);
+        zeigeListe();
     }
 
     /** Anruftaste/„Anrufen“: Nummer aus den Kontakten (oder der Name ist selbst eine Nummer). */
@@ -720,10 +737,12 @@ public class MainActivity extends Activity {
                     case KeyEvent.KEYCODE_DPAD_UP: zeilen.move(-1); return true;
                     case KeyEvent.KEYCODE_DPAD_DOWN: zeilen.move(1); return true;
                     case KeyEvent.KEYCODE_STAR: ladeListe(); melde(getString(R.string.refreshing)); return true;
-                    case KeyEvent.KEYCODE_CALL: { Zeilen.Z z = zeilen.current(); if (z != null && z.tag != null) anrufen(z.text); return true; }
+                    case KeyEvent.KEYCODE_CALL: { Zeilen.Z z = zeilen.current(); if (z != null && z.tag instanceof String) anrufen(z.text); return true; }
+                    case KeyEvent.KEYCODE_BACK: if (!archiv) break; archivZeigen(false); return true;
                     case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: {
                         Zeilen.Z z = zeilen.current();
-                        if (z != null && z.tag != null) oeffnen((String) z.tag, z.text);
+                        if (z != null && z.tag == ARCHIV) archivZeigen(true);
+                        else if (z != null && z.tag != null) oeffnen((String) z.tag, z.text);
                         return true;
                     }
                 }

@@ -55,7 +55,7 @@ public final class Melder extends JobService {
             for (int i = 0; r != null && i < r.length(); i++) {
                 JSONObject o = r.getJSONObject(i);
                 int n = o.optInt("unread");
-                if (n <= 0) continue;
+                if (n <= 0 || o.optBoolean("archived")) continue;   // Archivierte bleiben still
                 summe += n; gespraeche++;
                 if (o.optLong("ts") > neuste) { neuste = o.optLong("ts"); wer = de.schlenstedt.mp02.ui.Kontakte.name(c, o.optString("name")); was = MainActivity.vorschau(c, o.optString("preview")); raum = o.optString("id"); }
             }

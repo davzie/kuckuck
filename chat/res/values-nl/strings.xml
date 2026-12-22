@@ -6,6 +6,7 @@
     <string name="no_access">Geen toegang (token)</string>
     <string name="blocked_by_access">Geblokkeerd door Cloudflare Access</string>
     <string name="no_connection">Geen verbinding</string>
+    <string name="archive">Archief</string>
     <string name="no_chats">Geen gesprekken</string>
     <string name="voice_message">Spraakbericht</string>
     <string name="photo">Foto</string>
