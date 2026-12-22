@@ -41,6 +41,7 @@ public class Anruf extends Activity {
     /** Anruftaste beim Klingeln gehalten: annehmen und, sobald das Gespraech steht, auf Lautsprecher. */
     boolean lautSoll;
     final Runnable neu = () -> { if (tafel != null) zeigen(); };
+    final Runnable horcher = () -> runOnUiThread(neu);
     final Runnable schluss = this::finishAndRemoveTask;
     final Runnable takt = () -> { if (tafel != null) zeigen(); };
     final Runnable lautWeg = () -> { wahl = false; if (tafel != null) { tafel.laut = -1; tafel.invalidate(); } };
@@ -62,7 +63,7 @@ public class Anruf extends Activity {
             R.string.volume, R.string.send_message, R.string.remind_later, R.string.block_number, R.string.bluetooth};
         for (int i = 0; i < k.length; i++) tafel.namen.put(k[i], getString(t[i]));
         setContentView(tafel);
-        Dienst.horcher = () -> runOnUiThread(neu);
+        Dienst.horcher = horcher;
     }
 
     @Override protected void onStart() { super.onStart(); vorn = true; Punkt.fenster(this); zeigen(); }
@@ -72,7 +73,8 @@ public class Anruf extends Activity {
     @Override protected void onStop() { vorn = false; tafel.removeCallbacks(takt); super.onStop(); }
 
     @Override protected void onDestroy() {
-        Dienst.horcher = null;
+        // nur den eigenen abmelden: bei einem neuen Anruf gleich nach dem Ende ist der neue Bildschirm schon angemeldet
+        if (Dienst.horcher == horcher) Dienst.horcher = null;
         tafel.removeCallbacks(takt);
         tafel.removeCallbacks(schluss);
         tafel.removeCallbacks(weg);
