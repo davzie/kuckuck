@@ -165,7 +165,7 @@ public class Einstellungen extends Activity {
         } else if (seite == AUSWAHL) {
             for (int i = 0; i < wahlWerte.length; i++) {
                 Punkt.Item w = new Punkt.Item(wahlWerte[i], null, "w" + i);
-                if (i == wahlJetzt) w.haken = 2;   // der geltende Wert
+                w.haken = i == wahlJetzt ? 2 : 1;   // gefuellter Kreis = geltender Wert, Ring = die anderen
                 if ("akzent".equals(wahlKey)) w.farbpunkt = Punkt.AKZENTE[i];
                 it.add(w);
             }
