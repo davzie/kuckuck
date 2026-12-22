@@ -371,6 +371,8 @@ public final class Punkt {
         public int pfeil, kreis;
         /** Auswahlkreis rechts, wie bei Punkt: 0 = keiner, 1 = leer, 2 = ausgewaehlt. */
         public int haken;
+        /** Wiedergabe rechts in der Zeile (siehe Zeichen.wiedergabe): 0 = keine, 1 = laeuft, 2 = Pause. */
+        public int wiedergabe;
         /** Eingabefeld: ist die Zeile gewaehlt, zeichnet die App dort ein Textfeld (Text bleibt leer). */
         public boolean feld;
         /** true: ungewaehlt steht „ueber text“ in einer Zeile (Punkts Einstellungen), gewaehlt ueber klein darueber. */
@@ -484,6 +486,15 @@ public final class Punkt {
             l.add(new Item(nein != null ? nein : t("Nein", "No"))); l.add(new Item(ja != null ? ja : t("Ja", "Yes")));
             set(l, 0);
             this.frage = frage;
+        }
+
+        /** Dieselbe Liste mit neuen Werten: kein Bildschirmwechsel, Auswahl und Lage bleiben (Formulare). */
+        public void auffrischen(List<Item> list) {
+            items.clear();
+            items.addAll(list);
+            sel = Math.max(0, Math.min(sel, items.size() - 1));
+            if (!verlauf.isEmpty()) verlauf.set(verlauf.size() - 1, zeichen(list));
+            invalidate();
         }
 
         public int selected() { return sel; }
@@ -656,7 +667,8 @@ public final class Punkt {
                     y = top + FOCUS_H * k * 0.74f;
                     p.setTextSize(FOCUS_T * k); p.setColor(FG);
                     if (it.haken != 0) haken(c, p, w, y - 14 * k, it.haken, k);
-                    float tb = w - FOCUS_X - 6 - (it.haken != 0 ? 36 * k : 0) - (it.farbpunkt != 0 ? 20 * k : 0);
+                    if (it.wiedergabe != 0) Zeichen.wiedergabe(c, p, w - 13 * k - Zeichen.wiedergabeBreite(ROW_T * k), y - 6 * k, ROW_T * k, it.wiedergabe == 1);
+                    float tb = w - FOCUS_X - 6 - (it.haken != 0 || it.wiedergabe != 0 ? 36 * k : 0) - (it.farbpunkt != 0 ? 20 * k : 0);
                     if (!it.feld) titel(c, it.text, FOCUS_X, y, tb);
                     if (it.farbpunkt != 0) farbpunkt(c, FOCUS_X + Math.min(p.measureText(it.text), tb), y - FOCUS_T * k * 0.33f, 6 * k, it.farbpunkt);
                     if (it.sub != null && !it.sub.isEmpty()) unterzeile(c, it.sub, w, y);
@@ -683,6 +695,7 @@ public final class Punkt {
                     Zeichen.punkte(c, p, w - 6 * k - pb, y - ROW_T * k * 0.3f, it.punkte, it.punkteMax, 3 * k, 9 * k); platz -= pb + 12 * k;
                 }
                 if (it.haken != 0) { haken(c, p, w, y - 8 * k, it.haken, k); platz -= 36 * k; }
+                if (it.wiedergabe != 0) { Zeichen.wiedergabe(c, p, w - 13 * k - Zeichen.wiedergabeBreite(ROW_T * k), y, ROW_T * k, it.wiedergabe == 1); platz -= 36 * k; }
                 if (it.farbpunkt != 0) platz -= 17 * k;
                 String t = it.zusammen && it.ueber != null ? it.ueber + " " + it.text : it.text;
                 if (it.zusammen && it.kurz != null && (skala || p.measureText(t) > platz)) t = it.kurz;   // lieber ohne Wert als mit abgeschnittenem

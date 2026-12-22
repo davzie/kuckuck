@@ -14,6 +14,7 @@ import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
+import android.media.MediaMetadata;
 import android.media.PlaybackParams;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
@@ -31,7 +32,7 @@ import java.util.Locale;
  * der Hauptprozessor schlaeft (Ausnahme MP02/msm8909, siehe blockerStart: dort bleibt er beim Abspielen wach). Geweckt wird nur gezielt per Wecker: kurz vor Ende einer Datei (Kapitelwechsel)
  * und zum Schlaf-Timer. Nur beim Streamen bleiben Prozessor und WLAN wach, sonst stockt der Empfang.
  * Lebenszyklus (Android 8): Die App bindet den Dienst, solange sie sichtbar ist. Beim Abspielen startet er sich selbst
- * als Vordergrunddienst; nach einer Pause des Nutzers ist er wieder ein gewoehnlicher Dienst, den Android im
+ * als Vordergrunddienst; zehn Minuten nach einer Pause des Nutzers ist er wieder ein gewoehnlicher Dienst, den Android im
  * Hintergrund beenden darf – die Stelle ist dann gespeichert, "Weiterhoeren" setzt dort fort.
  * Kurze Unterbrechung (Anruf, Navigationsansage): nur anhalten, Vordergrund und Audiofokus behalten, danach weiter.
  */
@@ -105,7 +106,12 @@ public class PlayerService extends Service {
             @Override public void onSkipToPrevious() { seek(-30000); }
             @Override public void onFastForward() { seek(30000); }
             @Override public void onRewind() { seek(-30000); }
+            // Startbildschirm, lange Taste 4 / 6: wie 4 / 6 im Player
+            @Override public void onCustomAction(String was, android.os.Bundle b) {
+                if ("titel_vor".equals(was)) chapter(1); else if ("titel_zurueck".equals(was)) chapter(-1);
+            }
         });
+        session.setSessionActivity(zumPlayer());
         wifi = ((WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE)).createWifiLock(WifiManager.WIFI_MODE_FULL, "hoeren");
         wifi.setReferenceCounted(false);
         halter = einOffload();
@@ -251,7 +257,7 @@ public class PlayerService extends Service {
         if (!musik && !buch) return;
         new Thread(() -> {
             String s = Lib.interpret(t.uris[i], buch);
-            if (!s.isEmpty()) h.post(() -> { if (track == t && idx == i) interpret = s; });
+            if (!s.isEmpty()) h.post(() -> { if (track == t && idx == i) { interpret = s; update(); } });
         }, "interpret").start();
     }
 
@@ -276,7 +282,23 @@ public class PlayerService extends Service {
         update();
     }
 
+    /** Wie lange nach einer Pause der Dienst im Vordergrund bleibt: solange beendet Android ihn nicht, und vom Startbildschirm geht es sofort weiter. */
+    static final long NACHLAUF_MS = 10 * 60000L;
+    private final Runnable vordergrundWeg = () -> { if (!playing()) stopForeground(false); };
+
+    /** Etwas laeuft oder ist nur angehalten (nicht am Ende, kein Fehler). */
+    boolean aktiv() { return track != null && error.isEmpty() && session.isActive(); }
+
+    /** Was gerade zu hoeren ist: bei Musik das Stueck, sonst Buch, Folge oder Sender. */
+    String titel() { return track == null ? "" : track.key.startsWith("m:") ? track.names[idx] : track.title; }
+    String vonWem() { return track == null ? "" : !interpret.isEmpty() ? interpret : track.sub == null ? "" : track.sub; }
+
+    private PendingIntent zumPlayer() {
+        return PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class).putExtra("player", true), PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
     void play() {
+        h.removeCallbacks(vordergrundWeg);
         if (mp == null) { if (track != null) load(idx, Lib.live(track) ? 0 : gespeichert(), true); return; } // z. B. Sender nach Pause
         wantPlay = true;
         if (!prepared) return;
@@ -311,7 +333,7 @@ public class PlayerService extends Service {
         am.abandonAudioFocusRequest(afr);
         if (track != null && Lib.live(track)) release(); // Sender: Verbindung nicht im Hintergrund weiter puffern lassen
         if (wifi.isHeld()) wifi.release();
-        stopFg();
+        angehalten();
         update();
     }
 
@@ -399,7 +421,17 @@ public class PlayerService extends Service {
         if (wifi.isHeld()) wifi.release();
     }
 
+    /** Nach einer Pause: Ausgabe freigeben, aber noch eine Weile im Vordergrund bleiben (kein Wachhalter, kostet nichts). */
+    private void angehalten() {
+        h.removeCallbacks(blockerStop);
+        h.postDelayed(blockerStop, 30000);
+        h.removeCallbacks(vordergrundWeg);
+        h.postDelayed(vordergrundWeg, NACHLAUF_MS);
+        if (track != null) ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(1, note());
+    }
+
     private void stopFg() {
+        h.removeCallbacks(vordergrundWeg);
         h.removeCallbacks(blockerStop);
         h.postDelayed(blockerStop, 30000);
         stopForeground(false);
@@ -407,7 +439,13 @@ public class PlayerService extends Service {
         if (track != null) ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(1, note());
     }
 
+    private String gemeldet = "";
     private void update() {
+        String neu = titel() + "\n" + vonWem();
+        if (!neu.equals(gemeldet)) {
+            gemeldet = neu;
+            session.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, titel()).putString(MediaMetadata.METADATA_KEY_ARTIST, vonWem()).build());
+        }
         session.setPlaybackState(new PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_FAST_FORWARD | PlaybackState.ACTION_REWIND | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
             .setState(playing() ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, position(), speed).build());
@@ -420,13 +458,12 @@ public class PlayerService extends Service {
             ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
         }
-        PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class).putExtra("player", true), PendingIntent.FLAG_UPDATE_CURRENT);
         return new Notification.Builder(this, "hoeren")
             .setSmallIcon(playing() ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause)
             .setCategory(Notification.CATEGORY_TRANSPORT) // Startbildschirm: Wiedergabe ist keine wartende Benachrichtigung
             .setContentTitle(track == null ? "" : track.title)
             .setContentText(speed == 1f ? null : String.format(Locale.getDefault(), "%.1f×", speed))
-            .setContentIntent(pi)
+            .setContentIntent(zumPlayer())
             .setOngoing(playing())
             .build();
     }

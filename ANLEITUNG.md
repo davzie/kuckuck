@@ -24,7 +24,11 @@ Eigener Startbildschirm, aufgebaut wie der von Punkt.
 | 2 bis 9 lang | Kurzwahl (in Kontakte › Nummer › „Kurzwahl festlegen“) |
 | # lang | Lautlos an/aus |
 | Annehmen-Taste | Anrufliste; während eines Gesprächs: zurück zum Anruf |
-| Zurück | während eines Gesprächs: zurück zum Anruf |
+| Zurück | während eines Gesprächs: zurück zum Anruf; wenn Musik läuft: zur Wiedergabe |
+| 5 lang, wenn Musik läuft | Pause und weiter |
+| 4 / 6 lang, wenn Musik läuft | voriger / nächster Titel |
+
+Als laufende Musik gelten auch Hörbücher, Podcasts und Radio, und alles bis zehn Minuten nach einer Pause. Der Titel steht dann unter der Uhr. So lange ruht eine Kurzwahl auf 4, 5 oder 6. Bei gesperrtem Telefon und im Gespräch gelten die Musiktasten nicht.
 
 **Einstellungen der Startseite** (hoch › Startseite):
 - **Menü:** je App *Oben*, *In Anwendungen* oder *Ausgeblendet*. *Verschieben* ändert die Reihenfolge der Apps oben: hoch/runter verschiebt, Punkt beendet. Neu installierte Apps erscheinen in *Anwendungen*.
@@ -60,6 +64,7 @@ Punkt Konversation öffnen bzw. Menü zur Nachricht (Antworten, Weiterleiten, Al
 Punkt lesen bzw. Menü (Bearbeiten, Als SMS senden, Löschen) · # neue Notiz bzw. bearbeiten · 0 Notiz löschen (fragt nach) · hoch/runter blättern · **Schreiben:** Punkt oder runter am Ende Menü (Speichern, Löschen), Zurück speichert · Dateien: `/sdcard/Notizen/*.txt`
 
 ## Hören
+Läuft etwas, öffnet „Hören“ gleich die Wiedergabe, und der laufende Titel steht in jeder Liste ganz oben. Zurück führt aus der Wiedergabe dorthin, woher du kamst: in die Liste oder auf den Startbildschirm. Lang 5 und lang 4/6 gehen auch in den Listen.
 Punkt oder 5 Start/Pause · 4/6 voriger/nächster Titel oder Kapitel · 1/3 30 s zurück/vor · 7/9 Tempo · 8 Schlaf-Timer (mehrmals: 15/30/45/60 min) · Podcasts: * neu laden, # Folge laden · Aufruf mit Extra `schlaf` (Minuten) spielt das zuletzt Gehörte mit Schlaf-Timer (Schlafenszeit im Wecker)
 
 ## Karten

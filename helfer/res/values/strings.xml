@@ -119,6 +119,12 @@
         <item>Settings for it</item>
         <item>Back</item>
         <item>in a call: back to the call</item>
+        <item>With music: Back</item>
+        <item>to the player</item>
+        <item>With music: 5 long</item>
+        <item>Pause/continue</item>
+        <item>With music: 4 / 6 long</item>
+        <item>Previous / next track</item>
     </string-array>
     <string-array name="kuerzel_1">
         <item>Dot</item>
@@ -233,6 +239,12 @@
         <item>slower / faster</item>
         <item>8</item>
         <item>Sleep timer, repeatedly</item>
+        <item>Back</item>
+        <item>to where you came from</item>
+        <item>Lists: 5 long</item>
+        <item>Pause/continue</item>
+        <item>Lists: 4 / 6 long</item>
+        <item>Previous / next track</item>
         <item>Podcasts: *</item>
         <item>Reload shows</item>
         <item>Podcasts: #</item>

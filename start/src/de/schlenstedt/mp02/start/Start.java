@@ -80,6 +80,9 @@ public class Start extends Activity {
     /** Benachrichtigungen der erlaubten Apps (Meldungen), neueste zuerst; ohne Zugriff leer. */
     List<StatusBarNotification> appMeldungen = new ArrayList<>();
     String meldung; long meldungSeit;
+    /** Laufende Musik, Hoerbuch, Podcast: Zeile im Ruhebildschirm, Zurueck oeffnet sie, lang 4 / 5 / 6 steuern sie. */
+    Wiedergabe musik;
+    long ruheSeit; // seit wann der Ruhebildschirm steht: Zurueck mehrmals gedrueckt soll nicht gleich wieder in die Wiedergabe fuehren
 
     // ---------- Ereignisse (nur solange sichtbar registriert) ----------
 
@@ -154,6 +157,7 @@ public class Start extends Activity {
         root.addView(liste);
         root.addView(kopf);
         setContentView(root);
+        musik = new Wiedergabe(this, () -> { if (ansicht == MELDUNGEN) meldungen(); else neuZeichnen(); });
         zeige(RUHE);
         // Ohne diese Rechte blieben Zaehler (verpasste Anrufe, neue SMS) und Kurzwahl still leer. Die Einrichtung vergibt sie;
         // falls nicht, genau einmal fragen (nicht bei jedem Start – der Startbildschirm darf nie in einer Abfrage haengen).
@@ -201,6 +205,8 @@ public class Start extends Activity {
         try { getContentResolver().registerContentObserver(CallLog.Calls.CONTENT_URI, true, beobachter); } catch (Exception ignored) { }
         try { getContentResolver().registerContentObserver(Uri.parse("content://sms"), true, beobachter); } catch (Exception ignored) { }
         Meldungen.beobachter = gemeldet;
+        ruheSeit = SystemClock.uptimeMillis();
+        musik.an();
         aus = !((PowerManager) getSystemService(POWER_SERVICE)).isInteractive();
         dienst = -1;
         funkHoeren(true);
@@ -214,6 +220,7 @@ public class Start extends Activity {
         unregisterReceiver(takt);
         getContentResolver().unregisterContentObserver(beobachter);
         if (Meldungen.beobachter == gemeldet) Meldungen.beobachter = null;
+        musik.aus();
         funkHoeren(false);
         h.removeCallbacksAndMessages(null);
     }
@@ -222,6 +229,7 @@ public class Start extends Activity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); menueSel = 0; zeige(RUHE); }
 
     void zeige(int a) {
+        if (a == RUHE && ansicht != RUHE) ruheSeit = SystemClock.uptimeMillis();
         if (a != MENUE) imOrdner = false;
         ansicht = a;
         uhr.setVisibility(a == RUHE ? View.VISIBLE : View.GONE);
@@ -454,6 +462,11 @@ public class Start extends Activity {
             m.rechts = app;
             it.add(m);
         }
+        if (musik.da()) {
+            Punkt.Item m = new Punkt.Item(musik.titel(), musik.wer().isEmpty() ? null : musik.wer(), "musik");
+            m.wiedergabe = musik.spielt() ? 1 : 2;
+            it.add(m);
+        }
         AlarmManager.AlarmClockInfo w = null;
         try { w = ((AlarmManager) getSystemService(ALARM_SERVICE)).getNextAlarmClock(); } catch (Exception ignored) { }
         if (w != null) {
@@ -498,6 +511,7 @@ public class Start extends Activity {
     void oeffneMeldung(String k) {
         switch (k) {
             case "anrufe": anrufliste(); break;
+            case "musik": musik.oeffne(); break;
             case "sms": oeffne(start(NACHRICHTEN), komp("com.android.mms", "com.android.mms.ui.ConversationListMain"), start("com.android.mms")); break;
             case "wecker": oeffne(start(WECKER), komp("com.android.deskclock", "com.android.deskclock.AlarmMain"), new Intent(AlarmClock.ACTION_SHOW_ALARMS)); break;
             default:
@@ -664,11 +678,21 @@ public class Start extends Activity {
         return 0;
     }
 
+    /** Lang 4 / 5 / 6 gehoert der Musik, solange welche laeuft oder kurz angehalten ist; die Kurzwahl darauf ruht so lange.
+     *  Nicht im Gespraech und nicht bei gesperrtem Telefon. */
+    boolean musikTaste(int c) {
+        return (c == KeyEvent.KEYCODE_4 || c == KeyEvent.KEYCODE_5 || c == KeyEvent.KEYCODE_6) && musikFrei();
+    }
+    boolean musikFrei() {
+        return musik.da() && !imAnruf() && !((android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked();
+    }
+
     static boolean punkt(int c) { return c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER; }
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         if (c == KeyEvent.KEYCODE_HOME) return true;
         if (e.getRepeatCount() == 0) lang = false;
+        if (ansicht != RUHE && musikTaste(c)) { if (e.getRepeatCount() == 0) e.startTracking(); return true; } // lang: onKeyLongPress
         if (ansicht != RUHE) return listenTaste(c, e);
         if (punkt(c)) { if (e.getRepeatCount() == 0) zeige(MENUE); return true; }
         switch (c) {
@@ -711,6 +735,11 @@ public class Start extends Activity {
     }
 
     @Override public boolean onKeyLongPress(int c, KeyEvent e) {
+        if (musikTaste(c)) {
+            lang = true; // beim Loslassen nicht waehlen
+            if (c == KeyEvent.KEYCODE_5) musik.pauseOderWeiter(); else musik.titel(c == KeyEvent.KEYCODE_6);
+            return true;
+        }
         if (ansicht == STATUS && punkt(c)) {
             lang = true;
             Punkt.Item it = liste.current();
@@ -745,7 +774,10 @@ public class Start extends Activity {
         if (ansicht != RUHE || !kurz) return super.onKeyUp(c, e);
         switch (c) {
             case KeyEvent.KEYCODE_CALL: if (imAnruf()) zumAnruf(); else anrufliste(); return true;
-            case KeyEvent.KEYCODE_BACK: if (imAnruf()) zumAnruf(); return true;
+            case KeyEvent.KEYCODE_BACK: // zurueck zu dem, was laeuft: erst das Gespraech, dann die Musik
+                if (imAnruf()) zumAnruf();
+                else if (musikFrei() && e.getDownTime() - ruheSeit > 700) musik.oeffne();
+                return true;
             case KeyEvent.KEYCODE_F1: oeffne(start(NACHRICHTEN), komp("com.android.mms", "com.android.mms.ui.ConversationListMain")); return true;
             case KeyEvent.KEYCODE_F3: oeffne(start(KONTAKTE), komp("com.android.contacts", "com.android.contacts.activities.SimcomPeopleActivity"), start("com.android.contacts")); return true;
         }
@@ -786,6 +818,7 @@ public class Start extends Activity {
                 hinweis = Wahl.name(Start.this, s.getPackageName()) + ": " + Meldungen.titel(s);
             }
             if (hinweis != null) z.add(new Ruhe.Zeile(hinweis)); // wie Punkt (notification_summy): nur Text, die Zahl steht im Satz
+            if (musik.da()) z.add(new Ruhe.Zeile(musik.zeile()));
             String n = netzHinweis();
             if (n != null) z.add(new Ruhe.Zeile(n));
             if (voll || (laedt && akku == 100)) z.add(new Ruhe.Zeile(getString(R.string.fully_charged)));

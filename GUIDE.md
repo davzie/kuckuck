@@ -24,7 +24,11 @@ Our own home screen, laid out like Punkt's.
 | long 2 to 9 | speed dial (Contacts › number › "Set speed dial") |
 | long # | silent on/off |
 | call key | call log; during a call: back to the call |
-| Back | during a call: back to the call |
+| Back | during a call: back to the call; while music plays: to the player |
+| long 5 while music plays | pause and continue |
+| long 4 / 6 while music plays | previous / next track |
+
+Music here also means audiobooks, podcasts and radio, and anything up to ten minutes after a pause. The title then stands below the clock. A speed dial on 4, 5 or 6 rests for that time. The music keys do not work while the phone is locked or during a call.
 
 **Settings of the home screen** (up › Home screen):
 - **Menu:** choose for each app: *On top*, *In Applications* or *Hidden*. *Move* changes the order of the apps on top: up/down moves, OK finishes. Newly installed apps appear in *Applications*.
@@ -60,6 +64,7 @@ OK opens a conversation or the menu for a message (Reply, Forward, Save as note,
 OK reads or opens the menu (Edit, Send as SMS, Delete) · # new note or edit · 0 deletes the note (asks first) · up/down scroll · **Writing:** OK or down at the end = menu (Save, Delete), Back saves · files: `/sdcard/Notizen/*.txt`
 
 ## Listen
+While something plays, "Audio" opens the player right away, and the current title is the top line of every list. Back leaves the player to where you came from: the list or the home screen. Long 5 and long 4/6 work in the lists too.
 OK or 5 play/pause · 4/6 previous/next track or chapter · 1/3 30 s back/forward · 7/9 speed · 8 sleep timer (repeat: 15/30/45/60 min) · podcasts: * reload, # download episode · started with the extra `schlaf` (minutes) it plays the last item with a sleep timer (bedtime in Alarms)
 
 ## Maps
