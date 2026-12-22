@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.view.View;
+import de.schlenstedt.mp02.ui.Lautstaerke;
 import de.schlenstedt.mp02.ui.Punkt;
 import java.util.ArrayList;
 import java.util.List;
@@ -108,16 +109,7 @@ final class Tafel extends View {
         c.drawColor(Punkt.BG);
         float w = getWidth();
         if (laut >= 0) {
-            // wie Punkt: oben und unten ein 24 hoher grauer Verlauf (#1e1e1e), dazwischen die Zahl 77 gross, mittig
-            c.translate(0, Punkt.tiefer(this, k));
-            android.graphics.Paint g = new android.graphics.Paint();
-            g.setShader(new android.graphics.LinearGradient(0, 0, 0, 24 * k, 0xff1e1e1e, 0x001e1e1e, android.graphics.Shader.TileMode.CLAMP));
-            c.drawRect(0, 0, w, 24 * k, g);
-            g.setShader(new android.graphics.LinearGradient(0, 216 * k, 0, 240 * k, 0x001e1e1e, 0xff1e1e1e, android.graphics.Shader.TileMode.CLAMP));
-            c.drawRect(0, 216 * k, w, 240 * k, g);
-            p.setColor(Punkt.FG); p.setTextSize(77 * k);
-            String s = String.valueOf(laut);
-            c.drawText(s, (w - p.measureText(s)) / 2, (24 + 29) * k - p.ascent(), p);
+            Lautstaerke.zeichne(c, this, p, k, laut, true);
             return;
         }
         c.translate(0, Punkt.tiefer(this, k));   // andere Telefone: derselbe Aufbau, auf der Ankerlinie (MP02: 0)

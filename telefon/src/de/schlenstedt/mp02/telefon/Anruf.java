@@ -12,6 +12,7 @@ import android.telecom.VideoProfile;
 import android.view.Display;
 import android.view.KeyEvent;
 import android.view.WindowManager;
+import de.schlenstedt.mp02.ui.Lautstaerke;
 import de.schlenstedt.mp02.ui.Punkt;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -44,7 +45,7 @@ public class Anruf extends Activity {
     String toene = "", meldung = "", zuletzt = "";
     final Map<String, String> namen = new HashMap<>();
     boolean lang, vorn;
-    /** Nach „Lautstaerke“: hoch/runter stellen die Lautstaerke (Balken des Systems), OK oder Zurueck beendet das. */
+    /** Nach „Lautstaerke“: hoch/runter stellen die Lautstaerke (Punkts Zahl), OK oder Zurueck beendet das. */
     boolean wahl;
     /** Anruftaste beim Klingeln gehalten: annehmen und, sobald das Gespraech steht, auf Lautsprecher. */
     boolean lautSoll;
@@ -303,9 +304,8 @@ public class Anruf extends Activity {
 
     void lautstaerke(int richtung) {
         // Wie Punkt (SimInCallActivity): eigener Bildschirm mit der Zahl, verschwindet 2 s nach der letzten Taste
-        audio.adjustStreamVolume(AudioManager.STREAM_VOICE_CALL, richtung, 0);
         wahl = true;
-        tafel.laut = audio.getStreamVolume(AudioManager.STREAM_VOICE_CALL);
+        tafel.laut = Lautstaerke.stelle(audio, Lautstaerke.gespraech(audio), richtung);
         tafel.invalidate();
         tafel.removeCallbacks(lautWeg);
         tafel.postDelayed(lautWeg, 2000);
@@ -342,7 +342,7 @@ public class Anruf extends Activity {
             case BLUETOOTH:
                 if (Dienst.ich != null) Dienst.ich.setAudioRoute(Dienst.ueberBluetooth() ? CallAudioState.ROUTE_WIRED_OR_EARPIECE : CallAudioState.ROUTE_BLUETOOTH);
                 break;
-            case LAUTSTAERKE: lautstaerke(AudioManager.ADJUST_SAME); break;
+            case LAUTSTAERKE: lautstaerke(0); break;
             case NACHRICHT: vorlagenZeigen(); break;
             case SPAETER: erinnernZeigen(); break;
             case SPERREN: frage(SPERRFRAGE, getString(R.string.block_question), false); break;
@@ -360,8 +360,12 @@ public class Anruf extends Activity {
     }
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
-        if (c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN) return super.onKeyDown(c, e);
         Call h = haupt();
+        if (c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN) {   // Tasten am Kopfhoerer; beim Klingeln macht Android damit still
+            if (h == null || h.getState() == Call.STATE_RINGING) return super.onKeyDown(c, e);
+            lautstaerke(c == KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1);
+            return true;
+        }
         if (h == null) {   // „Anruf beendet“: runter auf „Erneut anrufen“
             if (e.getRepeatCount() > 0) return true;
             if (c == KeyEvent.KEYCODE_BACK) finishAndRemoveTask();
@@ -387,8 +391,8 @@ public class Anruf extends Activity {
                 boolean hoch = c == KeyEvent.KEYCODE_DPAD_UP;
                 // Wie Punkt: die Handlungen sind eine gewoehnliche Liste, der Name ist ihre erste Zeile. Hoch auf dem Namen oder
                 // „Lautstärke“ zeigt die Lautstaerke, dann stellen hoch/runter sie
-                if (wahl && !klingelt) lautstaerke(hoch ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER);
-                else if (!tafel.bewege(hoch ? -1 : 1, true) && hoch && !klingelt) lautstaerke(AudioManager.ADJUST_SAME);
+                if (wahl && !klingelt) lautstaerke(hoch ? 1 : -1);
+                else if (!tafel.bewege(hoch ? -1 : 1, true) && hoch && !klingelt) lautstaerke(0);
                 return true;
             }
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
@@ -423,8 +427,9 @@ public class Anruf extends Activity {
     }
 
     @Override public boolean onKeyUp(int c, KeyEvent e) {
-        if (c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN) return super.onKeyUp(c, e);
         Call h = haupt();
+        if (c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN)
+            return h != null && h.getState() != Call.STATE_RINGING || super.onKeyUp(c, e);
         if ((c == KeyEvent.KEYCODE_CALL || c == KeyEvent.KEYCODE_STAR) && e.isTracking()) {
             if (!lang && !e.isCanceled() && h != null) {
                 if (c == KeyEvent.KEYCODE_CALL) {   // annehmen; im Gespraech wie Punkt halten/fortsetzen bzw. zwischen zweien wechseln
