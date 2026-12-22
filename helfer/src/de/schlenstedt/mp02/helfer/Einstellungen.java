@@ -355,6 +355,7 @@ public class Einstellungen extends Activity {
         if (wahl(k, it)) return;
         if (k.equals("hell") || k.equals("waerme")) { skalaZeigen(k); return; }
         if (k.equals(Hell.TAG_AB) || k.equals(Hell.NACHT_AB)) { uhrZeigen(k, it.ueber); return; }
+        if (k.equals("sperrton")) k = "og:Settings$SoundSettingsActivity"; // Android laesst Apps diesen Wert nicht aendern, die Systemseite schon
         if (k.startsWith("og:") && !Punkt.MP02) { fremd(k.substring(3)); return; }   // andere Telefone: eigene Seiten im Punkt-Stil
         if (k.startsWith("og:")) {   // fehlt Punkts Seite (geaendertes System), dann unsere
             try { startActivity(new Intent().setClassName("com.android.settings", "com.android.settings." + k.substring(3))); } catch (Exception ignored) { fremd(k.substring(3)); }
@@ -390,8 +391,7 @@ public class Einstellungen extends Activity {
             } catch (Exception ex) { liste.status(getString(R.string.alarms_not_installed)); }
             return;
         }
-        if (k.equals("sperrton")) putSys("lockscreen_sounds_enabled", sys("lockscreen_sounds_enabled", 1) == 1 ? 0 : 1);
-        else if (k.equals("lautlos")) putSys("vibrate_when_ringing", sys("vibrate_when_ringing", 0) == 1 ? 0 : 1);
+        if (k.equals("lautlos")) putSys("vibrate_when_ringing", sys("vibrate_when_ringing", 0) == 1 ? 0 : 1);
         else if (k.equals("menuton")) putSys("sound_effects_enabled", sys("sound_effects_enabled", 1) == 1 ? 0 : 1);
         else if (k.equals(Punkt.RAUSCHFILTER)) putGlob(k, Punkt.rauschfilter(this) ? 0 : 1);
         else if (k.equals(Punkt.RUHE_SIGNAL)) putGlob(k, Punkt.ruheSignal(this) ? 0 : 1);

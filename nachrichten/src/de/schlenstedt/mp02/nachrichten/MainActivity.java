@@ -488,6 +488,9 @@ public class MainActivity extends Activity {
 
     // ---------- Empfaenger, Vorlagen ----------
 
+    /** Nummern, die nur auf der SIM stehen und in der Auswahl verborgen sind. */
+    final java.util.Set<String> simNummern = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
     /** Neue Nachricht: Empfaenger waehlen – wie bei Punkt: Nummer eintippen, Kontakte suchen und anhaken, Speichern. */
     void kontakte() {
         such = ""; nrFeld = ""; haken.clear();
@@ -496,10 +499,14 @@ public class MainActivity extends Activity {
         if (kontakte != null) return;
         bg.execute(() -> {
             final List<Punkt.Item> k = new ArrayList<>();
+            java.util.Set<Long> weg = de.schlenstedt.mp02.ui.Kontakte.verborgen(this);
             try (Cursor q = getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                    new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER},
+                    new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.CONTACT_ID},
                     null, null, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE LOCALIZED ASC")) {
-                while (q != null && q.moveToNext()) if (q.getString(1) != null) k.add(new Punkt.Item(q.getString(0) == null ? q.getString(1) : q.getString(0), null, q.getString(1)));
+                while (q != null && q.moveToNext()) if (q.getString(1) != null) {
+                    if (weg.contains(q.getLong(2))) simNummern.add(q.getString(1));
+                    k.add(new Punkt.Item(q.getString(0) == null ? q.getString(1) : q.getString(0), null, q.getString(1)));
+                }
             } catch (Exception ignored) { }
             runOnUiThread(() -> {
                 kontakte = k;
@@ -517,6 +524,7 @@ public class MainActivity extends Activity {
         String s = such.trim().toLowerCase(Locale.getDefault());
         if (kontakte != null) for (Punkt.Item k : kontakte) {
             String nr0 = (String) k.tag;
+            if (s.isEmpty() && simNummern.contains(nr0) && !haken.containsKey(nr0)) continue; // nur ueber die Suche
             if (!s.isEmpty() && !k.text.toLowerCase(Locale.getDefault()).contains(s) && !nr0.replace(" ", "").contains(s)) continue;
             Punkt.Item x = new Punkt.Item(k.text, null, nr0);
             x.haken = haken.containsKey(nr0) ? 2 : 1;
