@@ -6,7 +6,7 @@ import com.google.zxing.BarcodeFormat;
 import java.io.File;
 import java.io.FileInputStream;
 
-/** Tickets aus einem PDF uebernehmen, ob aus Download oder aus dem Postfach. */
+/** Tickets aus einem PDF uebernehmen, ob aus Download oder vom Server. */
 final class PdfImport {
     private PdfImport() { }
 
@@ -19,7 +19,7 @@ final class PdfImport {
     }
 
     /** Codes aus einem PDF ablegen. Ergebnis: Zahl der neuen Tickets, 0 = kein Code gefunden, -1 = alle schon vorhanden.
-     *  mail: aus dem Postfach; laengst gefahrene Reisen werden dann gar nicht erst abgelegt. */
+     *  mail: vom Rechner in den Mails gefunden; laengst gefahrene Reisen werden dann gar nicht erst abgelegt. */
     static synchronized int lesen(Context c, File f, String titel, boolean mail) {
         if (f.length() > 20_000_000) return 0;
         java.util.Set<String> da = new java.util.HashSet<>();

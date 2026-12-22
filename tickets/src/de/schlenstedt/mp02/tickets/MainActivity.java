@@ -31,7 +31,7 @@ import java.util.Map;
  * Tickets: Wallet-Tickets (.pkpass) offline zeigen – Deutschlandticket, BahnCard, Fern- und Regionalverkehr.
  * Neue Tickets: .pkpass, PDF der Bahn (Fahrkarte oder BahnCard-Ersatzdokument) oder Bildschirmfoto nach Download legen;
  * die App uebernimmt sie beim Oeffnen. Ein PDF bleibt in Download liegen.
- * Mit eingerichtetem Postfach findet die App Bahntickets selbst in den Mails (siehe Postfach, Mail).
+ * Bahntickets aus den Mails findet der Rechner; die App holt sie vom eigenen Server (siehe Abholen).
  * Liste: Punkt = Code zeigen (volle Helligkeit), 0 zweimal = Ticket entfernen.
  */
 public class MainActivity extends Activity {
@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
     }
 
-    @Override protected void onResume() { super.onResume(); Punkt.fenster(this); importNew(); load(); postfach(false); if (code.getVisibility() == View.VISIBLE) { Pass p = gewaehlt(); if (p != null) code.make(p); else show(false); } }
+    @Override protected void onResume() { super.onResume(); Punkt.fenster(this); importNew(); load(); holen(false); if (code.getVisibility() == View.VISIBLE) { Pass p = gewaehlt(); if (p != null) code.make(p); else show(false); } }
 
     File dir() { return PdfImport.dir(this); }
 
@@ -203,7 +203,7 @@ public class MainActivity extends Activity {
         for (Pass p : zeigen) it.add(zeile(p));
         if (!aeltere && !alte.isEmpty()) it.add(new Punkt.Item(getString(R.string.older_tickets), null, AELTERE));
         if (passes.isEmpty()) it.add(new Punkt.Item(getString(R.string.no_tickets), getString(R.string.no_tickets_sub), null));
-        if (!aeltere) it.add(new Punkt.Item(getString(Postfach.da(this) ? R.string.search_mail : R.string.find_in_mail), Postfach.da(this) ? Postfach.adresse(this) : null, POSTFACH));
+        if (!aeltere && Abholen.da(this)) it.add(new Punkt.Item(getString(R.string.fetch_tickets), null, HOLEN));
         // Die Auswahl bleibt auf demselben Ticket, auch wenn ein neues davor einsortiert wird
         Pass vorher = gewaehlt();
         int w = liste.selected();
@@ -232,36 +232,26 @@ public class MainActivity extends Activity {
         return i != null && i.tag instanceof Pass ? (Pass) i.tag : null;
     }
 
-    static final Object POSTFACH = new Object();
+    static final Object HOLEN = new Object();
     boolean holt;
-    PostfachSeite seite; // Eingabe von Adresse und App-Passwort, solange sie offen ist
 
-    /** Postfach durchsehen: beim Oeffnen hoechstens alle 15 Minuten und ohne Meldung, wenn nur das Netz fehlt. */
-    void postfach(boolean jetzt) {
-        if (holt || !Postfach.da(this) || !jetzt && System.currentTimeMillis() - Postfach.sp(this).getLong("abruf", 0) < 15 * 60000L) return;
+    /** Tickets vom Server holen: beim Oeffnen hoechstens alle 15 Minuten und ohne Meldung, wenn nur das Netz fehlt. */
+    void holen(boolean jetzt) {
+        if (holt || !Abholen.da(this)) return;
+        Abholen.planen(this);
+        if (!jetzt && System.currentTimeMillis() - Abholen.sp(this).getLong("abruf", 0) < 15 * 60000L) return;
         holt = true;
-        if (jetzt) liste.status(getString(R.string.searching_mail));
+        if (jetzt) liste.status(getString(R.string.fetching_tickets));
         new Thread(() -> {
-            final int n = Postfach.abrufen(getApplicationContext());
+            final int n = Abholen.holen(getApplicationContext());
             runOnUiThread(() -> {
                 holt = false;
                 if (isFinishing()) return;
-                if (code.getVisibility() != View.VISIBLE) load();
+                if (n > 0 && code.getVisibility() != View.VISIBLE) load();
                 if (n > 0) liste.status(getString(R.string.tickets_imported, n));
-                else if (n == Postfach.ABGELEHNT) liste.status(getString(R.string.login_refused));
-                else if (jetzt) liste.status(getString(n == Postfach.NETZ ? R.string.common_no_connection : R.string.no_new_tickets));
+                else if (jetzt) liste.status(getString(n == Abholen.NETZ ? R.string.common_no_connection : R.string.no_new_tickets));
             });
         }).start();
-    }
-
-    void einrichten(boolean auf) {
-        FrameLayout root = (FrameLayout) liste.getParent();
-        if (seite != null) { seite.tastaturWeg(); root.removeView(seite); seite = null; }
-        liste.setVisibility(auf ? View.GONE : View.VISIBLE);
-        if (!auf) { liste.requestFocus(); return; }
-        seite = new PostfachSeite(this, () -> { einrichten(false); load(); postfach(true); });
-        root.addView(seite);
-        seite.start();
     }
 
     void show(boolean c) {
@@ -275,10 +265,6 @@ public class MainActivity extends Activity {
     }
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
-        if (seite != null) {
-            if (c == KeyEvent.KEYCODE_BACK) { einrichten(false); return true; }
-            return super.onKeyDown(c, e);
-        }
         if (code.getVisibility() == View.VISIBLE) {
             if (c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) { show(false); return true; }
             return super.onKeyDown(c, e);
@@ -290,14 +276,9 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
                 if (gewaehlt() != null) show(true);
                 else if (liste.current() != null && liste.current().tag == AELTERE) { aeltere = true; load(); }
-                else if (liste.current() != null && liste.current().tag == POSTFACH) { if (Postfach.da(this)) postfach(true); else einrichten(true); }
+                else if (liste.current() != null && liste.current().tag == HOLEN) holen(true);
                 return true;
             case KeyEvent.KEYCODE_0:
-                if (gewaehlt() == null && liste.current() != null && liste.current().tag == POSTFACH && Postfach.da(this)) {
-                    if (confirm) { Postfach.weg(this); confirm = false; load(); liste.status(getString(R.string.removed)); }
-                    else { confirm = true; liste.status(getString(R.string.again_0_to_remove)); }
-                    return true;
-                }
                 if (gewaehlt() == null) return true;
                 if (confirm) { gewaehlt().file.delete(); confirm = false; liste.status(getString(R.string.removed)); load(); }
                 else { confirm = true; liste.status(getString(R.string.again_0_to_remove)); }

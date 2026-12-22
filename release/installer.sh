@@ -220,20 +220,6 @@ if adb shell pm list packages "$P.kalender" </dev/null | tr -d '\r' | grep -q "p
   unset zu zp zurl
 fi
 
-if adb shell pm list packages "$P.tickets" </dev/null | tr -d '\r' | grep -q "package:$P.tickets\$" \
-   && frage "$(tx "Bahntickets selbst in den Mails finden? Postfach jetzt hier eingeben?" "Find train tickets in your mail automatically? Enter the mailbox here now?")"; then
-  tx "  Braucht ein App-Passwort des Mail-Anbieters (Google: myaccount.google.com/apppasswords). Die App liest nur und aendert nichts." \
-     "  Needs an app password from your mail provider (Google: myaccount.google.com/apppasswords). The app only reads and changes nothing."
-  read -r -p "  $(tx "Mailadresse" "Email address"): " mu
-  read -r -s -p "  $(tx "App-Passwort (unsichtbar)" "App password (hidden)"): " mp; echo
-  read -r -p "  $(tx "IMAP-Server (Enter = automatisch)" "IMAP server (Enter = automatic)"): " mh
-  if [ -n "$mu" ] && [ -n "$mp" ]; then
-    if postfach_senden "$mu" "$mp" "$mh"; then tx "  ok: Tickets durchsucht das Postfach, sobald Netz da ist" "  ok: Tickets searches the mailbox as soon as there is a network"
-    else tx "  ✕ nicht angekommen – spaeter am Telefon: Tickets › In Mails finden" "  ✕ did not arrive – later on the phone: Tickets › Find in mail"; fi
-  else tx "  uebersprungen" "  skipped"; fi
-  unset mu mp mh
-fi
-
 if adb shell pm list packages "$P.chat" </dev/null | tr -d '\r' | grep -q "package:$P.chat\$" \
    && frage "$(tx "Chat-Zugang (eigener Server, mp02-gateway) jetzt hier eingeben?" "Enter the chat account (own server, mp02-gateway) here now?")"; then
   read -r -p "  $(tx "Adresse (https://…)" "Address (https://…)"): " cu

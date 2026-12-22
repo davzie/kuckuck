@@ -101,7 +101,6 @@ on einrichtung()
 
 	-- optional: Zugänge am Mac eintippen statt auf der Zifferntastatur
 	zugaenge()
-	postfachZugang()
 	chatZugang()
 
 	schritt(8, my tx("Fertig", "Done"))
@@ -384,32 +383,6 @@ on zugaenge()
 		set end of notizen to my tx("• Kalender-Zugang kam nicht an. Am Telefon: Kalender öffnen und dort anmelden.", "• Calendar account did not arrive. On the phone: open Calendar and sign in there.")
 	end if
 end zugaenge
-
--- Postfach für Bahntickets (optional), auf demselben Weg wie der Kalender-Zugang.
-on postfachZugang()
-	if shq("ta shell pm list packages " & pkgBasis & ".tickets | tr -d '\\r'") does not contain ("package:" & pkgBasis & ".tickets") then return
-	activate
-	try
-		set antwort to button returned of (display dialog my tx("Bahntickets in den Mails finden (optional)", "Find train tickets in your mail (optional)") & linefeed & linefeed & my tx("Tickets durchsucht dein Postfach nach Mails der Bahn und übernimmt die Fahrkarten. Die App liest nur und ändert nichts. Du brauchst ein App-Passwort deines Mail-Anbieters (Google: myaccount.google.com/apppasswords).", "Tickets searches your mailbox for Deutsche Bahn mails and adds the tickets. The app only reads and changes nothing. You need an app password from your mail provider (Google: myaccount.google.com/apppasswords).") buttons {my tx("Überspringen", "Skip"), my tx("Eingeben", "Enter")} default button 2 with title appTitel)
-		if antwort is not my tx("Eingeben", "Enter") then return
-		set nutzer to text returned of (display dialog my tx("Mailadresse:", "Email address:") default answer "" with title appTitel)
-		set kennwort to text returned of (display dialog my tx("App-Passwort:", "App password:") default answer "" with hidden answer with title appTitel)
-		set adresse to text returned of (display dialog my tx("IMAP-Server (leer lassen für automatisch):", "IMAP server (leave empty for automatic):") default answer "" with title appTitel)
-	on error
-		return
-	end try
-	if nutzer is "" or kennwort is "" then return
-	set befehl to "am broadcast --include-stopped-packages -n " & quoted form of (pkgBasis & ".tickets/de.schlenstedt.mp02.tickets.Postfach$Zugang") & " --es user " & quoted form of nutzer & " --es pass " & quoted form of kennwort
-	if adresse is not "" then set befehl to befehl & " --es host " & quoted form of adresse
-	set ergebnis to shq("printf '%s\\n' " & quoted form of befehl & " | \"$A\" shell sh 2>/dev/null | tr -d '\\r'")
-	set befehl to ""
-	set kennwort to ""
-	if ergebnis contains "result=1" then
-		set end of notizen to my tx("• Postfach ist auf dem Telefon; Tickets durchsucht es, sobald Netz da ist.", "• The mailbox is on the phone; Tickets searches it as soon as there is a network.")
-	else
-		set end of notizen to my tx("• Postfach kam nicht an. Am Telefon: Tickets › In Mails finden.", "• The mailbox did not arrive. On the phone: Tickets › Find in mail.")
-	end if
-end postfachZugang
 
 -- Chat (eigener Server, mp02-gateway): Adresse und Token am Mac eintippen. Sie gehen als Datei Download/mp02_chat.txt
 -- über die Standardeingabe aufs Telefon; die Chat-App übernimmt sie beim nächsten Start und löscht die Datei.

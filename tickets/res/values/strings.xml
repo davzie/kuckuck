@@ -23,14 +23,7 @@
     <string name="older_tickets">Older tickets</string>
     <string name="day_pattern">M/d</string>
     <string name="trip_pattern">EEE, M/d</string>
-    <string name="find_in_mail">Find in mail</string>
-    <string name="search_mail">Search mail</string>
-    <string name="searching_mail">Searching mail …</string>
-    <string name="login_refused">Sign-in refused. Check the app password</string>
+    <string name="fetch_tickets">Fetch new tickets</string>
+    <string name="fetching_tickets">Fetching tickets …</string>
     <string name="no_new_tickets">No new tickets</string>
-    <string name="mail_address">Email address</string>
-    <string name="app_password">App password</string>
-    <string name="server_auto">Server (automatic)</string>
-    <string name="save">Save</string>
-    <string name="incomplete">Address or password missing</string>
 </resources>

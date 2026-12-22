@@ -63,11 +63,49 @@ switch ($a) {
         if (isset($d[$l])) { $d[$l] = array_values(array_filter($d[$l], fn($x) => !$x['done'])); save($d); }
         echo json_encode(['ok' => true]);
         break;
+    // Ticket-PDFs: der Rechner findet sie in den Mails und legt sie hier ab (tickets_aus_mail.py), die App „Tickets“ holt sie ab.
+    case 'ticket_liste':
+        $out = [];
+        foreach (tickets() as $f) $out[] = ['name' => basename($f), 'summe' => sha1_file($f)];
+        echo json_encode(['tickets' => $out], JSON_UNESCAPED_UNICODE);
+        break;
+    case 'ticket_holen':
+        $f = DIR . '/tickets/' . ticketname($_GET['name'] ?? '');
+        if (!is_file($f)) fail(404, 'Ticket nicht da');
+        header('Content-Type: application/pdf');
+        header('Cache-Control: no-store');
+        readfile($f);
+        break;
+    case 'ticket_neu':
+        $name = ticketname($_POST['name'] ?? '');
+        $pdf = base64_decode((string)($_POST['pdf'] ?? ''), true);
+        if ($pdf === false || strncmp($pdf, '%PDF', 4) !== 0 || strlen($pdf) > 5000000) fail(400, 'Kein PDF');
+        if (!is_dir(DIR . '/tickets')) mkdir(DIR . '/tickets', 0700, true);
+        $tmp = DIR . '/tickets/' . bin2hex(random_bytes(6)) . '.tmp';
+        if (file_put_contents($tmp, $pdf) !== strlen($pdf) || !rename($tmp, DIR . '/tickets/' . $name)) fail(500, 'Nicht gespeichert');
+        echo json_encode(['ok' => true]);
+        break;
     case 'frage':
         echo json_encode(['antwort' => frage((string)($_POST['q'] ?? ''), $d)], JSON_UNESCAPED_UNICODE);
         break;
     default:
         fail(400, 'Unbekannte Aktion');
+}
+
+/** Nur einfache Dateinamen, damit niemand aus dem Ordner herauskommt. */
+function ticketname($n): string {
+    if (!is_string($n) || !preg_match('/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,120}\.pdf$/D', $n)) fail(400, 'Ungueltiger Name');
+    return $n;
+}
+
+/** Alle Tickets; die Kopie einer Fahrkarte (Reisetag im Namen) verschwindet 30 Tage nach der Fahrt vom Server. */
+function tickets(): array {
+    $out = [];
+    foreach (glob(DIR . '/tickets/*.pdf') ?: [] as $f) {
+        if (preg_match('/_(\d\d)\.(\d\d)\.(\d{4})/', basename($f), $m) && mktime(0, 0, 0, (int)$m[2], (int)$m[1], (int)$m[3]) < time() - 30 * 86400) { unlink($f); continue; }
+        $out[] = $f;
+    }
+    return $out;
 }
 
 function frage(string $q, array &$d): string {
