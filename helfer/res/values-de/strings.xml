@@ -26,46 +26,34 @@
     <string name="warm_light">Warmes Licht</string>
     <string name="screen_off_after">Bildschirm aus nach</string>
     <string name="seconds">%1$d Sekunden</string>
-    <string name="silent_in_status_menu">Lautlos im Statusmenü</string>
+    <string name="silent_in_status_menu">Lautlos</string>
     <string name="with_vibration">mit Vibration</string>
-    <string name="fully_silent">ganz still, ohne Vibration</string>
+    <string name="fully_silent">ohne Vibration</string>
     <string name="quiet_mode">Ruhemodus</string>
-    <string name="quiet_mode_on">an · Daten, WLAN, Bluetooth aus</string>
     <string name="skip_next_alarm">Nächsten Wecker auslassen</string>
     <string name="time_oclock">%1$s Uhr</string>
     <string name="calls">Anrufe</string>
-    <string name="calls_sub">Annehmen, Ohr, Ruhemodus</string>
     <string name="ring_in_quiet_mode">Im Ruhemodus klingeln</string>
     <string name="only_favorites_repeaters">nur Favoriten und Wiederholer</string>
     <string name="all_calls_sms">alle Anrufe und SMS</string>
-    <string name="lift_to_answer">Hochheben = annehmen</string>
-    <string name="lift_to_answer_on">an · ans Ohr führen</string>
+    <string name="lift_to_answer">Annehmen am Ohr</string>
     <string name="updown_in_call">Hoch/runter im Gespräch</string>
     <string name="volume">Lautstärke</string>
     <string name="like_punkt">wie bei Punkt</string>
-    <string name="screen_at_ear">Bildschirm am Ohr</string>
-    <string name="screen_at_ear_on">an · aus beim Telefonieren</string>
+    <string name="screen_at_ear">Am Ohr dunkel</string>
     <string name="brightness_by_time">Helligkeit nach Tageszeit</string>
-    <string name="brightness_by_time_on">an · abends und nachts dunkler</string>
     <string name="warmth">Wärme</string>
     <string name="gentle_wake">Sanft wecken</string>
-    <string name="gentle_wake_sub">jetzt in der App Wecker › Einstellungen</string>
     <string name="bedtime">Schlafenszeit</string>
-    <string name="bedtime_sub">in der App Wecker · Nicht stören nachts</string>
     <string name="charge_hint">Hinweis beim Laden</string>
-    <string name="charge_hint_on">an · bei 80 % abstecken</string>
     <string name="menu_sounds">Menütöne</string>
-    <string name="menu_sounds_on">an · bei Lautlos ohnehin still</string>
     <string name="lock_sounds">Sperrtöne</string>
     <string name="backup_sms">SMS sichern</string>
-    <string name="backup_sms_sub">als Tabelle in Download · für andere Apps lesbar</string>
     <string name="no_brightness_permission">Darf Helligkeit nicht ändern</string>
     <string name="no_permission">Keine Berechtigung</string>
     <string name="saving">Sichere …</string>
     <string name="backup_failed">Sichern nicht möglich</string>
     <string name="sms_server">SMS auf den eigenen Server</string>
-    <string name="sms_server_on">an · Server aus Chat, ohne Einmalcodes</string>
-    <string name="sms_server_off">aus</string>
     <string name="sms_saved">%1$d SMS in Download gesichert (für alle Apps lesbar)</string>
     <string name="clock_unreachable">Uhr nicht erreichbar</string>
     <string name="alarms_not_installed">Wecker nicht installiert</string>
@@ -431,7 +419,6 @@
     <string name="og_developer">Entwickleroptionen</string>
     <string name="og_about">Über</string>
     <string name="og_reset">Zurücksetzen</string>
-    <string name="og_more">Weitere von Punkt</string>
     <string name="signal_color">Signalfarbe</string>
     <string-array name="akzent_namen">
         <item>Weiß</item>
@@ -440,17 +427,15 @@
         <item>Blau</item>
     </string-array>
     <string name="noise_filter">Rauschfilter</string>
-    <string name="noise_filter_on">an · Chat, Diktat</string>
     <string name="chat_instant">Chat</string>
-    <string name="chat_instant_on">sofort · offene Leitung</string>
-    <string name="chat_instant_off">alle 15 min · spart Akku</string>
+    <string name="chat_instant_on">sofort</string>
+    <string name="chat_instant_off">alle 15 Minuten</string>
     <string name="idle_screen">Ruhebildschirm</string>
     <string-array name="idle_modes"><item>nur Uhr</item><item>mit Wecker</item><item>mit Wecker und Wetter</item><item>mit Wecker und Weltuhr</item></string-array>
     <string name="design">Gestaltung</string>
     <string-array name="design_names"><item>wie Punkt</item><item>kuckuck, mit Punkten</item></string-array>
     <string name="brightness_of_10">%1$d von 10</string>
-    <string name="brightness_of_10_night">%1$d von 10 · nachts dunkler</string>
-    <string name="backup_sms_question">SMS in Download sichern?</string>
+    <string name="backup_sms_question">SMS als Tabelle sichern?</string>
     <string name="no">Nein</string>
     <string name="yes">Ja, sichern</string>
     <string name="language_input">Sprache und Eingabe</string>
@@ -459,4 +444,8 @@
     <string-array name="day_night_modes"><item>nach der Sonne</item><item>feste Zeiten</item></string-array>
     <string name="bright_from">Hell ab</string>
     <string name="dim_from">Dunkel ab</string>
+    <string name="og_sounds">Klingeltöne</string>
+    <string name="og_preferences">Auto-Lock</string>
+    <string name="og_calls">Umleitung</string>
+    <string name="og_phone_settings">Weitere</string>
 </resources>
