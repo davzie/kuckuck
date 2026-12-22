@@ -72,7 +72,9 @@ Karte, Fußwege, Bus und Bahn und Abfahrtstafeln in einer App (früher „Karte�
 GPS nur, solange die App offen ist. Die zuletzt bestimmte Position teilen sich Karten und Wetter (`/sdcard/MP02/ort.txt`), das Zuhause alle Apps (`/sdcard/MP02/zuhause.txt`).
 
 ## Kalender
-hoch/runter Tag · 2/8 Woche · 1/3 Monat · 0 heute · Punkt Tag öffnen · * abgleichen · # im Termin mit Ort: Verbindung dorthin (Karten) · 5 im Termin mit Ort: Ort auf der Karte suchen · abonnierte Kalender (z. B. Ferien) gibt iCloud nicht heraus, sie fehlen hier
+hoch/runter Tag · 2/8 Woche · 1/3 Monat · 0 heute · Punkt Tag öffnen · Punkt auf „+ Neuer Termin“ (unter den Terminen des Tages): anlegen · Punkt im geöffneten Termin: bearbeiten oder löschen · * abgleichen · # im Termin mit Ort: Verbindung dorthin (Karten) · 5 im Termin mit Ort: Ort auf der Karte suchen · abonnierte Kalender (z. B. Ferien) gibt iCloud nicht heraus, sie fehlen hier
+
+Im Formular: Datum als 2412 oder 24.12., Zeit als 1430; Beginn leer = ganztägig. Speichern braucht eine Verbindung, ohne sie bleibt das Formular mit allen Eingaben stehen. Serientermine und Termine mit Gästen sind nur zum Ansehen: bitte am iPhone ändern.
 
 ## Listen
 Punkt öffnen bzw. abhaken · # neuer Eintrag · 0 zweimal Erledigtes entfernen · * neu laden

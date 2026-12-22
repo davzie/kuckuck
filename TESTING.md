@@ -112,3 +112,4 @@ machen“ im Assistenten.
 - [ ] Tastenkürzel-Anleitung am Gerät gegenprüfen; welche Tasten hat das MP02 für Kontakte/Nachrichten/Auflegen (Punkts Code kennt lang Kontakte-Taste = neuer Kontakt, lang Nachrichten-Taste = Signal)
 - [ ] DAVx5: Abgleich-Intervall auf 4 h (Kalender, Kontakte) – spart Akku; bei Bedarf in der Kalender-App * drücken
 - [ ] Kalender: Termin mit Erinnerung 5 min vorher in iCloud anlegen, * drücken, Telefon weglegen – kommt die Erinnerung?
+- [ ] Kalender: am MP02 einen Testtermin anlegen, ändern, löschen – erscheint jede Änderung am iPhone, und bleibt eine am iPhone ergänzte Notiz stehen?

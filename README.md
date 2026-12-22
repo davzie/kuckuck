@@ -85,7 +85,7 @@ The single list of all apps is `apps.txt` (folder, package name, build, scope); 
 | `wecker/` | Alarms | alarms (fade in, pre-alarm, snooze), timer, stopwatch, world clock, bedtime, "Good morning" |
 | `notizen/` | Notes | plain .txt files in `/sdcard/Notizen` |
 | `rechner/` | Calculator | keys-only calculator (for other phones, replaces their own) |
-| `kalender/` | Calendar | iCloud via CalDAV, reminders; in an event `#` = connection there, `5` = place on the map |
+| `kalender/` | Calendar | iCloud via CalDAV: view, create, change, delete; reminders; in an event `#` = connection there, `5` = place on the map |
 | `karte/` | Maps | dark map, search for places and stops, walking routes, public transport on the map (Transitous, real time), departure boards; GPS only while open |
 | `wetter/` | Weather | places list, 24 hours with rain, 10 days; `0` = weather here |
 | `hoeren/` | Audio | audiobooks (folder "Hörbücher") and podcasts (`Podcasts/feeds.txt`); new episodes only on Wi-Fi while charging |
