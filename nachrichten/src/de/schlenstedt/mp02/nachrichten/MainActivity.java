@@ -757,9 +757,11 @@ public class MainActivity extends Activity {
         });
     }
 
-    List<String> vorlagenText() {
+    List<String> vorlagenText() { return vorlagenText(this, prefs); }
+
+    static List<String> vorlagenText(android.content.Context c, android.content.SharedPreferences prefs) {
         String s = prefs.getString("vorlagen", null);
-        if (s == null) return new ArrayList<>(Arrays.asList(getResources().getStringArray(R.array.default_templates)));
+        if (s == null) return new ArrayList<>(Arrays.asList(c.getResources().getStringArray(R.array.default_templates)));
         return s.isEmpty() ? new ArrayList<String>() : new ArrayList<String>(Arrays.asList(s.split(TRENN)));
     }
 
