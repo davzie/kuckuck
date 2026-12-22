@@ -211,9 +211,16 @@ public class MainActivity extends Activity {
                     getContentResolver().update(CallLog.Calls.CONTENT_URI, v, CallLog.Calls.TYPE + "=" + CallLog.Calls.MISSED_TYPE + " AND " + CallLog.Calls.NEW + "=1", null);
                 }
             } catch (Exception ignored) { }
-            runOnUiThread(() -> { if (ich == laeuft) { eintraege = l; if (modus == LISTE) zeige(LISTE); else if (offen != null) { frisch(); if (modus == OPTIONEN) { int s = liste.selected(); zeige(OPTIONEN); while (s-- > 0) liste.move(1); } } } });
+            runOnUiThread(() -> { if (ich == laeuft) { Object vor = modus == LISTE && selListe >= 0 && liste.current() != null ? liste.current().tag : null; eintraege = l; if (vor instanceof Eintrag) wieder((Eintrag) vor); if (modus == LISTE) zeige(LISTE); else if (offen != null) { frisch(); if (modus == OPTIONEN) { int s = liste.selected(); zeige(OPTIONEN); while (s-- > 0) liste.move(1); } } } });
         }).start();
         try { ((TelecomManager) getSystemService(TELECOM_SERVICE)).cancelMissedCallsNotification(); } catch (Exception ignored) { }
+    }
+
+    /** Ein neuer Anruf schiebt die Liste: die Auswahl bleibt beim selben Eintrag, sonst stuende dort jemand anderes. */
+    void wieder(Eintrag vor) {
+        int kopf = (Standard.istStandard(this) ? 0 : 1) + (nurVerpasst ? 1 : 2);
+        for (int i = 0; i < eintraege.size(); i++) for (long[] a : eintraege.get(i).anrufe) if (a[0] == vor.anrufe.get(0)[0]) { selListe = kopf + i; return; }
+        selListe = -1;
     }
 
     /** Nach dem Neuladen den geoeffneten Eintrag wiederfinden. */
@@ -340,7 +347,7 @@ public class MainActivity extends Activity {
 
     void punkt(Object tag) {
         if (tag instanceof Eintrag) { offen = (Eintrag) tag; zeige(OPTIONEN); return; }
-        if (ZEITEN.equals(tag)) { zeige(ANRUFZEITEN); return; }
+        if (ZEITEN.equals(tag)) { if (offen != null) zeige(ANRUFZEITEN); return; }
         if (STANDARD.equals(tag)) startActivity(new Intent(this, Standard.class));
         else if (ALLE_LOESCHEN.equals(tag)) { if (!eintraege.isEmpty()) { frageAlle = true; zeige(FRAGE); } }
         else if (VERPASSTE.equals(tag)) { nurVerpasst = !nurVerpasst; selListe = -1; eintraege = new ArrayList<>(); zeige(LISTE); laden(); }

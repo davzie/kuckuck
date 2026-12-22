@@ -248,7 +248,7 @@ public class MainActivity extends Activity {
         liste.setVisibility(m == MENUE || m == KONTAKTE || m == VORLAGEN ? View.VISIBLE : View.GONE);
         if (m != KONTAKTE) { feld.setVisibility(View.GONE); feld.hideKeyboard(); }
         titel.setVisibility(m == MENUE && titel.getText().length() > 0 ? View.VISIBLE : View.GONE);
-        Sms.offen = m == FADEN || m == SCHREIBEN || m == LESEN ? faden : -1;
+        Sms.offen = m == FADEN || m == SCHREIBEN ? faden : -1;   // auf der Leseseite sieht man Neues nicht, dann mit Mitteilung
         if (schreibt) { eingabe.requestFocus(); eingabe.setSelection(eingabe.getText().length()); }
         else { eingabe.hideKeyboard(); (m == LISTE ? zeilen : m == FADEN ? fadenView : m == LESEN ? lesen : (View) liste).requestFocus(); }
     }
@@ -477,6 +477,7 @@ public class MainActivity extends Activity {
     /** Menue unter dem Schreibfeld (wie im Original: Senden an …, Als Entwurf speichern, …). */
     void schreibMenue() {
         final String text = eingabe.getText().toString();
+        entwurf(text);   // solange das Menue offen ist, sichert onPause nichts
         final String kopf = getString(R.string.send_to, "").trim(), zeile = sendenAn.getText().toString(),
             wem = zeile.startsWith(kopf) ? zeile.substring(kopf.length()).trim() : name,   // bei mehreren Empfaengern alle Namen
             alsEntwurf = getString(R.string.save_as_draft),
@@ -816,6 +817,7 @@ public class MainActivity extends Activity {
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (druck.alt(e)) return true;
+        if (e.getKeyCode() == KeyEvent.KEYCODE_CALL && e.getRepeatCount() > 0) return true;   // gehalten: nicht senden und gleich danach anrufen
         if (modus == KONTAKTE && feld.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
             Punkt.Item it = liste.current();
@@ -879,7 +881,7 @@ public class MainActivity extends Activity {
                 }
             case LESEN: {
                 Faden.B x = fadenView.gewaehlt();
-                if (c == KeyEvent.KEYCODE_BACK || x == null) { zeige(FADEN); return true; }
+                if (c == KeyEvent.KEYCODE_BACK || x == null) { zeige(FADEN); ladeFaden(false); return true; }
                 switch (c) {
                     case KeyEvent.KEYCODE_DPAD_UP: lesen.blaettern(-1); return true;
                     case KeyEvent.KEYCODE_DPAD_DOWN: if (!lesen.blaettern(1)) nachrichtMenue(x); return true;

@@ -80,9 +80,11 @@ public class MainActivity extends Activity {
     long version;
     String raum, raumName = "", vorher; // offenes Gespraech, Name, Token fuer aeltere Nachrichten
     final List<Faden.B> nachrichten = new ArrayList<>();
-    final Map<String, String> entwuerfe = new HashMap<>();
+    // gemeinsam fuer alle Instanzen: wer die App waehrend des Sendens neu oeffnet, findet den Text sonst als Entwurf und schickt ihn doppelt
+    static final Map<String, String> entwuerfe = new HashMap<>();
+    static final java.util.Set<String> unterwegs = new java.util.HashSet<>();
     boolean laedtAelter;
-    final Map<String, String[]> gescheitert = new HashMap<>();       // Raum -> {Text, txn}: gleicher Text noch einmal = gleiche txn, kommt nie doppelt an
+    static final Map<String, String[]> gescheitert = new HashMap<>();       // Raum -> {Text, txn}: gleicher Text noch einmal = gleiche txn, kommt nie doppelt an
     final Map<String, Runnable> spracheNochmal = new HashMap<>();    // Raum -> nicht gesendete Sprachnachricht erneut senden
     int anfrage;             // nur die juengste Foto-/Abspiel-Anfrage darf noch etwas zeigen
     volatile boolean sichtbar;
@@ -141,7 +143,7 @@ public class MainActivity extends Activity {
         toast.setVisibility(View.GONE);
         String[] rechte = {Manifest.permission.RECORD_AUDIO, Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE};
         for (String r : rechte) if (checkSelfPermission(r) != PackageManager.PERMISSION_GRANTED) { requestPermissions(rechte, 1); break; }
-        for (Map.Entry<String, ?> e : getSharedPreferences("entwuerfe", MODE_PRIVATE).getAll().entrySet()) entwuerfe.put(e.getKey(), String.valueOf(e.getValue()));
+        for (Map.Entry<String, ?> e : getSharedPreferences("entwuerfe", MODE_PRIVATE).getAll().entrySet()) if (!unterwegs.contains(e.getKey())) entwuerfe.put(e.getKey(), String.valueOf(e.getValue()));
         zeige(LISTE);
         vonMeldung(getIntent());
     }
@@ -528,17 +530,19 @@ public class MainActivity extends Activity {
         final Gw g = gw;
         entwurf(r, t);           // erst nach dem Senden vergessen
         entwuerfe.remove(r);
+        unterwegs.add(r);
         eingabe.setText("");
         zeige(FADEN);
         melde(getString(R.string.sending));
         bg.execute(() -> {
             try {
                 g.senden(r, t, txn);
-                runOnUiThread(() -> { if (!entwuerfe.containsKey(r)) entwurf(r, null); if (sichtbar) ladeFaden(false); });
+                runOnUiThread(() -> { unterwegs.remove(r); if (!entwuerfe.containsKey(r)) entwurf(r, null); if (sichtbar) ladeFaden(false); });
             } catch (Exception e) {
                 runOnUiThread(() -> {
+                    unterwegs.remove(r);
                     gescheitert.put(r, new String[]{t, txn});
-                    if (modus == SCHREIBEN && r.equals(raum)) {   // schon beim naechsten Text: den alten davorsetzen, nichts geht verloren
+                    if (modus == SCHREIBEN && r.equals(raum) && !isDestroyed()) {   // schon beim naechsten Text: den alten davorsetzen, nichts geht verloren
                         String neu = eingabe.getText().toString();
                         eingabe.setText(neu.trim().isEmpty() ? t : t + "\n" + neu);
                         eingabe.setSelection(eingabe.getText().length());

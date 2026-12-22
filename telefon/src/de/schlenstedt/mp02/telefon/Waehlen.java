@@ -37,7 +37,7 @@ public class Waehlen extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        if (!Dienst.anrufe.isEmpty()) setShowWhenLocked(true);   // „Anruf hinzufügen“ auch bei gesperrtem Telefon
+        ueberSperre();
         getWindow().getDecorView().setBackgroundColor(Punkt.BG);
         tafel = new Tafel(this);
         tafel.leer = getString(R.string.enter_number);
@@ -56,9 +56,14 @@ public class Waehlen extends Activity {
         absicht(getIntent());
     }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); absicht(i); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); ueberSperre(); absicht(i); }
 
-    @Override protected void onResume() { super.onResume(); Punkt.fenster(this); tafel.invalidate(); }
+    /** „Anruf hinzufügen“ auch bei gesperrtem Telefon, aber nur solange telefoniert wird. */
+    void ueberSperre() { setShowWhenLocked(!Dienst.anrufe.isEmpty()); }
+
+    @Override protected void onStop() { super.onStop(); ueberSperre(); }
+
+    @Override protected void onResume() { super.onResume(); ueberSperre(); Punkt.fenster(this); tafel.invalidate(); }
 
     void absicht(Intent i) {
         nr.setLength(0); marke = -1; laender = null;

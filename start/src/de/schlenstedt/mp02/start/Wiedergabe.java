@@ -64,7 +64,8 @@ final class Wiedergabe {
         MediaController b = null; PlaybackState bs = null;
         if (l != null) for (MediaController x : l) {
             PlaybackState s = x.getPlaybackState();
-            if (!gilt(s)) continue;
+            // auch lange Angehaltenes beobachten (da() bleibt falsch): beim Weiterspielen aendert sich die Liste der Sitzungen nicht
+            if (!gilt(s) && (s == null || s.getState() != PlaybackState.STATE_PAUSED)) continue;
             if (b == null || (spielt(s) && !spielt(bs)) || (spielt(s) == spielt(bs) && s.getLastPositionUpdateTime() > bs.getLastPositionUpdateTime())) { b = x; bs = s; }
         }
         if (da != null) da.unregisterCallback(horcher);

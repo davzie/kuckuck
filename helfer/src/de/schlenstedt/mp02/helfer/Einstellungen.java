@@ -359,6 +359,7 @@ public class Einstellungen extends Activity {
         if (wahl(k, it)) return;
         if (k.equals("hell") || k.equals("waerme")) { skalaZeigen(k); return; }
         if (k.equals(Hell.TAG_AB) || k.equals(Hell.NACHT_AB)) { uhrZeigen(k, it.ueber); return; }
+        if (k.equals("sperrton") && !Punkt.MP02) { try { startActivity(new Intent(Settings.ACTION_SOUND_SETTINGS)); } catch (Exception ex) { liste.status(getString(R.string.common_no_access)); } return; }
         if (k.equals("sperrton")) k = "og:Settings$SoundSettingsActivity";
         if (k.startsWith("og:") && !Punkt.MP02) { fremd(k.substring(3)); return; }   // andere Telefone: eigene Seiten im Punkt-Stil
         if (k.startsWith("og:")) {   // fehlt Punkts Seite (geaendertes System), dann unsere

@@ -178,7 +178,7 @@ public class Anruf extends Activity {
         int sel = p.indexOf(alt);
         if (alt != null && (alt.equals(LAUT_AN) || alt.equals(LAUT_AUS))) sel = Math.max(p.indexOf(LAUT_AN), p.indexOf(LAUT_AUS));
         if (alt != null && (alt.equals(STUMM) || alt.equals(STUMM_AUS))) sel = Math.max(p.indexOf(STUMM), p.indexOf(STUMM_AUS));
-        if (!schluessel.equals(zuletzt)) { sel = -1; if (blattArt != TONFRAGE) zu(); }   // neuer Zustand: wieder auf dem Namen
+        if (!schluessel.equals(zuletzt)) { sel = -1; if (blattArt != TONFRAGE || s == Call.STATE_RINGING) zu(); }   // neuer Zustand: wieder auf dem Namen
         zuletzt = schluessel;
         tafel.punkte(p, sel);
         tafel.zustand = zustand(s);
@@ -191,14 +191,17 @@ public class Anruf extends Activity {
         tafel.rechts = s == Call.STATE_ACTIVE && seit > 0 ? MainActivity.dauer(Math.max(0, (System.currentTimeMillis() - seit) / 1000)) : null;
         tafel.meldung = meldung;
         tafel.invalidate();
-        if (Dienst.wartet != null && blattArt == ZU) frage(TONFRAGE, getString(R.string.send_tones, Dienst.warteToene), true);
+        if (Dienst.wartet != null && blattArt == ZU && s != Call.STATE_RINGING) frage(TONFRAGE, getString(R.string.send_tones, Dienst.warteToene), true);
         Display d = tafel.getDisplay();
         if (tafel.rechts != null && vorn && (d == null || d.getState() == Display.STATE_ON))
             tafel.postDelayed(takt, 1000 - (System.currentTimeMillis() - seit) % 1000 + 5);
     }
 
+    boolean fremdesEnde;
+
     /** Nach dem Ende wie Punkt: der Grund, darunter „Erneut anrufen“; wie lange, haengt vom Grund ab (DialerCallList). */
     void ende() {
+        boolean blattWar = blattArt != ZU;   // wer gerade „Nein/Ja“ oder eine Vorlage waehlt, soll nicht bei „Erneut anrufen“ landen
         zu();
         wahl = false; lautSoll = false; toene = ""; tafel.laut = -1; tafel.toene = false;
         tafel.rechts = null; tafel.zweit = null; tafel.pfeil = 0; tafel.meldung = "";
@@ -209,7 +212,8 @@ public class Anruf extends Activity {
             : g == android.telecom.DisconnectCause.ERROR ? R.string.call_failed : R.string.call_ended);
         if (l != null) tafel.links = wer(l);
         List<String> p = new ArrayList<>();
-        if (l != null && !nummer(l).isEmpty()) p.add(NOCHMAL);
+        if (l != null && !nummer(l).isEmpty() && !blattWar) p.add(NOCHMAL);
+        fremdesEnde = g != android.telecom.DisconnectCause.LOCAL;
         if (endeSeit == 0) { endeSeit = android.os.SystemClock.uptimeMillis(); tafel.punkte(p, -1); zuletzt = ""; }
         tafel.invalidate();
         long dauer = tafel.sel >= 0 ? 10000 : g == android.telecom.DisconnectCause.REMOTE || g == android.telecom.DisconnectCause.ERROR ? 2000
@@ -369,6 +373,7 @@ public class Anruf extends Activity {
         if (h == null) {   // „Anruf beendet“: runter auf „Erneut anrufen“
             if (e.getRepeatCount() > 0) return true;
             if (c == KeyEvent.KEYCODE_BACK) finishAndRemoveTask();
+            else if (fremdesEnde && android.os.SystemClock.uptimeMillis() - endeSeit < 700) return true;   // galt noch dem Anruf, der eben von selbst endete
             else if (c == KeyEvent.KEYCODE_DPAD_DOWN || c == KeyEvent.KEYCODE_DPAD_UP) {
                 if (tafel.bewege(c == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : -1, true)) { endeSeit = android.os.SystemClock.uptimeMillis(); zeigen(); }
             } else if ((c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) && NOCHMAL.equals(tafel.gewaehlt())) {
@@ -435,7 +440,7 @@ public class Anruf extends Activity {
                 if (c == KeyEvent.KEYCODE_CALL) {   // annehmen; im Gespraech wie Punkt halten/fortsetzen bzw. zwischen zweien wechseln
                     Call g = mit(Call.STATE_HOLDING);
                     if (h.getState() == Call.STATE_RINGING) h.answer(VideoProfile.STATE_AUDIO_ONLY);
-                    else if (g != null) g.unhold();
+                    else if (g != null && (g == h || h.getState() == Call.STATE_ACTIVE)) g.unhold();   // nicht, waehrend der zweite noch gewaehlt wird
                     else if (h.getState() == Call.STATE_ACTIVE) h.hold();
                 }
                 if (c == KeyEvent.KEYCODE_STAR && h.getState() == Call.STATE_ACTIVE) { h.playDtmfTone('*'); h.stopDtmfTone(); toene += '*'; zeigen(); }

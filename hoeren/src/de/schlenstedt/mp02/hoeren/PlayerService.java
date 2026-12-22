@@ -216,6 +216,8 @@ public class PlayerService extends Service {
     }
 
     private void load(int i, long startMs, boolean autoplay) {
+        // Titelwechsel bei dunklem Bildschirm: zwischen altem und neuem Player haelt sonst niemand den Prozessor wach
+        if (autoplay) ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hoeren:wechsel").acquire(10000);
         release();
         idx = i;
         prepared = false;
