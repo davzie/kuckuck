@@ -57,6 +57,7 @@ boot loop you cannot get out of.
 | Doze on | deep sleep when idle (Punkt had switched it off entirely) | `overlay/system_build.sh` |
 | Battery warning 20 %, darkest brightness | | `overlay/system_build.sh` |
 | Lock screen clock every minute | instead of every second | `sys/dexwechsel.sh` (SystemUI) |
+| Lock screen registers with the battery meter only once | instead of again and again, which slows the phone down over time. **Not yet run on any device** | `sys/sperrbild.sh` (SystemUI) |
 | kuckuck start screen: owl and lettering, the cuckoo call starts with the first frame | included in the package; the assistant puts it into `system.img` before flashing. Sound: Punkt's "Koko", read from your own image (needs ffmpeg, otherwise silent) | `sys/startbild.sh` |
 | Quiet mode switches off mobile data | needs system rights for the Helper | `patch/system_apps.sh` |
 
