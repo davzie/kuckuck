@@ -38,7 +38,7 @@ public class Einstellungen extends Activity {
     int seite = HAUPT;
     /** Weg zurueck: je Ebene die Seite und die gewaehlte Zeile. */
     final ArrayDeque<int[]> weg = new ArrayDeque<>();
-    // Auswahlliste: Titel weiss darueber, Werte untereinander, der geltende hat den gefuellten Kreis; Punkt uebernimmt, Zurueck verwirft
+    // Auswahlliste: Titel weiss darueber, Werte untereinander, die Liste steht auf dem geltenden (im Punkt-System mit gefuelltem Kreis); Punkt uebernimmt, Zurueck verwirft
     String wahlKey, wahlName; String[] wahlWerte; int wahlJetzt;
     // Bildschirme statt Liste: Punktskala (Helligkeit, Waerme) und Uhrzeit (Hell ab, Dunkel ab) (Hell ab, Dunkel ab)
     Fortschritt skala; String skalaKey; int skalaWert;
@@ -165,7 +165,7 @@ public class Einstellungen extends Activity {
         } else if (seite == AUSWAHL) {
             for (int i = 0; i < wahlWerte.length; i++) {
                 Punkt.Item w = new Punkt.Item(wahlWerte[i], null, "w" + i);
-                if (i == wahlJetzt) w.haken = 2;   // der geltende Wert
+                if (i == wahlJetzt && Punkt.punktSystem()) w.haken = 2;   // der geltende Wert; sonst wie bei Punkt ohne Zeichen, die Liste steht auf ihm
                 if ("akzent".equals(wahlKey)) w.farbpunkt = Punkt.AKZENTE[i];
                 it.add(w);
             }

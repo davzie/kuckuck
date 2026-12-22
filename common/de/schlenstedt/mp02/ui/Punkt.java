@@ -25,6 +25,9 @@ public final class Punkt {
     public static final String AKZENT_KEY = "mp02_akzent";
     public static final int[] AKZENTE = {0xffffffff, 0xffef9f27, 0xff97c459, 0xff85b7eb};
     public static int AKZENT = 0xffffffff;
+    /** Punkt-System: gewaehlt, sobald eine Signalfarbe eingestellt ist. Nur dann markieren gefuellte Kreise eine Auswahl;
+     *  mit Weiss (Voreinstellung) steht dort Punkts Kaestchen. */
+    public static boolean punktSystem() { return AKZENT != AKZENTE[0]; }
     static {
         try {
             Context c = (Context) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
@@ -354,7 +357,7 @@ public final class Punkt {
         // steht ueber ihr eine weisse Zeile (Pfeil, „Heute um 19:56“, Anzahl im Kreis).
         public String ueber, rechts;
         public int pfeil, kreis;
-        /** Auswahlkreis rechts (bei Punkt ein Kaestchen): 0 = keiner, 1 = leer, 2 = ausgewaehlt. */
+        /** Auswahlzeichen rechts (Kaestchen, im Punkt-System ein Kreis): 0 = keins, 1 = leer, 2 = ausgewaehlt. */
         public int haken;
         /** Eingabefeld: ist die Zeile gewaehlt, zeichnet die App dort ein Textfeld (Text bleibt leer). */
         public boolean feld;
@@ -695,7 +698,7 @@ public final class Punkt {
         }
     }
 
-    /** Auswahlkreis 16 x 16 rechts in der Zeile (siehe Zeichen.haken). */
+    /** Auswahlzeichen 16 x 16 rechts in der Zeile (siehe Zeichen.haken). */
     static void haken(Canvas c, Paint p, float w, float mitte, int art, float k) { Zeichen.haken(c, p, w, mitte, art, k); }
 
     /** Schwarz wie Punkts Uhr-Eingaben und Stoppuhr (am MP02 gemessen). */

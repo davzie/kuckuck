@@ -14,8 +14,9 @@ came out of that comparison. They apply to the rebuilt stock apps and to kuckuck
    right end of the line, or in a white line above the selected one.
 6. **Signs instead of words** where the original uses signs: an arrow for incoming / outgoing / missed, a number in a
    circle for unread, a hairline between commands and content.
-   A selectable row ends in a circle: a ring when off, filled when on. This is a deliberate departure from the
-   original, which uses a tick box. A choice list opens on the value that is set, under a white title.
+   A selectable row ends in Punkt's tick box, empty or ticked. Only when the dot system is chosen, that is, when a
+   signal colour other than white is set, it ends in a circle instead: a ring when off, filled when on.
+   A choice list opens on the value that is set, under a white title; only the dot system also marks that value.
    A level that the original does not have (brightness, warmth) is a row of dots, with the reached ones lit;
    this too is kuckuck's own.
 7. **Numbers are set large:** time, timer, volume as big digits, not as a list.
