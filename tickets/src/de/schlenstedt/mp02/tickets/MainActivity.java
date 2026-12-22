@@ -184,14 +184,14 @@ public class MainActivity extends Activity {
         it.rechts = t.format(java.time.format.DateTimeFormatter.ofPattern(getString(R.string.day_pattern), l));
         it.ueber = t.format(java.time.format.DateTimeFormatter.ofPattern(getString(R.string.trip_pattern), l)) + (p.zeit.isEmpty() ? "" : "  " + p.zeit);
         org.json.JSONObject z = p.zuege.optJSONObject(0);
-        if (z != null) it.ueber += "  " + (z.optString("platz").isEmpty() ? z.optString("zug") : platz(z));
+        if (z != null) it.ueber = platz(z).isEmpty() ? it.ueber + "  " + z.optString("zug") : it.rechts + " " + p.zeit + " " + platz(z); // knapp, sonst wird die Zeile gekuerzt
         return it;
     }
 
-    /** „Wg. 34  Pl. 61“ oder leer. */
+    /** „Wg. 34 Pl. 61“ oder leer. */
     String platz(org.json.JSONObject z) {
         String w = z.optString("wagen"), p = z.optString("platz");
-        return ((w.isEmpty() ? "" : getString(R.string.coach, w)) + (p.isEmpty() ? "" : "  " + getString(R.string.seat, p))).trim();
+        return ((w.isEmpty() ? "" : getString(R.string.coach, w)) + (p.isEmpty() ? "" : " " + getString(R.string.seat, p))).trim();
     }
 
     /** Die Fahrt Halt fuer Halt: Abfahrt, Zug (rechts Wagen und Platz), Ankunft; gewaehlt stehen Zeit und Gleis weiss darueber. */
@@ -218,8 +218,8 @@ public class MainActivity extends Activity {
     Punkt.Item halt(String ort, String zeit, String gleis, int art, String tag) {
         Punkt.Item i = new Punkt.Item(ort, null, null);
         i.rechts = zeit;
-        i.ueber = (tag.isEmpty() ? "" : java.time.LocalDate.parse(tag).format(java.time.format.DateTimeFormatter.ofPattern(getString(R.string.trip_pattern), java.util.Locale.getDefault())) + "  ")
-            + getString(art, zeit) + (gleis.isEmpty() ? "" : "  " + getString(R.string.platform, gleis));
+        i.ueber = (tag.isEmpty() ? "" : java.time.LocalDate.parse(tag).format(java.time.format.DateTimeFormatter.ofPattern(getString(R.string.day_pattern), java.util.Locale.getDefault())) + " ")
+            + getString(art, zeit) + (gleis.isEmpty() ? "" : " " + getString(R.string.platform, gleis));
         return i;
     }
 
