@@ -1,7 +1,8 @@
 #!/bin/bash
 # Schutz vor dem Flashen (Installer Schritt 4 und zurueck.sh). Einbinden nach gemeinsam.sh; braucht tx und stopp.
-# Ein MP02 kommt nur ueber `adb reboot bootloader` sicher in Fastboot – eine Tastenkombination ist nicht bekannt.
-# Darum wird nichts geflasht, solange nicht alles fuer den Rueckweg bereitliegt.
+# Ein MP02 kommt ueber `adb reboot bootloader` sicher in Fastboot. Ohne laufendes Android half am 22.12.2026 an einem
+# MP02 eine Tastenkombination (siehe fastboot_tasten); sie ist erst an diesem einen Geraet beobachtet.
+# Darum wird weiter nichts geflasht, solange nicht alles fuer den Rueckweg bereitliegt.
 
 SICHERUNG="${SICHERUNG:-sicherung}"
 
@@ -112,6 +113,8 @@ lk2nd_laeuft() { case "$(fastboot getvar product 2>&1)" in *lk2nd*) return 0 ;; 
 
 # Im Bootloader: Flashen erlaubt? Dann lk2nd starten und pruefen, dass es wirklich laeuft. Sonst zurueck ins Android.
 bootloader_vorbereiten() {
+  # lk2nd laeuft schon (abgebrochener Lauf, Rettung): nicht noch einmal starten, es kennt „unlocked“ nicht.
+  fastboot getvar product 2>&1 | grep -q lk2nd && { tx "  ok: lk2nd laeuft" "  ok: lk2nd running"; return 0; }
   # Ein entsperrter Bootloader flasht – unabhaengig von der OEM-Entsperrung. Das ist hier die richtige Frage:
   # „fastboot flashing unlock“ setzt das Telefon zurueck, und danach steht die OEM-Entsperrung wieder auf aus.
   case "$(fastboot getvar unlocked 2>&1)" in
@@ -141,4 +144,71 @@ bootloader_vorbereiten() {
   fastboot_diagnose
   fastboot reboot >/dev/null 2>&1
   stopp "$(tx "lk2nd startete nicht. Telefon startet neu, nichts aufgespielt." "lk2nd did not start. Restarting, nothing was flashed.")"
+}
+
+# Der Weg in Fastboot ohne laufendes Android. Am 22.12.2026 an einem MP02 (EU.02.01.0091) mehrfach so gelungen.
+fastboot_tasten() {
+  tx "  So kommt ein MP02 ohne laufendes Android in den Bootloader (an einem Geraet beobachtet):" \
+     "  How an MP02 gets into the bootloader without a running Android (observed on one device):"
+  tx "    1. Kabel abziehen. Ein/Aus und die Punkt-Taste zusammen halten, bis das Telefon neu startet (Hardware-Reset)." \
+     "    1. Unplug the cable. Hold power and the Punkt key together until the phone restarts (hardware reset)."
+  tx "    2. Sofort Zurueck, Runter, Adressbuch und 0 gedrueckt halten und dabei das Kabel zum Rechner anstecken." \
+     "    2. At once hold back, down, address book and 0, and plug in the cable to the computer while holding them."
+  tx "    3. Der Bildschirm bleibt beim Punkt-Bild stehen; der Rechner sieht das Telefon dann als Fastboot-Geraet." \
+     "    3. The screen stays on the Punkt picture; the computer then sees the phone as a fastboot device."
+}
+
+# mke2fs suchen: im Pfad, im Paket, neben fastboot (platform-tools bringen es mit), Homebrew. Setzt MKE2FS.
+MKE2FS=""
+mke2fs_finden() {
+  local k f
+  f=$(command -v fastboot 2>/dev/null); [ -L "$f" ] && f="$(cd "$(dirname "$f")" && cd "$(dirname "$(readlink "$f")")" && pwd)/fastboot"
+  for k in "$(command -v mke2fs 2>/dev/null)" tools/mke2fs "$(dirname "${f:-/x}")/mke2fs" /opt/homebrew/opt/e2fsprogs/sbin/mke2fs /usr/local/opt/e2fsprogs/sbin/mke2fs /sbin/mke2fs /usr/sbin/mke2fs; do
+    [ -n "$k" ] && [ -x "$k" ] && { MKE2FS="$k"; return 0; }
+  done
+  return 1
+}
+
+# Hat die Abbilddatei $1 ein ext4-Dateisystem? (Kennzahl 0xEF53 bei Byte 1080)
+ist_ext4() { [ "$(dd if="$1" bs=1 skip=1080 count=2 2>/dev/null | od -An -tx1 | tr -d ' \n')" = 53ef ]; }
+
+# cache als leeres ext4 neu anlegen. Braucht laufendes lk2nd und MKE2FS.
+# Hintergrund (ein MP02, 22.12.2026): Die fstab des MP02 fuehrt cache als ext4 OHNE „formattable“. Android legt
+# das Dateisystem also nicht selbst an. Nach einem blossen „fastboot erase cache“ ist die Partition leer, und der Start
+# bleibt beim ersten Punkt-Bild stehen. Die Merkmale unten sind die, die der Kernel 3.18 des MP02 kennt; genau so ist
+# es am echten MP02 gelungen. Das Ergebnis wird zurueckgelesen und verglichen.
+cache_anlegen() {
+  local g b t="${TMPDIR:-/tmp}/kuckuck-cache.$$"
+  [ -n "$MKE2FS" ] || mke2fs_finden || { tx "  ✕ mke2fs fehlt (Mac: brew install e2fsprogs)." "  ✕ mke2fs missing (Mac: brew install e2fsprogs)."; return 1; }
+  g=$(( $(fastboot getvar partition-size:cache 2>&1 | awk -F': ' '/partition-size/{print $2; exit}') ))
+  [ "$g" -ge 16777216 ] && [ "$g" -le 1073741824 ] || { tx "  ✕ Groesse von cache nicht lesbar ($g)." "  ✕ Cannot read the size of cache ($g)."; return 1; }
+  b=$(( g / 4096 )); rm -f "$t.img" "$t.ist"
+  "$MKE2FS" -q -F -t ext4 -b 4096 -m 0 -L cache \
+    -O none,has_journal,ext_attr,resize_inode,dir_index,filetype,extent,sparse_super,large_file,huge_file,uninit_bg,dir_nlink,extra_isize \
+    "$t.img" "$b" >/dev/null 2>&1 && ist_ext4 "$t.img" || { rm -f "$t.img"; tx "  ✕ Leeres Dateisystem liess sich nicht erzeugen." "  ✕ Could not create the empty file system."; return 1; }
+  fastboot flash cache "$t.img" >/dev/null 2>&1 || { rm -f "$t.img"; tx "  ✕ cache liess sich nicht schreiben." "  ✕ Could not write cache."; return 1; }
+  if fastboot fetch cache "$t.ist" >/dev/null 2>&1 && cmp -s "$t.img" "$t.ist"; then
+    rm -f "$t.img" "$t.ist"; tx "  ok: cache neu angelegt und geprueft" "  ok: cache recreated and checked"; return 0
+  fi
+  rm -f "$t.img" "$t.ist"; tx "  ✕ cache stimmt nach dem Schreiben nicht." "  ✕ cache does not match after writing."; return 1
+}
+
+# Voller Datenspeicher (experimentell, nur auf ausdrueckliche Wahl). Braucht laufendes lk2nd, ein vorher mit
+# `speicher.sh bauen` erzeugtes Abbild in der Sicherung und ein gerade geloeschtes userdata.
+# Rueckgabe: 0 aufgespielt, 1 nichts getan (userdata ist unveraendert leer), 2 Schreiben fehlgeschlagen.
+SPEICHER_ABBILD="userdata-leer.simg"
+# speicher.sh liegt im Paket neben den Skripten, im Repository unter sys/. Setzt SPEICHER_SH.
+SPEICHER_SH=""
+speicher_finden() {
+  local k; for k in speicher.sh ../sys/speicher.sh; do [ -f "$k" ] && { SPEICHER_SH="$k"; return 0; }; done; return 1
+}
+speicher_aufspielen() {
+  local f="$SICHERUNG/$SPEICHER_ABBILD" g
+  [ -s "$f" ] || return 1
+  [ -n "$SPEICHER_SH" ] || speicher_finden || return 1
+  g=$(fastboot getvar partition-size:userdata 2>&1 | grep -o '0x[0-9a-fA-F]*' | head -1)
+  [ -n "$g" ] || { tx "  Groesse der Datenpartition nicht lesbar, es bleibt beim ueblichen Weg." "  Cannot read the size of the data partition, keeping the usual way."; return 1; }
+  bash "$SPEICHER_SH" pruefen "$f" "$((g))" || { tx "  $SPEICHER_ABBILD passt nicht zu diesem Telefon, es bleibt beim ueblichen Weg." "  $SPEICHER_ABBILD does not fit this phone, keeping the usual way."; return 1; }
+  fastboot flash userdata "$f" >/dev/null 2>&1 || return 2
+  tx "  ok: Datenspeicher in voller Groesse angelegt" "  ok: data storage created at full size"
 }

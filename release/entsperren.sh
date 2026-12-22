@@ -14,7 +14,7 @@
 #     Ohne Schloss 2 verweigert dieses MP02 „fastboot boot“ (also lk2nd) mit „unlock device to use this command“.
 #     Jedes Loeschen schaltet „OEM-Entsperrung“ wieder aus: das Skript wartet, bis sie wieder an ist.
 #   4 lk2nd starten (nur im Arbeitsspeicher)
-#   5 Vollsicherung per lk2nd: boot, recovery, system, vendor -> sicherung/ + pruefsummen.txt
+#   5 Vollsicherung per lk2nd: boot (+ boot-anfang), recovery, system, vendor -> sicherung/ + pruefsummen.txt
 #   6 Installationssperre in der KOPIE von system patchen (1 Byte in services, remowasheres Skripte)
 #   7 gepatchtes system per lk2nd aufspielen, Test-Installation
 # Neu starten setzt fort: offene Schloesser und eine vorhandene Sicherung werden erkannt.
@@ -102,8 +102,8 @@ tx "  Bereits Erledigtes wird erkannt und uebersprungen. Abbrechen jederzeit mit
 kasten "$C_Y" \
   "$(tx "Faellt beim Aufspielen von system Strom oder Kabel aus, oder startet Android danach nicht, gibt es fuer das MP02" \
         "If power or the cable fails while system is being flashed, or Android does not start afterwards, the MP02 has")" \
-  "$(tx "keine bekannte Tastenkombination fuer Fastboot – dann bleibt nur der Notfallmodus ueber die Platine (Werkstatt)." \
-        "no known key combination for fastboot – the only way left is emergency mode via the circuit board (repair shop).")"
+  "$(tx "nur eine an einem einzigen Geraet beobachtete Tastenkombination fuer Fastboot (retten.sh zeigt sie und repariert)." \
+        "only a key combination for fastboot observed on a single device (retten.sh shows it and repairs).")"
 # Mac waehrend des Ablaufs wach halten
 command -v caffeinate >/dev/null && { caffeinate -dims -w $$ & }
 GEPRUEFT="EU.02.01.0091"   # Firmware, mit der dieser Weg am echten MP02 lief
@@ -284,7 +284,7 @@ erledigt "lk2nd startet (fastboot boot, nur im Arbeitsspeicher)" "lk2nd starts (
 schritt 5 "Vollsicherung" "Full backup"
 mkdir -p "$SICHERUNG" "$ARB"
 sicherung_stimmt() { ( cd "$SICHERUNG" && _sha -c pruefsummen.txt ); }
-pruefsummen_schreiben() { ( cd "$SICHERUNG" && _sha system.img vendor.img boot.img recovery.img > pruefsummen.txt ); }
+pruefsummen_schreiben() { ( cd "$SICHERUNG" && _sha system.img vendor.img boot.img recovery.img $([ -s boot-anfang.img ] && echo boot-anfang.img) > pruefsummen.txt ); }
 if [ -s "$SICHERUNG/pruefsummen.txt" ] && laeuft "$(tx "Pruefe die vorhandene Sicherung" "Checking the existing backup")" sicherung_stimmt; then
   ok "Sicherung liegt schon vor in $SICHERUNG/ (Pruefsummen stimmen)" "Backup already in $SICHERUNG/ (checksums match)"
   sicherung_neu=
@@ -300,6 +300,10 @@ else
     mb=$(( ist / 1048576 ))
     ok "$p.img  ${mb} MB, vollstaendig  ($(zeit "$LAUF_ZEIT"))" "$p.img  ${mb} MB, complete  ($(zeit "$LAUF_ZEIT"))"
   done
+  # lk2nd blendet die ersten 512 KiB von boot aus (Partition „lk2nd“): boot.img ist darum 512 KiB kuerzer als die
+  # Partition und gehoert nur ueber lk2nd zurueck. Den Anfang zusaetzlich sichern; fehlt er, geht es ohne weiter.
+  laeuft "$(tx "Sichere den Anfang von boot" "Backing up the start of boot")" fastboot fetch lk2nd "$SICHERUNG/boot-anfang.img" \
+    || rm -f "$SICHERUNG/boot-anfang.img"
   laeuft "$(tx "Berechne Pruefsummen" "Computing checksums")" pruefsummen_schreiben \
   || { fastboot reboot >/dev/null 2>&1; stopp "$(tx "Pruefsummen liessen sich nicht schreiben. Nichts aufgespielt." "Could not write the checksums. Nothing was flashed.")"; }
   ok "Sicherung in $SICHERUNG/ mit pruefsummen.txt" "Backup in $SICHERUNG/ with pruefsummen.txt (checksums)"

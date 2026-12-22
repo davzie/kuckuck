@@ -57,9 +57,8 @@ before flashing, and says "nothing was flashed" instead of "flashing failed" whe
 
 ## Level 2: repairs
 
-**Advanced users only.** A mistake can cause a boot loop. **No key combination for fastboot is known** on the
-MP02: at power-on the bootloader only reads the power key and the volume-down input of the power chip, not the
-keypad. If Android no longer starts, the phone is hard to recover without a repair shop.
+**Advanced users only.** A mistake can cause a boot loop. The way into fastboot without a running Android has
+been **observed on a single MP02 only** (see "Rescue" below); do not rely on it.
 
 That is why the assistant only flashes when everything for the way back is in place:
 - a folder `sicherung/` next to the assistant with `system.img`, `vendor.img`, `boot.img` from the unchanged phone
@@ -67,9 +66,62 @@ That is why the assistant only flashes when everything for the way back is in pl
 - battery at least 50 %, phone on the cable
 - "OEM unlocking" on (developer options; after a factory reset it is off again)
 
-**Way back only with `zurueck.sh`.** It restores boot, system and vendor from `sicherung/` and erases userdata
-and cache in the same fastboot session. Restoring only system/vendor and keeping the data can cause exactly the
-boot loop you cannot get out of.
+**Way back only with `zurueck.sh`.** It restores boot, system and vendor from `sicherung/`, erases userdata and
+recreates cache in the same fastboot session. Restoring only system/vendor and keeping the data can cause a
+boot loop.
+
+### Rescue: the MP02 hangs on the first Punkt picture
+
+`retten.sh` is the way that got a hanging MP02 to start again on 22 December 2026. It needs no backup and no
+running Android, but an unlocked bootloader.
+
+1. Unplug the cable. Hold power and the Punkt key together until the phone restarts.
+2. At once hold back, down, address book and 0, and plug in the cable to the computer while holding them.
+   The computer then sees the phone as a fastboot device (worked repeatedly on one MP02 with EU.02.01.0091).
+3. Run `bash retten.sh`. It only reads at first and asks before every write.
+
+What it repairs and why:
+- **cache without a file system.** The MP02 does not create cache itself. After a plain `fastboot erase cache`
+  the start stays on the first picture. `retten.sh` creates an empty ext4 and reads it back to check.
+- **userdata**, only if you ask for it (erases all data): the partition is erased, not formatted. Android
+  recreates and encrypts it on the next start. Do not use `fastboot format userdata` or `fastboot -w` from the
+  computer.
+
+Do not do this yourself: flash `boot.img` from `sicherung/` without lk2nd. The backup made via lk2nd is 512 KiB
+shorter than the partition because lk2nd hides its start; without lk2nd it lands in the wrong place.
+The first start afterwards takes up to 10 minutes; the screen may stay black but lit for a while.
+
+### Full data storage after going back (experimental)
+
+After `zurueck.sh` an MP02 has only about **1.6 GB** of data storage instead of 13 GB. This is a bug in Android 8.1:
+when `/data` is recreated, the size is passed in the wrong unit, so the file system covers only one eighth of the
+partition. The phone works normally, but the space is missing.
+
+**A factory reset is not a fix.** Afterwards OEM unlocking is off, and the bootloader refuses `fastboot boot` and
+`fastboot flash` until it is switched on again in a running Android.
+
+The way of this package: the phone builds an empty file system at full size with its own `make_f2fs`, and
+`zurueck.sh` writes it after erasing. Nothing from Punkt is shipped; the tool comes from your own backup.
+
+1. **Beforehand**, while Android is running (USB debugging on):
+   `bash speicher.sh bauen sicherung/system.img sicherung/userdata-leer.simg`
+   This writes a small temporary file to `/data/local/tmp` and removes it again. Needs `debugfs` (e2fsprogs).
+2. `zurueck.sh` then asks whether to create the full storage. It only does so if you answer `FULL`.
+   If the image does not fit the partition or writing fails, it keeps the usual way with 1.6 GB.
+3. Check after the first start: `adb shell df /data` should show about 13 GB.
+
+**How far this is tested:** On one first-generation MP02 exactly this image was written by hand (erase, write,
+read back, start); Android accepted it and encrypted it itself, and 13 GB remained after a normal restart.
+`speicher.sh packen` produces byte for byte the same image from the same input.
+**`speicher.sh bauen` and the question in `zurueck.sh` have not yet run as a whole on any device.**
+
+**If the start hangs afterwards:** Wait 15 minutes first; the first start encrypts the storage. If the kernel does
+not accept the file system, Android recreates it itself, and you are back at 1.6 GB. If the phone still hangs, the
+same applies as for any other restart loop: Android cannot be reached, and there is no reliable key combination
+for the bootloader. On one device this helped: unplug the cable, hold power and the Punkt key until it restarts,
+then at once hold back, down, address book and 0 and plug in the cable. On the same device the same grip once ended
+in a diagnostic mode (the computer shows "QHSUSB__BULK"); power and the Punkt key for 10 to 15 seconds get it out.
+Then, in the bootloader, run `zurueck.sh` without `FULL`. If you do not want to carry this risk, skip the step.
 
 | Repair | Effect | Script |
 |---|---|---|

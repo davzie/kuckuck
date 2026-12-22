@@ -57,9 +57,8 @@ Aufspielen ebenfalls Schloss 2 und ob lk2nd wirklich läuft, und meldet dann „
 
 ## Stufe 2: Reparaturen
 
-**Nur für Fortgeschrittene.** Ein Fehler kann eine Neustartschleife auslösen. Beim MP02 ist **keine
-Tastenkombination für Fastboot bekannt**: Der Bootloader fragt beim Einschalten nur Ein/Aus und den Leiser-Eingang
-des Stromchips ab, nicht das Tastenfeld. Startet Android nicht mehr, kommt man ohne Werkstatt kaum zurück.
+**Nur für Fortgeschrittene.** Ein Fehler kann eine Neustartschleife auslösen. Der Weg in Fastboot ohne laufendes
+Android ist erst **an einem einzigen MP02 beobachtet** (siehe „Rettung“ unten); verlass dich nicht darauf.
 
 Darum flasht der Assistent nur, wenn alles für den Rückweg bereitliegt:
 - Ordner `sicherung/` neben dem Assistenten mit `system.img`, `vendor.img`, `boot.img` vom unveränderten Telefon
@@ -67,9 +66,63 @@ Darum flasht der Assistent nur, wenn alles für den Rückweg bereitliegt:
 - Akku mindestens 50 %, Telefon am Kabel
 - „OEM-Entsperrung“ an (Entwickleroptionen; nach einem Werksreset steht sie wieder auf aus)
 
-**Rückweg nur mit `zurueck.sh`.** Es spielt boot, system und vendor aus `sicherung/` zurück und löscht in derselben
-Fastboot-Sitzung userdata und cache. Nur system/vendor zurückzuspielen und die Daten zu behalten, kann genau die
-Neustartschleife auslösen, aus der man nicht mehr herauskommt.
+**Rückweg nur mit `zurueck.sh`.** Es spielt boot, system und vendor aus `sicherung/` zurück, löscht in derselben
+Fastboot-Sitzung userdata und legt cache neu an. Nur system/vendor zurückzuspielen und die Daten zu behalten, kann
+eine Neustartschleife auslösen.
+
+### Rettung: das MP02 hängt beim ersten Punkt-Bild
+
+`retten.sh` ist der Weg, der am 22.12.2026 ein hängendes MP02 wieder zum Starten brachte. Es braucht keine
+Sicherung und kein laufendes Android, aber einen entsperrten Bootloader.
+
+1. Kabel abziehen. Ein/Aus und die Punkt-Taste zusammen halten, bis das Telefon neu startet.
+2. Sofort Zurück, Runter, Adressbuch und 0 gedrückt halten und dabei das Kabel zum Rechner anstecken.
+   Der Rechner sieht das Telefon dann als Fastboot-Gerät (an einem MP02 mit EU.02.01.0091 mehrfach so gelungen).
+3. `bash retten.sh` starten. Es liest zuerst nur aus und fragt vor jedem Schreiben.
+
+Was es repariert und warum:
+- **cache ohne Dateisystem.** Das MP02 legt cache nicht selbst an. Nach einem bloßen `fastboot erase cache` bleibt
+  der Start beim ersten Bild stehen. `retten.sh` legt ein leeres ext4 an und liest es zur Kontrolle zurück.
+- **userdata**, nur auf ausdrücklichen Wunsch (löscht alle Daten): Die Partition wird gelöscht, nicht formatiert.
+  Android legt sie beim nächsten Start selbst an und verschlüsselt sie. `fastboot format userdata` und
+  `fastboot -w` vom Rechner aus nicht verwenden.
+
+Nicht selbst machen: `boot.img` aus `sicherung/` ohne lk2nd flashen. Die Sicherung über lk2nd ist 512 KiB kürzer
+als die Partition, weil lk2nd deren Anfang ausblendet; ohne lk2nd landet sie an der falschen Stelle.
+Der erste Start danach dauert bis zu 10 Minuten, der Bildschirm kann eine Weile schwarz und beleuchtet sein.
+
+### Voller Datenspeicher nach dem Zurücksetzen (experimentell)
+
+Nach `zurueck.sh` hat ein MP02 nur noch rund **1,6 GB** Datenspeicher statt 13 GB. Das ist ein Fehler in Android 8.1:
+Beim Neuanlegen von `/data` wird die Größe in der falschen Einheit übergeben, das Dateisystem belegt deshalb nur ein
+Achtel der Partition. Das Telefon läuft damit normal, der Platz fehlt aber.
+
+**Ein Werksreset ist keine Abhilfe.** Danach steht die OEM-Entsperrung auf aus, und der Bootloader verweigert
+`fastboot boot` und `fastboot flash`, bis sie in einem laufenden Android wieder eingeschaltet ist.
+
+Der Weg dieses Pakets: Das Telefon baut mit seinem eigenen `make_f2fs` ein leeres Dateisystem in voller Größe,
+`zurueck.sh` spielt es nach dem Löschen auf. Es wird nichts von Punkt mitgeliefert, das Werkzeug kommt aus der eigenen Sicherung.
+
+1. **Vorher**, solange Android läuft (USB-Debugging an):
+   `bash speicher.sh bauen sicherung/system.img sicherung/userdata-leer.simg`
+   Das schreibt eine kleine Temporärdatei nach `/data/local/tmp` und löscht sie wieder. Braucht `debugfs` (e2fsprogs).
+2. `zurueck.sh` fragt dann, ob der volle Speicher angelegt werden soll. Nur mit der Antwort `VOLL` geschieht es.
+   Passt das Abbild nicht zur Partition oder scheitert das Schreiben, bleibt es beim üblichen Weg mit 1,6 GB.
+3. Nach dem ersten Start prüfen: `adb shell df /data` soll rund 13 GB zeigen.
+
+**Stand der Erprobung:** Auf einem MP02 der ersten Generation ist genau dieses Abbild von Hand aufgespielt worden
+(löschen, schreiben, zurücklesen, starten); Android hat es angenommen und selbst verschlüsselt, auch nach einem
+normalen Neustart blieben 13 GB. `speicher.sh packen` liefert aus derselben Eingabe byteweise dasselbe Abbild.
+**`speicher.sh bauen` und die Frage in `zurueck.sh` sind als Ganzes noch an keinem Gerät gelaufen.**
+
+**Wenn der Start danach hängt:** Erst 15 Minuten warten, der erste Start verschlüsselt den Speicher. Nimmt der
+Kernel das Dateisystem nicht an, legt Android es selbst neu an, dann sind es wieder 1,6 GB. Bleibt das Telefon
+trotzdem hängen, gilt dasselbe wie bei jeder anderen Neustartschleife: Android ist nicht erreichbar, und eine
+verlässliche Tastenkombination für den Bootloader gibt es nicht. An einem Gerät hat geholfen: Kabel ab, Ein/Aus
+und Punkt-Taste halten, bis es neu startet, dann sofort Zurück, Runter, Adressbuch und 0 halten und das Kabel
+anstecken. Am selben Gerät landete derselbe Griff einmal in einem Diagnosemodus (der Rechner zeigt „QHSUSB__BULK“);
+heraus kommt man mit Ein/Aus und Punkt-Taste, 10 bis 15 Sekunden. Im Bootloader dann `zurueck.sh` ohne `VOLL`.
+Wer dieses Risiko nicht tragen will, lässt den Schritt aus.
 
 | Reparatur | Wirkung | Skript |
 |---|---|---|
