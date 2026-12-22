@@ -382,6 +382,7 @@ public class MainActivity extends Activity {
             final String wer = Sms.name(this, n0);
             final List<Faden.B> l = new ArrayList<>();
             int neu = -1;
+            long davor = 0; boolean davorIch = false;
             try (Cursor q = getContentResolver().query(Telephony.Sms.CONTENT_URI,
                     new String[]{Telephony.Sms._ID, Telephony.Sms.BODY, Telephony.Sms.TYPE, Telephony.Sms.DATE, Telephony.Sms.READ},
                     Sms.wo(n0), Sms.woWerte(f, n0), Telephony.Sms.DATE + " ASC")) {
@@ -389,9 +390,11 @@ public class MainActivity extends Activity {
                     int typ = q.getInt(2);
                     if (typ == Telephony.Sms.MESSAGE_TYPE_DRAFT) continue;
                     boolean ich = typ != Telephony.Sms.MESSAGE_TYPE_INBOX;
-                    String kopf = wann(q.getLong(3));
-                    if (typ == Telephony.Sms.MESSAGE_TYPE_FAILED) kopf += " · " + getString(R.string.not_sent);
-                    else if (typ == Telephony.Sms.MESSAGE_TYPE_OUTBOX || typ == Telephony.Sms.MESSAGE_TYPE_QUEUED) kopf += " · " + getString(R.string.sending);
+                    long zeit = q.getLong(3);   // Datum wie bei Punkt nur einmal je Folge innerhalb einer Minute
+                    String kopf = !l.isEmpty() && ich == davorIch && zeit - davor < 60000 ? "" : wann(zeit);
+                    davor = zeit; davorIch = ich;
+                    if (typ == Telephony.Sms.MESSAGE_TYPE_FAILED) kopf = getString(R.string.not_sent);
+                    else if (typ == Telephony.Sms.MESSAGE_TYPE_OUTBOX || typ == Telephony.Sms.MESSAGE_TYPE_QUEUED) kopf = getString(R.string.sending);
                     if (neu < 0 && !ich && q.getInt(4) == 0) neu = l.size();
                     l.add(new Faden.B(q.getLong(0), q.getString(1), kopf, ich, typ));
                 }
