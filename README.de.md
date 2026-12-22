@@ -92,7 +92,7 @@ Stand: alle Apps bauen; am Gerät gelaufen sind bisher nur die älteren (siehe `
 | `codes/` | Codes | Zwei-Faktor-Codes, ohne Internet |
 | `listen/` | Listen | Einkauf, Erledigen – Abgleich über den eigenen Server (nicht im Release-Paket) |
 | `frage/` | Claude | Fragen an Claude über den eigenen Server (nicht im Release-Paket) |
-| `helfer/` | Helfer | Licht, Ruhe, Lautlos, Farben, Tastenhilfe, Anleitung; Tasten nur beim Klingeln und im Gespräch; **Ersteinrichtung** (eigener Menüeintrag) |
+| `helfer/` | Helfer | Licht, Ruhe, Lautlos, Farben, Anleitung; Tasten nur beim Klingeln und im Gespräch; **Ersteinrichtung** (eigener Menüeintrag) |
 | `common/` | – | gemeinsame Oberfläche (`Punkt`), Eingabe, Netz, Ortung, `Apps` (eigene App zuerst) |
 | `overlay/` | Übersetzungen | Deutsche Texte für die Punkt-Apps als feste Overlays im Vendor-Abbild |
 
@@ -112,7 +112,7 @@ Getestet nur auf dem Punkt MP02. Die anderen sollten laufen (Android 8 oder neue
 - **Kurzwahl:** Kontakte schreibt `Settings.Global mp02_kurz2…9`; Startbildschirm und Wählfeld lesen sie.
 - **Gemeinsame Dateien unter `/sdcard/MP02/`:** `wetter.txt` (schreibt Wetter beim Laden), `heute.txt` (schreibt Kalender beim Abgleich) – beide liest „Guten Morgen“ im Wecker; `ort.txt` (letzte Position, schreiben und lesen Karten und Wetter); `zuhause.txt` (Heimatadresse: Karten speichert sie aus dem Menü eines Treffers und führt mit 0 nach Hause).
 - **Schlafenszeit (Wecker):** Nicht stören setzt der Wecker selbst; Funk aus und Bildschirm dunkel/warm erledigt der Helfer (Empfänger `Schlafenszeit`, nur für Apps mit derselben Signatur); „Einschlafen mit …“ startet Fokus (Klangraum) oder Hören (Hörbuch) mit Schlaf-Timer.
-- **Ersteinrichtung (Helfer):** Der Startbildschirm öffnet sie einmal von selbst, solange `/sdcard/MP02/eingerichtet.txt` fehlt. Jeder Schritt öffnet die vorhandene Stelle: Datum/Uhrzeit und WLAN (Android-Einstellungen), Karten mit Extra `zuhause` (Suche offen, 0 speichert), Wetter, Kalender mit Extra `einrichten` (Anmeldung), DAVx5, Kontakte mit Extra `seite=kurzwahl`, Wecker, AnkiDroid-Anmeldung; zuletzt Tastenhilfe und Farben. Fehlende Apps entfallen; Zurück = später.
+- **Ersteinrichtung (Helfer):** Der Startbildschirm öffnet sie einmal von selbst, solange `/sdcard/MP02/eingerichtet.txt` fehlt. Jeder Schritt öffnet die vorhandene Stelle: Datum/Uhrzeit und WLAN (Android-Einstellungen), Karten mit Extra `zuhause` (Suche offen, 0 speichert), Wetter, Kalender mit Extra `einrichten` (Anmeldung), DAVx5, Kontakte mit Extra `seite=kurzwahl`, Wecker, AnkiDroid-Anmeldung; zuletzt Farben. Fehlende Apps entfallen; Zurück = später.
 - **Kalender → Karten:** Ort des Termins als Ziel einer Verbindung (Ankunft vor Beginn) bzw. als Suche.
 
 ## Bauen und Aufspielen

@@ -42,8 +42,10 @@ public final class Leitung extends Service {
 
     @Override public int onStartCommand(Intent i, int f, int id) {
         if (!an(this) || Gw.laden(this) == null) { stopSelf(); return START_NOT_STICKY; }
-        if (!laeuft) { laeuft = true; fehler = 0; faden = new Thread(this::schleife, "leitung"); faden.start(); }
-        else if (WACH.equals(i == null ? null : i.getAction()) && SystemClock.elapsedRealtime() - letzteAntwort > (WARTEN_S + 60) * 1000L) {
+        boolean wach = WACH.equals(i == null ? null : i.getAction());
+        // fehler nur zuruecksetzen, wenn nicht der eigene Wecker neu startet: sonst bliebe die Pause immer bei 30 s
+        if (!laeuft) { laeuft = true; if (!wach) fehler = 0; faden = new Thread(this::schleife, "leitung"); faden.start(); }
+        else if (wach && SystemClock.elapsedRealtime() - letzteAntwort > (WARTEN_S + 60) * 1000L) {
             Gw g = gw; if (g != null) g.abbrechen(); // Leitung haengt (z. B. still vom Netz getrennt): neu aufbauen
         }
         return START_STICKY;

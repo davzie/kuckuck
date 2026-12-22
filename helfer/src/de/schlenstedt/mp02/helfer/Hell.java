@@ -89,8 +89,12 @@ final class Hell {
     /** Ist gerade heller Tag? (Dann gilt eine Handeinstellung als Tagesstufe.) */
     static boolean istTag(Context c) { return zeit(c) == TAG; }
 
-    /** „07:00“ fuer Minuten nach Mitternacht. */
-    static String uhr(int min) { return String.format(java.util.Locale.ROOT, "%02d:%02d", min / 60, min % 60); }
+    /** Uhrzeit fuer Minuten nach Mitternacht, im Format des Telefons (24 Stunden oder AM/PM). */
+    static String uhr(Context c, int min) {
+        Calendar k = Calendar.getInstance();
+        k.set(Calendar.HOUR_OF_DAY, min / 60); k.set(Calendar.MINUTE, min % 60);
+        return new java.text.SimpleDateFormat(android.text.format.DateFormat.is24HourFormat(c) ? "HH:mm" : "h:mm a", java.util.Locale.getDefault()).format(k.getTime());
+    }
 
     /** Sonnenauf- und -untergang in lokalen Stunden (NOAA-Naeherung, auf wenige Minuten genau). */
     static double[] sonne(Calendar d) {

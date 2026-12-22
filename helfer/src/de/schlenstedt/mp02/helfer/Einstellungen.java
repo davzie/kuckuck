@@ -14,7 +14,6 @@ import android.view.WindowManager;
 import de.schlenstedt.mp02.ui.Fortschritt;
 import de.schlenstedt.mp02.ui.GrosseZahl;
 import de.schlenstedt.mp02.ui.Punkt;
-import de.schlenstedt.mp02.ui.Zeichen;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -23,7 +22,7 @@ import java.util.List;
 /**
  * Einstellungen im Stil des Punkt-Menues. Punkt schaltet die markierte Zeile um oder oeffnet eine Auswahl.
  * Hauptseite wie Punkts Einstellungen; eigene Seiten: Anzeige, Toene (mit Ruhemodus und Wecker), Apps,
- * Sprache und Eingabe (mit Telefonieren). Zurueck fuehrt eine Seite hoch. Gespeichert wird sofort.
+ * Sprache und Eingabe, Anrufe. Zurueck fuehrt eine Seite hoch. Gespeichert wird sofort.
  * Bauteile aus common/: Wertzeilen (Item.zusammen), Punktskala (Item.punkte und Fortschritt), grosse Zahl (Uhrzeit),
  * Menuetitel und Auswahlkreis in Auswahllisten, Rueckfrage (Liste.fragen), Farbpunkte (Item.farbpunkt).
  */
@@ -39,22 +38,23 @@ public class Einstellungen extends Activity {
     int seite = HAUPT;
     /** Weg zurueck: je Ebene die Seite und die gewaehlte Zeile. */
     final ArrayDeque<int[]> weg = new ArrayDeque<>();
-    // Auswahlliste wie bei Punkt: Werte untereinander, der geltende hat den Haken; Punkt uebernimmt, Zurueck verwirft
+    // Auswahlliste: Titel weiss darueber, Werte untereinander, der geltende hat den gefuellten Kreis; Punkt uebernimmt, Zurueck verwirft
     String wahlKey, wahlName; String[] wahlWerte; int wahlJetzt;
-    // Bildschirme statt Liste: Punktskala (Helligkeit, Waerme) und Uhrzeit (Hell ab, Dunkel ab)
+    // Bildschirme statt Liste: Punktskala (Helligkeit, Waerme) und Uhrzeit (Hell ab, Dunkel ab) (Hell ab, Dunkel ab)
     Fortschritt skala; String skalaKey; int skalaWert;
     GrosseZahl uhr; String uhrKey, uhrName; int uhrMin;
     List<String[]> apps;   // Name, Paket
 
     /**
      * Wertzeile wie in Punkts Einstellungen (Item.zusammen): ungewaehlt „Name Wert“ in einer Zeile, gewaehlt
-     * steht der Name klein ueber dem Wert. Was im Wert nach „ · “ folgt, erscheint nur gewaehlt als zweite Zeile.
+     * steht der Name klein ueber dem Wert. Passt beides nicht in eine Zeile, steht ungewaehlt nur der Name. Was im Wert nach „ · “ folgt, erscheint nur gewaehlt als zweite Zeile.
      */
     static Punkt.Item wert(String name, String wert, Object tag) {
         int i = wert.indexOf(" · ");
         Punkt.Item it = new Punkt.Item(i < 0 ? wert : wert.substring(0, i), i < 0 ? null : wert.substring(i + 3), tag);
         it.ueber = name;
         it.zusammen = true;
+        it.kurz = name;
         return it;
     }
 
@@ -73,6 +73,13 @@ public class Einstellungen extends Activity {
         if (skalaKey == null && uhrKey == null) fill(liste.selected());
     }
 
+    /** Verlassen mitten in einer Vorschau (Start-Taste, Bildschirm aus): nicht uebernommene Farben und Waerme zuruecknehmen. */
+    @Override protected void onPause() {
+        super.onPause();
+        if (seite == AUSWAHL && "farbe".equals(wahlKey)) { Farbe.vorschau(this, wahlJetzt); zurueck(); }
+        if ("waerme".equals(skalaKey)) skalaEnde();
+    }
+
     String an(boolean b) { return getString(b ? R.string.on : R.string.off); }
 
     void fill(int sel) {
@@ -86,6 +93,8 @@ public class Einstellungen extends Activity {
             it.add(new Punkt.Item(getString(R.string.sounds), null, "s:" + TOENE));
             it.add(new Punkt.Item(getString(R.string.og_apps), null, "s:" + APPS));
             it.add(new Punkt.Item(getString(R.string.language_input), null, "s:" + EINGABE));
+            it.add(new Punkt.Item(getString(R.string.calls), null, "s:" + TELEFON));
+            it.add(new Punkt.Item(getString(R.string.og_voicemail), null, "og:MpVoicemailSettingsActivity"));
             it.add(new Punkt.Item(getString(R.string.og_security), null, "og:Settings$SecurityDashboardActivity"));
             it.add(new Punkt.Item(getString(R.string.og_developer), null, "og:Settings$DevelopmentSettingsActivity"));
             it.add(new Punkt.Item(getString(R.string.og_about), null, "og:Settings$AboutDashboardActivity"));
@@ -106,8 +115,8 @@ public class Einstellungen extends Activity {
             if (auto || wm == 2) {   // Tag und Nacht gelten fuer beides
                 it.add(wert(getString(R.string.day_night), getResources().getStringArray(R.array.day_night_modes)[Hell.modus(this)], Hell.MODUS));
                 if (Hell.modus(this) == 1) {
-                    it.add(wert(getString(R.string.bright_from), Hell.uhr(Hell.tagAb(this)), Hell.TAG_AB));
-                    it.add(wert(getString(R.string.dim_from), Hell.uhr(Hell.nachtAb(this)), Hell.NACHT_AB));
+                    it.add(wert(getString(R.string.bright_from), Hell.uhr(this, Hell.tagAb(this)), Hell.TAG_AB));
+                    it.add(wert(getString(R.string.dim_from), Hell.uhr(this, Hell.nachtAb(this)), Hell.NACHT_AB));
                 }
             }
             it.add(wert(getString(R.string.screen_off_after), getString(R.string.seconds, zeit() / 1000), "zeit"));
@@ -137,9 +146,6 @@ public class Einstellungen extends Activity {
                 it.add(wert(getString(R.string.skip_next_alarm), new java.text.SimpleDateFormat("EEEE, HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(next.getTriggerTime())), "wecker"));
         } else if (seite == EINGABE) {
             it.add(wert(getString(R.string.language), getResources().getStringArray(R.array.sprachen)[Sprache.aktuell()], "sprache"));
-            it.add(new Punkt.Item(getString(R.string.calls), null, "s:" + TELEFON));
-            it.add(new Punkt.Item(getString(R.string.og_voicemail), null, "og:MpVoicemailSettingsActivity"));
-            it.add(wert(getString(R.string.key_help), an(Punkt.hinweiseAn(this)), Punkt.HINWEISE));
             it.add(new Punkt.Item(getString(R.string.backup_sms), getString(R.string.backup_sms_sub), "sms"));
             it.add(new Punkt.Item(getString(R.string.og_more), null, "og:Settings$PreferencesDashboardActivity"));
         } else if (seite == TELEFON) {
@@ -159,7 +165,7 @@ public class Einstellungen extends Activity {
         } else if (seite == AUSWAHL) {
             for (int i = 0; i < wahlWerte.length; i++) {
                 Punkt.Item w = new Punkt.Item(wahlWerte[i], null, "w" + i);
-                if (i == wahlJetzt) w.haken = Zeichen.AN;   // der geltende Wert
+                if (i == wahlJetzt) w.haken = 2;   // der geltende Wert
                 if ("akzent".equals(wahlKey)) w.farbpunkt = Punkt.AKZENTE[i];
                 it.add(w);
             }
@@ -210,7 +216,7 @@ public class Einstellungen extends Activity {
         if (hell() != s) liste.status(getString(R.string.no_brightness_permission));
     }
 
-    /** Punktskala als ganzer Bildschirm: hoch/rechts heller (waermer), runter/links dunkler, wirkt sofort. */
+    /** Punktskala als ganzer Bildschirm (DESIGN.md, Regel 6): hoch/rechts heller (waermer), runter/links dunkler, wirkt sofort. */
     void skalaZeigen(String key) {
         skalaKey = key;
         skalaWert = key.equals("hell") ? hell() : Warm.stufe(this);
@@ -247,7 +253,7 @@ public class Einstellungen extends Activity {
         uhrMin = key.equals(Hell.TAG_AB) ? Hell.tagAb(this) : Hell.nachtAb(this);
         if (uhr == null) uhr = new GrosseZahl(this);
         setContentView(uhr);
-        uhr.zeige(Hell.uhr(uhrMin), uhrName, false);
+        uhr.zeige(Hell.uhr(this, uhrMin), uhrName, false);
     }
 
     void uhrEnde(boolean speichern) {
@@ -313,7 +319,7 @@ public class Einstellungen extends Activity {
             return super.onKeyDown(c, e);
         }
         if (uhrKey != null) {
-            if (hoch || runter) { uhrMin = ((uhrMin + (hoch ? 15 : -15)) % 1440 + 1440) % 1440; uhr.zeige(Hell.uhr(uhrMin), uhrName, false); return true; }
+            if (hoch || runter) { uhrMin = ((uhrMin + (hoch ? 15 : -15)) % 1440 + 1440) % 1440; uhr.zeige(Hell.uhr(this, uhrMin), uhrName, false); return true; }
             if (ok || c == KeyEvent.KEYCODE_BACK) { uhrEnde(ok); return true; }
             return super.onKeyDown(c, e);
         }
@@ -387,7 +393,6 @@ public class Einstellungen extends Activity {
         if (k.equals("sperrton")) putSys("lockscreen_sounds_enabled", sys("lockscreen_sounds_enabled", 1) == 1 ? 0 : 1);
         else if (k.equals("lautlos")) putSys("vibrate_when_ringing", sys("vibrate_when_ringing", 0) == 1 ? 0 : 1);
         else if (k.equals("menuton")) putSys("sound_effects_enabled", sys("sound_effects_enabled", 1) == 1 ? 0 : 1);
-        else if (k.equals(Punkt.HINWEISE)) putGlob(k, Punkt.hinweiseAn(this) ? 0 : 1);
         else if (k.equals(Punkt.RAUSCHFILTER)) putGlob(k, Punkt.rauschfilter(this) ? 0 : 1);
         else if (k.equals(Punkt.RUHE_SIGNAL)) putGlob(k, Punkt.ruheSignal(this) ? 0 : 1);
         else if (k.equals(Punkt.RUHE_HINWEISE)) putGlob(k, (Punkt.ruheHinweise(this) + 1) % 4);

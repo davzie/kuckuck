@@ -54,7 +54,7 @@
     <string name="no_sim">No SIM</string>
     <string name="no_service">No service</string>
     <string name="no_signal">No signal</string>
-    <string name="new_version">kuckuck %s is out</string>
+    <string name="new_version">kuckuck %1$s is out</string>
     <string name="new_version_how">Install from your computer</string>
     <string name="applications">Applications</string>
     <string name="home_screen">Home screen</string>

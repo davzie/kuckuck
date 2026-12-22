@@ -25,13 +25,20 @@ public class Tasten extends AccessibilityService {
     private static final int LIMIT = 80;
     private long downAt;
     private boolean done, told;
+    /** Seit wann das Ladekabel ab ist (Zeit seit Systemstart), 0 = steckt. Kurze Unterbrechungen sind kein neuer Ladevorgang. */
+    private long abSeit;
+    private static final long NEUER_VORGANG_MS = 5 * 60000L;
 
     private final BroadcastReceiver akku = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             int level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
             boolean plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-            if (!plugged) { if (told) nm.cancel(2); told = false; return; }
+            long jetzt = android.os.SystemClock.elapsedRealtime();
+            // told bleibt bei einem kurzen Abbruch stehen: ein Wackelkontakt liess den Hinweis sonst bei jedem Kontakt neu vibrieren
+            if (!plugged) { if (abSeit == 0) { abSeit = jetzt; if (told) nm.cancel(2); } return; }
+            if (abSeit != 0 && jetzt - abSeit > NEUER_VORGANG_MS) told = false;
+            abSeit = 0;
             if (!Einstellungen.get(c, Einstellungen.LADEN)) return;
             if (level >= LIMIT && !told) {
                 told = true;
@@ -42,7 +49,8 @@ public class Tasten extends AccessibilityService {
                     .setContentTitle(c.getString(R.string.charged_percent, LIMIT))
                     .setContentText(c.getString(R.string.unplug_now))
                     .setAutoCancel(true).build());
-                Ruhe.buzz(c, new long[]{0, 120, 120, 120});
+                android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                if (am == null || am.getRingerMode() != android.media.AudioManager.RINGER_MODE_SILENT) Ruhe.buzz(c, new long[]{0, 120, 120, 120});
             }
         }
     };

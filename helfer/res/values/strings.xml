@@ -35,7 +35,6 @@
     <string name="time_oclock">%1$s</string>
     <string name="calls">Calls</string>
     <string name="calls_sub">Answer, ear, quiet mode</string>
-    <string name="key_help">Key help</string>
     <string name="ring_in_quiet_mode">Ring in quiet mode</string>
     <string name="only_favorites_repeaters">only favorites and repeat callers</string>
     <string name="all_calls_sms">all calls and SMS</string>
@@ -217,7 +216,7 @@
         <item>Quiet mode</item>
         <item>in Helper: data, Wi-Fi, Bluetooth off</item>
         <item>App “Helper”</item>
-        <item>Light, quiet, key help …</item>
+        <item>Light, quiet, colors …</item>
         <item>Gentle wake</item>
         <item>now in Alarms › Settings</item>
         <item>App “First-time setup”</item>
@@ -400,7 +399,7 @@
         <item>Speed dial</item>
         <item>Alarms and bedtime</item>
         <item>Anki</item>
-        <item>Key help and colors</item>
+        <item>Colors</item>
     </string-array>
     <string-array name="setup_text">
         <item>choose time zone</item>

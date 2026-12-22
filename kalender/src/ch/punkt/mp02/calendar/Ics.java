@@ -12,7 +12,7 @@ final class Ics {
     private Ics() {}
 
     static void parse(String data, String calName, long from, long to, List<Ev> out) {
-        String[] lines = data.replace("\r\n ", "").replace("\r\n\t", "").replace("\n ", "").replace("\r", "").split("\n");
+        String[] lines = data.replace("\r\n ", "").replace("\r\n\t", "").replace("\n ", "").replace("\n\t", "").replace("\r", "").split("\n");
         boolean in = false;
         List<String> ev = new ArrayList<>();
         for (String l : lines) {
@@ -26,11 +26,15 @@ final class Ics {
         String summary = "", location = "", dtStart = null, dtEnd = null, duration = null, rrule = null, uid = "", status = "";
         int rem = -1; // Erinnerung: Minuten vor Beginn (erste relative VALARM-Ausloesung), -1 = keine
         Set<Long> exdates = new HashSet<>();
+        boolean alarm = false; // innerhalb von VALARM: dessen UID, SUMMARY, DURATION … gehoeren nicht zum Termin
         for (String p : props) {
+            if (p.equals("BEGIN:VALARM")) { alarm = true; continue; }
+            if (p.equals("END:VALARM")) { alarm = false; continue; }
             int c = p.indexOf(':');
             if (c < 0) continue;
             String key = p.substring(0, c), val = p.substring(c + 1);
             String name = key.contains(";") ? key.substring(0, key.indexOf(';')) : key;
+            if (alarm != name.equals("TRIGGER")) continue; // im Alarm zaehlt nur TRIGGER, ausserhalb alles andere
             switch (name) {
                 case "SUMMARY": summary = unesc(val); break;
                 case "LOCATION": location = unesc(val); break;
@@ -99,7 +103,7 @@ final class Ics {
             days = new int[d.length];
             for (int i = 0; i < d.length; i++) days[i] = dow(d[i].replaceAll("[^A-Z]", ""));
         }
-        while (guard++ < 3000) {
+        while (guard++ < 40000) { // taeglich seit vielen Jahren: 3000 Schritte endeten nach gut 8 Jahren, vor heute
             if (days == null) {
                 long t0 = c.getTimeInMillis();
                 if (t0 > until || t0 >= to || (count >= 0 && made >= count)) return;
@@ -154,7 +158,11 @@ final class Ics {
             String id = key.substring(i + 5);
             int e = id.indexOf(';');
             if (e >= 0) id = id.substring(0, e);
-            tz = TimeZone.getTimeZone(id.replace("\"", ""));
+            id = id.replace("\"", "");
+            tz = TimeZone.getTimeZone(id);
+            // unbekannte Namen (z. B. von Outlook) macht Java still zu GMT: dann lieber die Zone des Telefons
+            if (tz.getRawOffset() == 0 && !tz.useDaylightTime() && !id.equals("GMT") && !id.equals("UTC") && !id.startsWith("Etc/")
+                    && !java.util.Arrays.asList(TimeZone.getAvailableIDs()).contains(id)) tz = TimeZone.getDefault();
         }
         if (v.endsWith("Z")) { tz = TimeZone.getTimeZone("UTC"); v = v.substring(0, v.length() - 1); }
         try {

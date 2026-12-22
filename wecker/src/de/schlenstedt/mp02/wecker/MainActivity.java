@@ -244,12 +244,14 @@ public class MainActivity extends Activity {
                 List<Plan.W> l = Plan.laden(this);
                 for (int i = l.size() - 1; i >= 0; i--) if (l.get(i).id == w.id) l.remove(i);
                 Plan.speichern(this, l);
+                Plan.schlummerAus(this, w.id, false);
                 Plan.planen(this);
                 w = null;
                 wecker(selWecker - 1);
             }, this::weckerMenue);
             else {
                 w.an = !w.an;
+                if (!w.an) Plan.schlummerAus(this, w.id, false);
                 sichern();
                 zurWecker();
                 melde(w.an ? getString(R.string.alarm_time, Plan.bis(this, Plan.naechste(w, System.currentTimeMillis()))) : getString(R.string.switched_off));
@@ -571,7 +573,7 @@ public class MainActivity extends Activity {
                     selWecker = liste.selected();
                     if ("alle".equals(it.tag)) {
                         if (Plan.laden(this).isEmpty()) return true;
-                        frage(getString(R.string.delete_all_alarms_q), () -> { Plan.speichern(this, new ArrayList<Plan.W>()); Plan.planen(this); w = null; wecker(1); }, () -> wecker(selWecker));
+                        frage(getString(R.string.delete_all_alarms_q), () -> { Plan.speichern(this, new ArrayList<Plan.W>()); Plan.schlummerAus(this, 0, true); Plan.planen(this); w = null; wecker(1); }, () -> wecker(selWecker));
                     } else if ("neu".equals(it.tag)) neu();
                     else { w = (Plan.W) it.tag; weckerMenue(); }
                 }

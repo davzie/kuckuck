@@ -174,6 +174,18 @@ public class Plan extends BroadcastReceiver {
         return PendingIntent.getActivity(c, nr, i, PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
+    /**
+     * Wartendes Schlummern verwerfen, wenn sein Wecker ausgeschaltet oder geloescht wird (id) bzw. alle geloescht
+     * werden (alle). Sonst klingelte er nach den Schlummer-Minuten noch einmal, obwohl er aus ist. Das Schlummern
+     * der Schlafenszeit (art „aufwachen“) bleibt. Danach planen() aufrufen.
+     */
+    static void schlummerAus(Context c, int id, boolean alle) {
+        SharedPreferences sp = sp(c);
+        if (sp.getLong("schlummer", 0) <= 0 || !"wecker".equals(sp.getString("schlummerArt", "wecker"))) return;
+        if (!alle && sp.getInt("schlummerId", -1) != id) return;
+        sp.edit().remove("schlummer").putInt("schlummerZahl", 0).apply();
+    }
+
     /** Uhr plausibel? Nach Stromausfall steht sie auf 2018, bis das Netz die Zeit liefert (dann kommt TIME_SET). */
     static boolean uhrOk() { return System.currentTimeMillis() > 1_700_000_000_000L; }
 
