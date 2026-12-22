@@ -64,7 +64,7 @@ OK opens a conversation or the menu for a message (Reply, Forward, Save as note,
 OK reads or opens the menu (Edit, Send as SMS, Delete) · # new note or edit · 0 deletes the note (asks first) · up/down scroll · **Writing:** OK or down at the end = menu (Save, Delete), Back saves · files: `/sdcard/Notizen/*.txt`
 
 ## Listen
-While something plays, "Audio" opens the player right away, and the current title is the top line of every list. Back leaves the player to where you came from: the list or the home screen. Long 5 and long 4/6 work in the lists too.
+While something plays, "Audio" opens the player right away, and the current title is the top line of every list. Back leaves the player to where you came from: the list or the home screen. Long 5 and long 4/6 work in the lists too. "Next" and "previous track" on headphones change the track for music and jump 30 s for audiobooks, podcasts and radio.
 OK or 5 play/pause · 4/6 previous/next track or chapter · 1/3 30 s back/forward · 7/9 speed · 8 sleep timer (repeat: 15/30/45/60 min) · podcasts: * reload, # download episode · started with the extra `schlaf` (minutes) it plays the last item with a sleep timer (bedtime in Alarms)
 
 ## Maps
