@@ -101,26 +101,6 @@ public final class Zeichen {
         p.setStyle(st);
     }
 
-    /** Breite einer Punktskala mit max Punkten vom Radius r und Abstand abst (Mitte zu Mitte). */
-    public static float punkteBreite(int max, float r, float abst) { return max <= 0 ? 0 : (max - 1) * abst + 2 * r; }
-
-    /**
-     * Vorschlag „Punktskala“: Stand oder Fortschritt als Reihe von Punkten, ab x, Mitte bei mitteY.
-     * Bis wert in der Farbe des Pinsels, danach Punkt.FAINT. Gross: r 4,5, Abstand 15; in Zeilen: r 3, Abstand 9.
-     */
-    public static void punkte(Canvas c, Paint p, float x, float mitteY, int wert, int max, float r, float abst) {
-        int alt = p.getColor(); Paint.Style st = p.getStyle(); p.setStyle(Paint.Style.FILL);
-        for (int i = 0; i < max; i++) { p.setColor(i < wert ? alt : Punkt.FAINT); c.drawCircle(x + r + i * abst, mitteY, r, p); }
-        p.setColor(alt); p.setStyle(st);
-    }
-
-    /** Wie punkte, aber nur der Punkt aktiv (0-basiert) in der Farbe des Pinsels, alle anderen Punkt.FAINT: Position in einer Reihe. */
-    public static void punktAktiv(Canvas c, Paint p, float x, float mitteY, int aktiv, int max, float r, float abst) {
-        int alt = p.getColor(); Paint.Style st = p.getStyle(); p.setStyle(Paint.Style.FILL);
-        for (int i = 0; i < max; i++) { p.setColor(i == aktiv ? alt : Punkt.FAINT); c.drawCircle(x + r + i * abst, mitteY, r, p); }
-        p.setColor(alt); p.setStyle(st);
-    }
-
     // ---- Zustandszeichen fuer andere Telefone (Statusbalken im Rand); auf dem MP02 gibt es keinen Statusbalken ----
 
     /** Akku: ohne Rand, eine runde Kapsel – Punkt.FAINT, darin der Ladestand in Punkt.DIM. Rechtsbuendig bis rechts, Grundlinie y, Groesse h. */
