@@ -65,7 +65,7 @@ Punkt Konversation öffnen bzw. Menü zur Nachricht (Antworten, Weiterleiten, Al
 Punkt lesen bzw. Menü (Bearbeiten, Als SMS senden, Löschen) · # neue Notiz bzw. bearbeiten · 0 Notiz löschen (fragt nach) · hoch/runter blättern · **Schreiben:** Punkt oder runter am Ende Menü (Speichern, Löschen), Zurück speichert · Dateien: `/sdcard/Notizen/*.txt`
 
 ## Hören
-Läuft etwas, öffnet „Hören“ gleich die Wiedergabe, und der laufende Titel steht in jeder Liste ganz oben. Zurück führt aus der Wiedergabe dorthin, woher du kamst: in die Liste oder auf den Startbildschirm. Lang 5 und lang 4/6 gehen auch in den Listen.
+Läuft etwas, öffnet „Hören“ gleich die Wiedergabe, und der laufende Titel steht in jeder Liste ganz oben. Zurück führt aus der Wiedergabe dorthin, woher du kamst: in die Liste oder auf den Startbildschirm. Lang 5 und lang 4/6 gehen auch in den Listen. „Nächster“ und „Voriger Titel“ am Kopfhörer wechseln bei Musik den Titel, bei Hörbüchern, Podcasts und Radio springen sie 30 s.
 Punkt oder 5 Start/Pause · 4/6 voriger/nächster Titel oder Kapitel · 1/3 30 s zurück/vor · 7/9 Tempo · 8 Schlaf-Timer (mehrmals: 15/30/45/60 min) · Podcasts: * neu laden, # Folge laden · Aufruf mit Extra `schlaf` (Minuten) spielt das zuletzt Gehörte mit Schlaf-Timer (Schlafenszeit im Wecker)
 
 ## Karten
