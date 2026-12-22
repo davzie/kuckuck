@@ -62,7 +62,7 @@ public final class Leitung extends Service {
                 long v = gw.warten(Math.max(seit, 0), seit < 0 ? 1 : WARTEN_S);
                 wl.acquire(30000);
                 letzteAntwort = SystemClock.elapsedRealtime(); fehler = 0;
-                if (seit >= 0 && v > seit) Melder.pruefen(this);
+                if (seit < 0 || v > seit) Melder.pruefen(this);   // auch nach einem Abriss: in der Luecke kann etwas gekommen sein
                 seit = v;
             } catch (Exception e) {
                 if (!laeuft) break;

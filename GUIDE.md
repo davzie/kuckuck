@@ -40,8 +40,8 @@ OK opens the options for the call (Call, Send message, Save number or Show conta
 | call key short | answer |
 | call key long | answer on speaker; during a call: speaker on/off |
 | Back | reject or hang up |
-| up / down | volume (while ringing: choose Answer/Reject/Silence) |
-| OK | options (Speaker, Mute, Hold, Add call, Hang up), then up/down and OK |
+| up / down | choose the action at the bottom: Hold, Volume, Speaker, Mute, Add call (while ringing: Silence, Send message, Remind me later, Block number) |
+| OK | run the action shown at the bottom · after “Volume”, up/down set the volume · “Block number” asks once |
 | long * | mute on/off |
 | digit, *, # | key tones (e.g. "press 1") |
 | at the ear (H) | screen off, keys locked; take it away = on again |

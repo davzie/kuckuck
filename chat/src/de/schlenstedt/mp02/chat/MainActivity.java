@@ -78,6 +78,9 @@ public class MainActivity extends Activity {
     final List<Faden.B> nachrichten = new ArrayList<>();
     final Map<String, String> entwuerfe = new HashMap<>();
     boolean laedtAelter;
+    final Map<String, String[]> gescheitert = new HashMap<>();       // Raum -> {Text, txn}: gleicher Text noch einmal = gleiche txn, kommt nie doppelt an
+    final Map<String, Runnable> spracheNochmal = new HashMap<>();    // Raum -> nicht gesendete Sprachnachricht erneut senden
+    int anfrage;             // nur die juengste Foto-/Abspiel-Anfrage darf noch etwas zeigen
     volatile boolean sichtbar;
     Thread warter;
     List<Runnable> aktionen = new ArrayList<>();
@@ -134,7 +137,33 @@ public class MainActivity extends Activity {
         toast.setVisibility(View.GONE);
         String[] rechte = {Manifest.permission.RECORD_AUDIO, Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE};
         for (String r : rechte) if (checkSelfPermission(r) != PackageManager.PERMISSION_GRANTED) { requestPermissions(rechte, 1); break; }
+        for (Map.Entry<String, ?> e : getSharedPreferences("entwuerfe", MODE_PRIVATE).getAll().entrySet()) entwuerfe.put(e.getKey(), String.valueOf(e.getValue()));
         zeige(LISTE);
+        vonMeldung(getIntent());
+    }
+
+    /** Entwurf merken (leer = loeschen); er ueberlebt auch das Schliessen der App. */
+    void entwurf(String r, String t) {
+        if (r == null) return;
+        if (t == null || t.trim().isEmpty()) { entwuerfe.remove(r); getSharedPreferences("entwuerfe", MODE_PRIVATE).edit().remove(r).apply(); }
+        else { entwuerfe.put(r, t); getSharedPreferences("entwuerfe", MODE_PRIVATE).edit().putString(r, t).apply(); }
+    }
+
+    /** Aus der Mitteilung: das eine Gespraech mit Neuem oeffnen, sonst die Liste. */
+    void vonMeldung(android.content.Intent i) {
+        if (i == null || !i.hasExtra("meldung")) return;
+        i.removeExtra("meldung");
+        String r = i.getStringExtra("raum");
+        gw = Gw.laden(this);
+        if (gw == null) return;
+        if (r != null) oeffnen(r, i.getStringExtra("name")); else { raum = null; zeige(LISTE); }
+    }
+
+    @Override protected void onNewIntent(android.content.Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        if (modus == SCHREIBEN) entwurf(raum, eingabe.getText().toString());
+        vonMeldung(i);
     }
 
     @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) { verbinden(); }
@@ -154,7 +183,7 @@ public class MainActivity extends Activity {
         super.onPause();
         sichtbar = false;
         Melder.appOffen = false;
-        if (modus == SCHREIBEN && raum != null) entwuerfe.put(raum, eingabe.getText().toString());
+        if (modus == SCHREIBEN && raum != null) entwurf(raum, eingabe.getText().toString());
         if (modus == AUFNAHME) aufnahmeVerwerfen();
         spielStop();
         if (warter != null) warter.interrupt();
@@ -180,7 +209,8 @@ public class MainActivity extends Activity {
                         long v = g.warten(seit, 50);
                         if (v != seit) {
                             seit = v;
-                            runOnUiThread(() -> { ladeListe(); if (modus == FADEN) ladeFaden(false); });
+                            if (!sichtbar) return;      // App inzwischen geschlossen
+                            runOnUiThread(() -> { if (!sichtbar) return; ladeListe(); if (raum != null) ladeFaden(false); });
                         }
                     } catch (Exception e) {
                         try { Thread.sleep(15000); } catch (InterruptedException x) { return; }
@@ -299,11 +329,13 @@ public class MainActivity extends Activity {
         catch (Exception e) { melde(getString(R.string.no_number)); }
     }
 
-    String vorschau(String p) {
-        if (p.startsWith("🎤")) return getString(R.string.voice_message);
-        if (p.startsWith("🖼")) return getString(R.string.photo);
-        if (p.startsWith("🎞")) return getString(R.string.video);
-        if (p.startsWith("🔒")) return getString(R.string.locked);
+    String vorschau(String p) { return vorschau(this, p); }
+
+    static String vorschau(android.content.Context c, String p) {
+        if (p.startsWith("🎤")) return c.getString(R.string.voice_message);
+        if (p.startsWith("🖼")) return c.getString(R.string.photo);
+        if (p.startsWith("🎞")) return c.getString(R.string.video);
+        if (p.startsWith("🔒")) return c.getString(R.string.locked);
         return p;
     }
 
@@ -340,12 +372,16 @@ public class MainActivity extends Activity {
                     if (!r.equals(raum)) return;
                     String alteWahl = fadenView.gewaehlt() == null ? null : fadenView.gewaehlt().eid;
                     boolean amEnde = fadenView.fokus < 0 || fadenView.fokus >= nachrichten.size() - 1;
-                    nachrichten.clear();
+                    // schon geladene aeltere Nachrichten behalten, solange die neuen lueckenlos daran anschliessen
+                    int ab = -1;
+                    if (!erstesMal && !l.isEmpty())
+                        for (int i = 0; i < nachrichten.size(); i++) if (nachrichten.get(i).eid.equals(l.get(0).eid)) { ab = i; break; }
+                    if (ab >= 0) nachrichten.subList(ab, nachrichten.size()).clear();
+                    else { nachrichten.clear(); vorher = weiter; }
                     nachrichten.addAll(l);
-                    vorher = weiter;
                     int start = -1;
                     if (!erstesMal && !amEnde && alteWahl != null)
-                        for (int i = 0; i < l.size(); i++) if (l.get(i).eid.equals(alteWahl)) start = i;
+                        for (int i = 0; i < nachrichten.size(); i++) if (nachrichten.get(i).eid.equals(alteWahl)) start = i;
                     fadenView.set(raumName, new ArrayList<>(nachrichten), start);
                 });
             } catch (Exception e) { runOnUiThread(() -> fehler(e)); }
@@ -415,6 +451,8 @@ public class MainActivity extends Activity {
         final Faden.B b = fadenView.gewaehlt();
         List<Punkt.Item> it = new ArrayList<>();
         aktionen = new ArrayList<>();
+        final Runnable nochmal = spracheNochmal.get(raum);
+        if (nochmal != null) { it.add(new Punkt.Item(getString(R.string.resend_voice))); aktionen.add(() -> { zeige(FADEN); nochmal.run(); }); }
         if (b != null && b.medium && ("voice".equals(b.art) || "audio".equals(b.art))) {
             it.add(new Punkt.Item(getString(R.string.play))); aktionen.add(() -> abspielen(b));
         }
@@ -450,8 +488,10 @@ public class MainActivity extends Activity {
     void senden() {
         final String t = eingabe.getText().toString().trim();
         if (t.isEmpty()) { melde(getString(R.string.please_enter_message)); return; }
-        final String r = raum, txn = UUID.randomUUID().toString();
+        final String[] alt = gescheitert.remove(raum);
+        final String r = raum, txn = alt != null && alt[0].equals(t) ? alt[1] : UUID.randomUUID().toString();
         final Gw g = gw;
+        entwurf(r, t);           // erst nach dem Senden vergessen
         entwuerfe.remove(r);
         eingabe.setText("");
         zeige(FADEN);
@@ -459,9 +499,20 @@ public class MainActivity extends Activity {
         bg.execute(() -> {
             try {
                 g.senden(r, t, txn);
-                runOnUiThread(() -> ladeFaden(false));
+                runOnUiThread(() -> { if (!entwuerfe.containsKey(r)) entwurf(r, null); if (sichtbar) ladeFaden(false); });
             } catch (Exception e) {
-                runOnUiThread(() -> { entwuerfe.put(r, t); melde(getString(R.string.not_sent)); });
+                runOnUiThread(() -> {
+                    gescheitert.put(r, new String[]{t, txn});
+                    if (modus == SCHREIBEN && r.equals(raum)) {   // schon beim naechsten Text: den alten davorsetzen, nichts geht verloren
+                        String neu = eingabe.getText().toString();
+                        eingabe.setText(neu.trim().isEmpty() ? t : t + "\n" + neu);
+                        eingabe.setSelection(eingabe.getText().length());
+                    } else {
+                        String neu = entwuerfe.get(r);
+                        entwurf(r, neu == null || neu.trim().isEmpty() || neu.equals(t) ? t : t + "\n" + neu);
+                    }
+                    melde(getString(R.string.not_sent));
+                });
             }
         });
     }
@@ -481,7 +532,7 @@ public class MainActivity extends Activity {
         // Signal nimmt Sprachnachrichten nur als AAC (ADTS) an, Telegram u. a. als MP4/M4A
         boolean adts = "signal".equals(dienste.get(raum));
         aufnahmeMime = adts ? "audio/aac" : "audio/mp4";
-        aufnahme = new File(getCacheDir(), adts ? "aufnahme.aac" : "aufnahme.m4a");
+        aufnahme = new File(getCacheDir(), "aufnahme" + System.currentTimeMillis() + (adts ? ".aac" : ".m4a"));
         try {
             rec = new MediaRecorder();
             rec.setAudioSource(de.schlenstedt.mp02.ui.Punkt.rauschfilter(this) ? MediaRecorder.AudioSource.VOICE_COMMUNICATION : MediaRecorder.AudioSource.MIC); // Rauschfilter: Androids Sprachvorverarbeitung (Rauschunterdrueckung, Pegel, Echo)
@@ -539,14 +590,19 @@ public class MainActivity extends Activity {
         if (!ok || ms < 700) { melde(getString(R.string.too_short)); return; }
         final File f = aufnahme;
         final String r = raum, mime = aufnahmeMime;
+        spracheSenden(r, f, ms, mime);
+    }
+
+    void spracheSenden(final String r, final File f, final long ms, final String mime) {
         final Gw g = gw;
+        spracheNochmal.remove(r);
         melde(getString(R.string.sending));
         bg.execute(() -> {
             try {
                 g.sprache(r, f, ms, mime);
                 if (!f.delete()) f.deleteOnExit();
-                runOnUiThread(() -> ladeFaden(false));
-            } catch (Exception e) { runOnUiThread(() -> melde(getString(R.string.not_sent))); }
+                runOnUiThread(() -> { if (sichtbar) ladeFaden(false); });
+            } catch (Exception e) { runOnUiThread(() -> { spracheNochmal.put(r, () -> spracheSenden(r, f, ms, mime)); melde(getString(R.string.voice_not_sent)); }); }
         });
     }
 
@@ -556,11 +612,13 @@ public class MainActivity extends Activity {
         final String r = raum;
         final Gw g = gw;
         final File f = new File(getCacheDir(), "spiel.m4a");
+        final int nr = ++anfrage;
         melde(getString(R.string.loading));
         bg.execute(() -> {
             try {
                 g.medium(r, b.eid, f);
                 runOnUiThread(() -> {
+                    if (nr != anfrage || !sichtbar || modus != FADEN || !r.equals(raum)) return;   // inzwischen woanders
                     try {
                         play = new MediaPlayer();
                         play.setDataSource(f.getPath());
@@ -589,6 +647,7 @@ public class MainActivity extends Activity {
         final String r = raum;
         final Gw g = gw;
         final File f = new File(getCacheDir(), "bild");
+        final int nr = ++anfrage;
         melde(getString(R.string.loading));
         bg.execute(() -> {
             try {
@@ -603,6 +662,8 @@ public class MainActivity extends Activity {
                 final Bitmap bm = BitmapFactory.decodeFile(f.getPath(), o);
                 if (!f.delete()) f.deleteOnExit();
                 runOnUiThread(() -> {
+                    if (nr != anfrage || !sichtbar || modus != FADEN || !r.equals(raum)) return;   // inzwischen woanders
+                    toast.setVisibility(View.GONE);
                     if (bm == null) { melde(getString(R.string.not_viewable)); return; }
                     bild.setImageBitmap(bm);
                     zeige(BILD);
@@ -617,8 +678,8 @@ public class MainActivity extends Activity {
         if (modus == SCHREIBEN && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
             if (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) { senden(); return true; }
-            if (c == KeyEvent.KEYCODE_BACK && eingabe.getText().length() == 0) { entwuerfe.remove(raum); zeige(FADEN); return true; }
-            if (c == KeyEvent.KEYCODE_DPAD_UP && zeile(false) == 0) { entwuerfe.put(raum, eingabe.getText().toString()); zeige(FADEN); return true; }
+            if (c == KeyEvent.KEYCODE_BACK) { entwurf(raum, eingabe.getText().toString()); zeige(FADEN); return true; }
+            if (c == KeyEvent.KEYCODE_DPAD_UP && zeile(false) == 0) { entwurf(raum, eingabe.getText().toString()); zeige(FADEN); return true; }
         }
         return super.dispatchKeyEvent(e);
     }

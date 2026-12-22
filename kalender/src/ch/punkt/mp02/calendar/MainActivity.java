@@ -105,9 +105,11 @@ public class MainActivity extends Activity {
         Punkt.fenster(this); // Farbe kann im Helfer geaendert worden sein
         if (setup != null) setup.setBackgroundColor(Punkt.BG);
         if (Agenda.aktiv(this)) { beobachten(true); neuLaden(); return; } // der Sync-Adapter haelt den Speicher aktuell
+        events = Sync.load(this);   // der Hintergrundabgleich kann inzwischen neue Termine geholt haben
+        if (mode == 1) day.aktualisieren();
         refresh();
         long last = Sync.prefs(this).getLong("last", 0);
-        if (Sync.hasLogin(this) && System.currentTimeMillis() - last > SYNC_AGE) sync(false);
+        if (mode != 2 && Sync.hasLogin(this) && System.currentTimeMillis() - last > SYNC_AGE) sync(false);
     }
 
     @Override protected void onPause() {
@@ -161,7 +163,7 @@ public class MainActivity extends Activity {
 
     private void sync(final boolean manual) {
         if (syncing) return;
-        if (!online()) { if (manual) { status = getString(R.string.common_no_connection); refresh(); } return; }
+        if (!online()) { if (manual) melde(getString(R.string.common_no_connection)); return; }
         if (Agenda.aktiv(this)) {
             // Der Sync-Adapter gleicht ab; der Beobachter liest danach neu. Meldung verschwindet spaetestens nach 8 s.
             Agenda.abgleichen(this);
@@ -172,8 +174,7 @@ public class MainActivity extends Activity {
             return;
         }
         syncing = true;
-        status = getString(R.string.syncing);
-        refresh();
+        if (manual) { status = getString(R.string.syncing); refresh(); }   // von selbst: still, der Kalender bleibt sichtbar
         new Thread(new Runnable() {
             @Override public void run() {
                 final String err = Sync.run(MainActivity.this);
@@ -182,8 +183,12 @@ public class MainActivity extends Activity {
                     @Override public void run() {
                         syncing = false;
                         events = fresh;
-                        status = err == null ? "" : err;
-                        if (err != null && err.equals(getString(R.string.wrong_password))) show(2); else refresh();
+                        status = "";
+                        if (mode == 1) day.aktualisieren();
+                        boolean anmeldung = err != null && err.equals(getString(R.string.wrong_password));
+                        if (anmeldung && (manual || events.isEmpty())) { status = err; show(2); status = ""; }   // sonst bleibt der gespeicherte Kalender nutzbar
+                        else if (err != null && (manual || anmeldung)) melde(err);
+                        else refresh();
                     }
                 });
             }
@@ -222,7 +227,10 @@ public class MainActivity extends Activity {
     }
 
     @Override public boolean onKeyDown(int k, KeyEvent ev) {
-        if (mode == 2) return super.onKeyDown(k, ev);
+        if (mode == 2) {
+            if (k == KeyEvent.KEYCODE_BACK && Sync.bereit(this)) { show(0); return true; }   // schon eingerichtet: zurueck zum Kalender
+            return super.onKeyDown(k, ev);
+        }
         if (mode == 3 || mode == 5) return listenTaste(k) || super.onKeyDown(k, ev);
         if (mode == 4) return formTaste(k) || super.onKeyDown(k, ev);
         if (k == KeyEvent.KEYCODE_STAR) { sync(true); return true; }
@@ -391,7 +399,7 @@ public class MainActivity extends Activity {
                         try {
                             startActivity(new android.content.Intent().setClassName("de.schlenstedt.mp02.karte", "de.schlenstedt.mp02.karte.MainActivity")
                                 .putExtra("ziel", t.location).putExtra("an", t.start));
-                        } catch (Exception x) { status = getString(R.string.departures_not_installed); invalidate(); }
+                        } catch (Exception x) { melde(getString(R.string.departures_not_installed)); }
                     }
                     return true;
                 case KeyEvent.KEYCODE_5:
@@ -400,7 +408,7 @@ public class MainActivity extends Activity {
                         try {
                             startActivity(new android.content.Intent().setClassName("de.schlenstedt.mp02.karte", "de.schlenstedt.mp02.karte.MainActivity")
                                 .putExtra("suche", list.get(pos).location));
-                        } catch (Exception x) { status = getString(R.string.maps_not_installed); invalidate(); }
+                        } catch (Exception x) { melde(getString(R.string.maps_not_installed)); }
                         return true;
                     }
                     return false;
@@ -417,6 +425,9 @@ public class MainActivity extends Activity {
         private String when(Ev e) {
             if (e.allDay) return getString(R.string.all_day);
             Calendar s = Calendar.getInstance(); s.setTimeInMillis(e.start);
+            Calendar tag = (Calendar) sel.clone(); long an = tag.getTimeInMillis();
+            tag.add(Calendar.DAY_OF_MONTH, 1); long aus = tag.getTimeInMillis();
+            if (e.end > aus) return e.start <= an ? getString(R.string.all_day) : getString(R.string.from, hm.format(e.start));   // geht ueber diesen Tag hinaus
             if (!same(s, sel)) return getString(R.string.until, hm.format(e.end));
             return e.end > e.start ? hm.format(e.start) + "–" + hm.format(e.end) : hm.format(e.start);
         }
@@ -518,6 +529,13 @@ public class MainActivity extends Activity {
         setContentView(l);
         l.requestFocus();
     }
+
+    /** Meldung kurz allein zeigen, danach wieder den Kalender. */
+    private void melde(String s) {
+        status = s; refresh();
+        h.removeCallbacks(statusWeg); h.postDelayed(statusWeg, 3000);
+    }
+    private final Runnable statusWeg = this::statusWeg;
 
     private void statusWeg() { if (!syncing) { status = ""; refresh(); } }
 
@@ -773,6 +791,7 @@ public class MainActivity extends Activity {
                         .putString("pass", pass.getText().toString().trim()).apply();
                 status = "";
                 show(0);
+                Erinnerung.job(MainActivity.this);   // Abgleich im Hintergrund ab sofort, nicht erst beim naechsten Start
                 sync(true);
                 return true;
             }

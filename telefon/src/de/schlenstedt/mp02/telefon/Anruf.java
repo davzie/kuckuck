@@ -30,7 +30,8 @@ public class Anruf extends Activity {
         LAUT_AN = "Lautsprecher anschalten", LAUT_AUS = "Lautsprecher ausschalten", STUMM = "Stumm",
         STUMM_AUS = "Stummschaltung aufheben", HALTEN = "Halten", WEITER = "Fortsetzen", WECHSELN = "Wechseln",
         LAUTER = "Lauter", LEISER = "Leiser", HINZU = "Anruf hinzufügen",
-        LAUTSTAERKE = "Lautstärke", BLUETOOTH = "Bluetooth", NACHRICHT = "Nachricht senden", SPAETER = "Später erinnern", SPERREN = "Nummer blockieren";
+        LAUTSTAERKE = "Lautstärke", BLUETOOTH = "Bluetooth", NACHRICHT = "Nachricht senden", SPAETER = "Später erinnern", SPERREN = "Nummer blockieren", SPERREN_JA = "Wirklich blockieren?";
+    private boolean sperrFrage;   // erst der zweite Druck sperrt: die Nummer ist danach dauerhaft stumm
     Tafel tafel;
     AudioManager audio;
     String toene = "", meldung = "", zuletzt = "";
@@ -57,10 +58,10 @@ public class Anruf extends Activity {
         tafel = new Tafel(this);
         tafel.grossOben = false;
         String[] k = {ANNEHMEN, ABLEHNEN, STILL, AUFLEGEN, LAUT_AN, LAUT_AUS, STUMM, STUMM_AUS, HALTEN, WEITER, WECHSELN, LAUTER, LEISER, HINZU,
-            LAUTSTAERKE, NACHRICHT, SPAETER, SPERREN, BLUETOOTH};
+            LAUTSTAERKE, NACHRICHT, SPAETER, SPERREN, BLUETOOTH, SPERREN_JA};
         int[] t = {R.string.answer, R.string.decline, R.string.silent, R.string.hang_up, R.string.speaker_on_action, R.string.speaker_off_action,
             R.string.mute, R.string.unmute, R.string.hold, R.string.resume, R.string.swap, R.string.louder, R.string.quieter, R.string.add_call,
-            R.string.volume, R.string.send_message, R.string.remind_later, R.string.block_number, R.string.bluetooth};
+            R.string.volume, R.string.send_message, R.string.remind_later, R.string.block_number, R.string.bluetooth, R.string.block_really};
         for (int i = 0; i < k.length; i++) tafel.namen.put(k[i], getString(t[i]));
         setContentView(tafel);
         Dienst.horcher = horcher;
@@ -69,7 +70,7 @@ public class Anruf extends Activity {
     @Override protected void onStart() { super.onStart(); vorn = true; Punkt.fenster(this); zeigen(); }
 
     /** Neuer Anruf, waehrend der Bildschirm noch vom vorigen offen ist: Auswahl und Tastentoene von vorn. */
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); wahl = false; lautSoll = false; toene = ""; zeigen(); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); sperrFrage = false; wahl = false; lautSoll = false; toene = ""; zeigen(); }
     @Override protected void onStop() { vorn = false; tafel.removeCallbacks(takt); super.onStop(); }
 
     @Override protected void onDestroy() {
@@ -134,7 +135,7 @@ public class Anruf extends Activity {
         if (h == null) {
             tafel.zustand = getString(R.string.ended);
             wahl = false; lautSoll = false;
-            tafel.rechts = null;
+            tafel.rechts = null; tafel.zweit = null;
             tafel.meldung = "";
             tafel.punkte(p, 0);
             tafel.postDelayed(schluss, 1500); // „Beendet“ kurz zeigen
@@ -147,7 +148,7 @@ public class Anruf extends Activity {
         }
         if (s == Call.STATE_RINGING) {
             // Wie Punkt (sim_incoming_options; auf Punkts Foto steht „Ablehnen“ oben); annehmen mit der Anruftaste
-            p.add(STILL); p.add(NACHRICHT); p.add(SPAETER); p.add(SPERREN);   // ablehnen mit Zurueck
+            p.add(STILL); if (!nummer(h).isEmpty()) p.add(NACHRICHT); p.add(SPAETER); if (!nummer(h).isEmpty()) p.add(sperrFrage ? SPERREN_JA : SPERREN);   // ablehnen mit Zurueck
         } else {
             // Wie Punkt (sim_incall_options): Halten bzw. Wechseln, Lautstaerke, Lautsprecher, Stumm; dazu Anruf hinzufuegen
             if (mit(Call.STATE_ACTIVE) != null && mit(Call.STATE_HOLDING) != null) p.add(WECHSELN);
@@ -167,12 +168,14 @@ public class Anruf extends Activity {
         int sel = p.indexOf(alt);
         if (alt != null && (alt.equals(LAUT_AN) || alt.equals(LAUT_AUS))) sel = Math.max(p.indexOf(LAUT_AN), p.indexOf(LAUT_AUS));
         if (alt != null && (alt.equals(STUMM) || alt.equals(STUMM_AUS))) sel = Math.max(p.indexOf(STUMM), p.indexOf(STUMM_AUS));
+        if (alt != null && (alt.equals(SPERREN) || alt.equals(SPERREN_JA))) sel = Math.max(p.indexOf(SPERREN), p.indexOf(SPERREN_JA));
         if (!schluessel.equals(zuletzt) || sel < 0) sel = 0;
         zuletzt = schluessel;
         tafel.punkte(p, sel);
         tafel.zustand = zustand(s);
+        tafel.zweit = null;
         tafel.pfeil = s == Call.STATE_RINGING ? 1 : s == Call.STATE_DIALING || s == Call.STATE_CONNECTING ? 2 : 0;
-        for (Call x : Dienst.anrufe) if (x != h) { tafel.zustand += " · " + zustand(x.getState()) + ": " + wer(x); break; }
+        for (Call x : Dienst.anrufe) if (x != h) { tafel.zweit = zustand(x.getState()) + ": " + wer(x); break; }
         tafel.links = wer(h);
         long seit = h.getDetails().getConnectTimeMillis();
         tafel.rechts = s == Call.STATE_ACTIVE && seit > 0 ? MainActivity.dauer(Math.max(0, (System.currentTimeMillis() - seit) / 1000)) : null;
@@ -198,7 +201,7 @@ public class Anruf extends Activity {
     void lautsprecher() {
         if (Dienst.ich == null) return;
         boolean an = !Dienst.lautsprecher();
-        Dienst.ich.setAudioRoute(an ? CallAudioState.ROUTE_SPEAKER : CallAudioState.ROUTE_WIRED_OR_EARPIECE);
+        Dienst.ich.setAudioRoute(an ? CallAudioState.ROUTE_SPEAKER : Dienst.bluetooth() ? CallAudioState.ROUTE_BLUETOOTH : CallAudioState.ROUTE_WIRED_OR_EARPIECE);
         melde(getString(an ? R.string.speaker_on : R.string.speaker_off));
     }
 
@@ -244,7 +247,8 @@ public class Anruf extends Activity {
                 } catch (Exception ignored) { }
                 break;
             }
-            case SPERREN: {
+            case SPERREN: sperrFrage = true; zeigen(); break;
+            case SPERREN_JA: {
                 String n = nummer(h); h.reject(false, null);
                 try {
                     android.content.ContentValues v = new android.content.ContentValues();
@@ -278,7 +282,7 @@ public class Anruf extends Activity {
                 boolean hoch = c == KeyEvent.KEYCODE_DPAD_UP;
                 // Wie Punkt: die Handlungen sind eine gewoehnliche Liste; nur nach „Lautstaerke“ stellen hoch/runter die Lautstaerke
                 if (wahl && !klingelt) lautstaerke(hoch ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER);
-                else tafel.bewege(hoch ? -1 : 1, false);
+                else { tafel.bewege(hoch ? -1 : 1, false); if (sperrFrage) { sperrFrage = false; zeigen(); } }
                 return true;
             }
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
@@ -294,7 +298,7 @@ public class Anruf extends Activity {
         char t = ton(c);
         if (t != 0 && h.getState() == Call.STATE_ACTIVE) {
             h.playDtmfTone(t);
-            toene = (toene + t).length() > 20 ? (toene + t).substring(1) : toene + t;
+            toene = (toene + t).length() > 16 ? (toene + t).substring(1) : toene + t;
             zeigen();
         }
         return true;

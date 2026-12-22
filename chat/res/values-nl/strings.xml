@@ -21,6 +21,8 @@
     <string name="refreshing">Vernieuwen…</string>
     <string name="please_enter_message">Typ eerst een bericht</string>
     <string name="sending">Versturen…</string>
+    <string name="voice_not_sent">Niet verstuurd. OK: opnieuw versturen</string>
+    <string name="resend_voice">Spraakbericht opnieuw versturen</string>
     <string name="not_sent">Niet verstuurd, concept bewaard</string>
     <string name="mic_unavailable">Microfoon niet beschikbaar</string>
     <string name="too_short">Te kort, niet verstuurd</string>

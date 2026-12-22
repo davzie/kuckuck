@@ -21,6 +21,8 @@
     <string name="refreshing">Aktualisiert…</string>
     <string name="please_enter_message">Bitte Nachricht eingeben</string>
     <string name="sending">Wird gesendet…</string>
+    <string name="voice_not_sent">Nicht gesendet. Punkt: erneut senden</string>
+    <string name="resend_voice">Sprachnachricht erneut senden</string>
     <string name="not_sent">Nicht gesendet, Entwurf bleibt</string>
     <string name="mic_unavailable">Mikrofon nicht verfügbar</string>
     <string name="too_short">Zu kurz, nicht gesendet</string>

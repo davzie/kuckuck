@@ -214,7 +214,7 @@ public class MainActivity extends Activity {
         it.add(new Punkt.Item(getString(R.string.delete_all), null, "alle"));
         it.add(new Punkt.Item(getString(R.string.new_alarm), null, "neu"));
         for (Plan.W x : Plan.laden(this))
-            it.add(new Punkt.Item(Plan.zeile(this, x) + (x.an ? "" : getString(R.string.suffix_off)), x.an ? getString(R.string.on_rings, Plan.bis(this, Plan.naechste(x, System.currentTimeMillis()))) : getString(R.string.off), x));
+            it.add(new Punkt.Item(Plan.zeile(this, x) + (x.an ? "" : getString(R.string.suffix_off)), x.an ? getString(R.string.on_rings, Plan.bis(this, Plan.naechste(x, System.currentTimeMillis()))) : null, x));   // „aus“ steht schon in der Zeile
         liste.set(it, sel < 0 ? (it.size() > 2 ? 2 : 1) : sel);
         liste.hint = "";
         zeige(WECKER);
@@ -567,7 +567,7 @@ public class MainActivity extends Activity {
                     } else if ("schlaf".equals(it.tag)) schlafenszeit(0);
                     else if ("einst".equals(it.tag)) einstellungen(0);
                     else if ("welt".equals(it.tag) && !Punkt.MP02) startActivity(new Intent(this, Welt.class));   // andere Telefone: eigene Weltuhr
-                    else if ("welt".equals(it.tag)) { try { startActivity(new Intent().setClassName("com.android.deskclock", "com.android.deskclock.worldclock.WorldClockActivity")); } catch (Exception ex) { Punkt.toast(this, getString(R.string.world_clock)); } }
+                    else if ("welt".equals(it.tag)) { try { startActivity(new Intent().setClassName("com.android.deskclock", "com.android.deskclock.worldclock.WorldClockActivity")); } catch (Exception ex) { startActivity(new Intent(this, Welt.class)); } }   // Punkts Uhr ist nach dem Einrichten ausgeblendet
                     else { uhrZeigen = true; zeige(GROSS); }
                 } else if (modus == WECKER) {
                     selWecker = liste.selected();

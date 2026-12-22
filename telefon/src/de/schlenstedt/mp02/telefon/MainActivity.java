@@ -84,11 +84,16 @@ public class MainActivity extends Activity {
         laden();
     }
 
+    @Override protected void onPause() {
+        super.onPause();
+        if (modus == LISTE) selListe = liste.selected(); // nach einem Anruf an derselben Stelle weiter
+    }
+
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i);
         modus = LISTE; selListe = -1; offen = null;
-        if (i != null && i.hasExtra("filter")) nurVerpasst = "verpasst".equals(i.getStringExtra("filter"));
+        nurVerpasst = i != null && "verpasst".equals(i.getStringExtra("filter"));
         zumGespraech(i);
     }
 
@@ -206,7 +211,7 @@ public class MainActivity extends Activity {
                     getContentResolver().update(CallLog.Calls.CONTENT_URI, v, CallLog.Calls.TYPE + "=" + CallLog.Calls.MISSED_TYPE + " AND " + CallLog.Calls.NEW + "=1", null);
                 }
             } catch (Exception ignored) { }
-            runOnUiThread(() -> { if (ich == laeuft) { eintraege = l; if (modus == LISTE) zeige(LISTE); else if (offen != null) frisch(); } });
+            runOnUiThread(() -> { if (ich == laeuft) { eintraege = l; if (modus == LISTE) zeige(LISTE); else if (offen != null) { frisch(); if (modus == OPTIONEN) { int s = liste.selected(); zeige(OPTIONEN); while (s-- > 0) liste.move(1); } } } });
         }).start();
         try { ((TelecomManager) getSystemService(TELECOM_SERVICE)).cancelMissedCallsNotification(); } catch (Exception ignored) { }
     }
@@ -269,7 +274,7 @@ public class MainActivity extends Activity {
         }
         liste.set(it, sel);
         if (m == LISTE) liste.trenner = trennerListe;
-        if (m == FRAGE) liste.frage = getString(frageAlle ? R.string.delete_all_calls : R.string.delete_entry) + "?";
+        if (m == FRAGE) liste.frage = getString(frageAlle ? (nurVerpasst ? R.string.delete_missed : R.string.delete_all_calls) : R.string.delete_entry) + "?";
     }
 
     void loeschen() {
@@ -282,9 +287,10 @@ public class MainActivity extends Activity {
                 Punkt.toast(this, getString(R.string.deleted_from_log));
             }
         } catch (Exception x) { Punkt.toast(this, getString(R.string.delete_not_allowed)); }
+        if (frageAlle) eintraege = new ArrayList<>(); else eintraege.remove(offen);
         offen = null;
         selListe = -1;
-        modus = LISTE;
+        zeige(LISTE);       // sofort: die Optionen des geloeschten Eintrags duerfen nicht stehen bleiben
         laden();
     }
 

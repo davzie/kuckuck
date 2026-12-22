@@ -37,6 +37,7 @@ public class Waehlen extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        if (!Dienst.anrufe.isEmpty()) setShowWhenLocked(true);   // „Anruf hinzufügen“ auch bei gesperrtem Telefon
         getWindow().getDecorView().setBackgroundColor(Punkt.BG);
         tafel = new Tafel(this);
         tafel.leer = getString(R.string.enter_number);
@@ -177,7 +178,7 @@ public class Waehlen extends Activity {
                 if (sichern) { sichern = false; neu(); return true; }
                 if (e.getRepeatCount() > 0) { if (nr.length() > 0) { nr.setLength(0); marke = 0; neu(); } return true; }
                 if (nr.length() == 0) { finish(); return true; }
-                { int p = pos(); if (p > 0) { nr.deleteCharAt(p - 1); marke = p - 1; } }
+                { int p = pos(); if (p > 0) { nr.deleteCharAt(p - 1); marke = p - 1; } else marke = nr.length(); }   // ganz vorn: Marke zurueck ans Ende
                 neu();
                 return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:   // wie Punkt: in der Nummer bewegt runter die Schreibmarke, am Ende geht es in die Auswahl
@@ -221,12 +222,13 @@ public class Waehlen extends Activity {
     @Override public boolean onKeyLongPress(int c, KeyEvent e) {
         char z = zeichen(c, e);
         if (z == 0 || nr.length() == 0) return super.onKeyLongPress(c, e);
-        nr.setLength(nr.length() - 1); // gehaltene Taste ersetzt ihr Zeichen
-        if (z == '0') nr.append('+');
-        else if (z == '*') nr.append(',');
-        else if (z == '#') nr.append(';');
-        else if (z >= '2' && nr.length() == 0) { kurzwahl(z - '0'); neu(); return true; }
-        else nr.append(z);
+        if (laender != null) return true;   // offene Laenderliste: Ziffern suchen nur, die Nummer bleibt
+        int p = pos() - 1;                  // gehaltene Taste ersetzt ihr eigenes Zeichen, auch mitten in der Nummer
+        if (p < 0 || nr.charAt(p) != z) return true;
+        if (z == '0') nr.setCharAt(p, '+');
+        else if (z == '*') nr.setCharAt(p, ',');
+        else if (z == '#') nr.setCharAt(p, ';');
+        else if (z >= '2' && nr.length() == 1) { nr.setLength(0); marke = 0; kurzwahl(z - '0'); neu(); return true; }
         neu();
         return true;
     }

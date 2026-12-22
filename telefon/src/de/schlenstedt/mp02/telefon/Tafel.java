@@ -20,7 +20,7 @@ import java.util.List;
 final class Tafel extends View {
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final float k;
-    String gross = "", klein, zustand, links, rechts, meldung; // Anruf: links = Name/Nummer, rechts = Dauer, meldung ersetzt kurz den Zustand
+    String gross = "", klein, zustand, links, rechts, meldung, zweit; // Anruf: links = Name/Nummer, rechts = Dauer, meldung ersetzt kurz den Zustand
     String leer; // Platzhalter, wenn gross leer ist
     int pfeil;   // Anruf: 1 = eingehend, 2 = ausgehend, 0 = keiner
     /** Anzeigetext je Auswahlpunkt: die Punkte selbst sind feste (deutsche) Schluessel, gezeigt wird die Uebersetzung. */
@@ -143,7 +143,8 @@ final class Tafel extends View {
             if (pfeil != 0) { p.setColor(Punkt.FG); Punkt.pfeil(c, p, x + 2 * k, ZUSTAND * k - 2 * k, 14 * k, k, pfeil); x = Punkt.ROW_X; }
             if (rechts != null) text(c, rechts, w - rw - 4 * k, ZUSTAND * k, Punkt.ROW_T * k, Punkt.FG, rw + 1);
             if (zs != null) text(c, zs, x, ZUSTAND * k, Punkt.ROW_T * k, Punkt.FG, w - x - rw - 12 * k);
-            grosseZeile(c, wer, FOKUS * k, Punkt.FG, true);
+            grosseZeile(c, wer, FOKUS * k, Punkt.FG, !wer.matches(".*\\p{L}.*"));   // Nummern vorn kuerzen, Namen hinten
+            if (zweit != null) text(c, zweit, Punkt.ROW_X * k, DRUNTER * k, Punkt.ROW_T * k, Punkt.DIM, w - (Punkt.ROW_X + 5) * k);   // der andere Anruf
             String h = gewaehlt();
             if (h != null) text(c, name(h), Punkt.FOCUS_X * k, 224 * k, Punkt.ROW_T * k, Punkt.DIM, w - 2 * Punkt.FOCUS_X * k);
             return;

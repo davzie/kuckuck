@@ -378,8 +378,8 @@ func (g *gateway) messages(ctx context.Context, rid id.RoomID, before string, li
 	out := []msg{}
 	next := before
 	// keep paging until there are enough messages (state events and reactions do not count)
-	for tries := 0; tries < 5 && len(out) < limit; tries++ {
-		resp, err := g.cli.Messages(ctx, rid, next, "", mautrix.DirectionBackward, nil, limit*2)
+	for tries := 0; tries < 10 && len(out) < limit; tries++ {
+		resp, err := g.cli.Messages(ctx, rid, next, "", mautrix.DirectionBackward, nil, limit-len(out)) // never more than still fit: the token points behind everything fetched
 		if err != nil {
 			return nil, "", err
 		}
@@ -393,9 +393,6 @@ func (g *gateway) messages(ctx context.Context, rid id.RoomID, before string, li
 			next = ""
 			break
 		}
-	}
-	if len(out) > limit {
-		out = out[:limit]
 	}
 	// oldest to newest
 	for i, j := 0, len(out)-1; i < j; i, j = i+1, j-1 {

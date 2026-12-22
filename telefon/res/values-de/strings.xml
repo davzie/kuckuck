@@ -78,6 +78,7 @@
     <string name="volume">Lautstärke</string>
     <string name="remind_later">Später erinnern</string>
     <string name="block_number">Nummer blockieren</string>
+    <string name="block_really">Wirklich blockieren?</string>
     <string name="number_blocked">Nummer blockiert</string>
     <string name="call_reminder">Anruf: %1$s</string>
     <string name="silent">Lautlos</string>
