@@ -84,11 +84,11 @@ OK start/pause/continue · 4/6 breathing pace or time · 0 twice ends · Back: l
 **Soundscapes** (H): OK play/stop · 4/6 sleep timer off/15/30/45/60 min · 0 fade out and stop · Back: list, the sound keeps playing. Put your own sounds (ogg/mp3/m4a, e.g. field recordings) into `/sdcard/Klangraeume`.
 
 ## Alarms
-\# new alarm · OK on an alarm: on/off, Edit, Delete · ringing: up/down Snooze/Stop, OK chooses, 0 or Back off at once
+\# new alarm · filled circle = on, ring = off · OK on an alarm: on/off, Delete (at once), Edit · ringing: OK snoozes, down for Snooze/Stop, 0 or Back off at once
 - **Edit** (per alarm, otherwise "as default"): fade in (off/15 s/30 s/60 s/2 min), pre-alarm (soft gong 5/10/15 min before, a second one halfway), snooze (5/9/10/15 min, at most 1/2/3/5× or unlimited), vibration, alarm tone from `/system/media/audio`
 - **Settings**: default for all alarms and for the bedtime alarm; "Good morning" on/off.
-- **Bedtime**: going to bed and waking up for Mon–Fri and Sat–Sun (the wake-up day counts: Fri→Sat is weekend, Sun→Mon a weekday). At bedtime Do not disturb (favourites and repeat callers get through, alarms always), optionally Wi-Fi/data off and the screen dim and warm via the Helper, a reminder 30 min before, "Fall asleep with …" soundscape or audiobook with a timer. At wake-up time the alarm rings and Do not disturb ends.
-- **Good morning** after the alarm (or at the first look at the phone after wake-up time): greeting, date, weather, first events, battery · OK closes. Data from `/sdcard/MP02/wetter.txt` (written by Weather) and `/sdcard/MP02/heute.txt` (written by Calendar).
+- **Bedtime**: going to bed and waking up for Mon–Fri and Sat–Sun (the wake-up day counts: Fri→Sat is weekend, Sun→Mon a weekday). At bedtime Do not disturb (favourites and repeat callers get through, alarms always), optionally Wi-Fi/data off and the screen dim and warm via the Helper, a reminder 30 min before (these three under "At night", OK switches the circle), "Fall asleep with" soundscape or audiobook with a timer. At wake-up time the alarm rings and Do not disturb ends.
+- **Good morning** after the alarm (or at the first look at the phone after wake-up time): greeting, date, weather, today's events · up/down enlarges a line, OK closes. Data from `/sdcard/MP02/wetter.txt` (written by Weather) and `/sdcard/MP02/heute.txt` (written by Calendar).
 
 ## Weather
 1/3 change place · 0 weather here · * reload
