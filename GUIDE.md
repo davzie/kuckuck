@@ -51,6 +51,7 @@ OK opens the options for the call (Call, Send message, Save number or Show conta
 
 ## Contacts
 OK opens a contact · digits search via the letters on the keys (2 = abc …), Back shortens the search · call key calls · # writes a message · OK on a number: Call, Send message, Set speed dial · at the top of the menu: New contact, My number, Speed dial · at the top of a contact: Delete (asks first), Favourite, Edit
+**iCloud** (top of the menu): syncs the contacts twice a day, at midnight and noon, using the sign-in from the calendar. By default changes only come from iCloud to the phone; "Send to iCloud" turns on the other direction and backs up both sides first. Until then, changes made on the phone wait. After that, a change goes out within seconds, and contacts merged on the phone become one card in iCloud, too. Entries without a number or a name stay in iCloud. If more than three contacts disappear at once, or both sides change the same name, the page asks. Backups: `/sdcard/Android/data/de.schlenstedt.mp02.kontakte/files/sicherung`
 
 ## Messages
 OK opens a conversation or the menu for a message (Reply, Forward, Save as note, Call, Delete) · # new message or reply · 0 deletes the conversation (asks first) · call key calls

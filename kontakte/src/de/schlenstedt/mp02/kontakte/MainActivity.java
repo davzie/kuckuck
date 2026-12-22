@@ -59,8 +59,10 @@ public class MainActivity extends Activity {
     static final String NEU = "Neuer Kontakt", SUCHEN = "Suchen", MEINE = "Meine Nummer", KURZWAHL = "Kurzwahl",
         LOESCHEN = "Löschen", FAV_AN = "Zu Favoriten hinzufügen", FAV_AUS = "Aus Favoriten entfernen", BEARBEITEN = "Bearbeiten",
         ANRUFEN = "Anrufen", SMS = "Nachricht senden", KURZ = "Kurzwahl festlegen", NEIN = "Abbrechen", JA = "ja",
-        TEILEN = "Via SMS teilen", SIM = "Auf Telefon/SIM kopieren";
-    static final int LISTE = 0, KONTAKT = 1, NUMMER = 2, TASTE = 3, UEBERSICHT = 4, FRAGE = 5, FORM = 6, EIGENE = 7, SUCHE = 8;
+        TEILEN = "Via SMS teilen", SIM = "Auf Telefon/SIM kopieren",
+        ICLOUD = "iCloud", ANMELDEN = "Anmelden", EIN = "Einschalten", JETZT = "Jetzt abgleichen", SENDEN = "Senden", AUS = "Ausschalten",
+        FEHLT = "fehlt", WEG = "weg", HOLEN = "zurueckholen", HIER = "hier", DORT = "dort";
+    static final int LISTE = 0, KONTAKT = 1, NUMMER = 2, TASTE = 3, UEBERSICHT = 4, FRAGE = 5, FORM = 6, EIGENE = 7, SUCHE = 8, ABGLEICH = 9, KONFLIKT = 10;
     int modus, selListe = -1, selKontakt = -1, selUeber, zurueck;
     List<Kontakt> alle = new ArrayList<>();
     Suchfeld suchfeld;
@@ -76,6 +78,7 @@ public class MainActivity extends Activity {
     String frage = "";
     String formAnfang = "";   // Formularinhalt beim Oeffnen: Zurueck fragt nur, wenn sich etwas geaendert hat
     Runnable ja;            // was die Bestaetigung in der Frage tut
+    String[] konflikt;      // {Rohkontakt, Name hier, Name in iCloud oder null}
     boolean vonAussen, bearbeiten;
     Punkt.Liste liste;
     TextView kopf;
@@ -129,6 +132,7 @@ public class MainActivity extends Activity {
         else if (Intent.ACTION_INSERT_OR_EDIT.equals(a)) { vonAussen = true; hinzu = p; zeige(LISTE); }
         else if (Intent.ACTION_VIEW.equals(a) && i.getData() != null) { vonAussen = true; zeigen = i.getData(); zeige(LISTE); }
         else if ("kurzwahl".equals(i.getStringExtra("seite"))) zeige(UEBERSICHT); // Ersteinrichtung im Helfer
+        else if ("icloud".equals(i.getStringExtra("seite"))) zeige(ABGLEICH);
         else zeige(LISTE);
     }
 
@@ -196,6 +200,7 @@ public class MainActivity extends Activity {
                     else if (modus == KONTAKT || modus == NUMMER || modus == TASTE) { offen = null; selListe = -1; zeige(start()); return; } // inzwischen geloescht
                 }
                 if (modus == SUCHE) suchen();
+                else if (modus == ABGLEICH) { selAbgleich = liste.selected(); zeige(ABGLEICH); }
                 else if (modus == LISTE || modus == KONTAKT || modus == UEBERSICHT) zeige(modus);
             });
         }).start();
@@ -294,6 +299,7 @@ public class MainActivity extends Activity {
             if (hinzu != null) { kopf(getString(R.string.add_number_to)); it.add(new Punkt.Item(text(NEU), hinzu, NEU)); }
             else {
                 // Reihenfolge wie Punkts Kontakte: Verwalten (bei uns Kurzwahl), Meine Nummer, Neuer Kontakt, Suchen
+                it.add(new Punkt.Item(ICLOUD, null, ICLOUD));
                 it.add(new Punkt.Item(text(KURZWAHL), null, KURZWAHL));
                 it.add(new Punkt.Item(text(MEINE), null, MEINE));
                 it.add(new Punkt.Item(text(NEU), null, NEU));
@@ -363,6 +369,15 @@ public class MainActivity extends Activity {
             Punkt.Item z = new Punkt.Item(n == null || n.isEmpty() ? getString(R.string.no_number) : n, null, null);
             z.ueber = getString(R.string.my_number);
             it.add(z);
+        } else if (m == ABGLEICH) {
+            abgleichSeite(it);
+            sel = Math.min(selAbgleich, it.size() - 1); selAbgleich = 0;
+            liste.hint = "";
+        } else if (m == KONFLIKT) {   // zwei Fassungen: gewaehlt wird die, die gelten soll
+            kopf(getString(konflikt[2] == null ? R.string.sync_deleted_there : R.string.sync_two_names));
+            it.add(new Punkt.Item(konflikt[2] == null ? getString(R.string.delete) : konflikt[2], "iCloud", DORT));
+            it.add(new Punkt.Item(konflikt[2] == null ? getString(R.string.sync_keep) : konflikt[1], getString(R.string.sync_phone), HIER));
+            liste.hint = "";
         } else if (m == FRAGE) {
             // wie bei Punkt: Frage auf grauem Grund; „Kontakt löschen?“ mit Ja vorn, „Änderungen verwerfen?“ mit Nein vorn
             Punkt.Item nein = new Punkt.Item(getString(R.string.no), null, NEIN), ja = new Punkt.Item(getString(R.string.yes), null, JA);
@@ -373,6 +388,55 @@ public class MainActivity extends Activity {
         if (m == LISTE) liste.trenner = trennerListe;
         if (m == FRAGE) liste.frage = frage;
         liste.requestFocus();
+    }
+
+    int selAbgleich;
+
+    /** Seite „iCloud“: oben der Stand, darunter was zu tun ist (Fragen zuerst), dann die Schalter. */
+    void abgleichSeite(List<Punkt.Item> it) {
+        SharedPreferences p = Abgleich.prefs(this);
+        if (!Abgleich.an(this)) {
+            boolean da = Abgleich.zugang(this) != null;
+            kopf(getString(da ? R.string.sync_off : R.string.sync_no_login));
+            it.add(da ? new Punkt.Item(getString(R.string.sync_turn_on), null, EIN) : new Punkt.Item(getString(R.string.sync_open_calendar), null, ANMELDEN));
+            return;
+        }
+        Abgleich.nachplanen(this);
+        String fehler = p.getString("fehler", null);
+        long l = p.getLong("letzte", 0);
+        boolean heute = android.text.format.DateUtils.isToday(l);
+        kopf(Abgleich.laeuft ? getString(R.string.sync_running) : fehler != null ? fehler : l == 0 ? "iCloud"
+            : p.getInt("wartet", 0) > 0 ? getString(R.string.sync_waiting, p.getInt("anzahl", 0), p.getInt("wartet", 0))
+            : getString(R.string.sync_status, p.getInt("anzahl", 0), new java.text.SimpleDateFormat(heute ? "HH:mm" : "d.M. HH:mm", Locale.getDefault()).format(new java.util.Date(l))));
+        int fehlt = p.getInt("fehlt", 0), weg = p.getInt("weg", 0);
+        if (fehlt > 0) it.add(paar(R.string.sync_gone_there, getString(R.string.sync_check, fehlt), FEHLT));
+        if (weg > 0) it.add(paar(R.string.sync_gone_here, getString(R.string.sync_check, weg), WEG));
+        for (String[] k : Abgleich.konflikte(this)) it.add(paar(R.string.sync_conflict, k[1], k));
+        it.add(new Punkt.Item(getString(R.string.sync_now), null, JETZT));
+        if (weg > 0) it.add(new Punkt.Item(getString(R.string.sync_restore), null, HOLEN));
+        it.add(paar(R.string.sync_send, getString(Abgleich.schreiben(this) ? R.string.sync_on : R.string.sync_is_off), SENDEN));
+        it.add(new Punkt.Item(getString(R.string.sync_turn_off), null, AUS));
+    }
+
+    /** „Bezeichnung Wert“ in einer Zeile, gewaehlt die Bezeichnung klein darueber. */
+    Punkt.Item paar(int ueber, String wert, Object tag) {
+        Punkt.Item i = new Punkt.Item(wert, null, tag);
+        i.ueber = getString(ueber); i.zusammen = true;
+        return i;
+    }
+
+    /** Im Hintergrund, danach Liste und Seite neu; Meldung nur bei Fehlern. */
+    void abgleichen(java.util.concurrent.Callable<String> was) {
+        if (Abgleich.laeuft) return;
+        Abgleich.laeuft = true;
+        zeige(ABGLEICH);
+        new Thread(() -> {
+            String f = null;
+            try { f = was.call(); } catch (Exception e) { f = getString(R.string.sync_failed, e.getClass().getSimpleName()); }
+            finally { Abgleich.laeuft = false; }
+            final String fehler = f;
+            runOnUiThread(() -> { if (isDestroyed()) return; if (fehler != null) sag(fehler); laden(); });
+        }).start();
     }
 
     Punkt.Item zeile(Kontakt x) {
@@ -435,6 +499,7 @@ public class MainActivity extends Activity {
     /** Konto fuer neue Kontakte: das synchronisierte Adressbuch mit den meisten Kontakten (z. B. DAVx5/iCloud),
      *  damit neue Kontakte mit dem Server abgeglichen werden. SIM-Konten zaehlen nicht. null = nur auf dem Telefon. */
     String[] konto() {
+        if (Abgleich.an(this)) return new String[]{Abgleich.TYP, Abgleich.KONTO};
         Map<String, Integer> anzahl = new HashMap<>();
         String[] best = null; int max = 0;
         try (Cursor c = getContentResolver().query(RawContacts.CONTENT_URI, new String[]{RawContacts.ACCOUNT_TYPE, RawContacts.ACCOUNT_NAME},
@@ -449,6 +514,11 @@ public class MainActivity extends Activity {
             }
         } catch (Exception ignored) { }
         return best;
+    }
+
+    boolean hatNamen(long raw) {
+        try (Cursor c = getContentResolver().query(Data.CONTENT_URI, new String[]{Data._ID}, Data.RAW_CONTACT_ID + "=? AND " + Data.MIMETYPE + "=?",
+                new String[]{"" + raw, StructuredName.CONTENT_ITEM_TYPE}, null)) { return c != null && c.getCount() > 0; }
     }
 
     static ContentProviderOperation telefon(ContentProviderOperation.Builder b, String n) {
@@ -466,11 +536,14 @@ public class MainActivity extends Activity {
         ArrayList<ContentProviderOperation> ops = new ArrayList<>();
         if (bearbeiten) {
             long raw = rawId(offen.id);
-            if (raw >= 0 && !n.isEmpty() && !n.equals(offen.name))
-                ops.add(ContentProviderOperation.newUpdate(Data.CONTENT_URI)
+            if (raw >= 0 && !n.isEmpty() && !n.equals(offen.name)) {
+                if (!hatNamen(raw)) ops.add(ContentProviderOperation.newInsert(Data.CONTENT_URI).withValue(Data.RAW_CONTACT_ID, raw) // Firma: bisher nur der Firmenname
+                    .withValue(Data.MIMETYPE, StructuredName.CONTENT_ITEM_TYPE).withValue(StructuredName.DISPLAY_NAME, n).build());
+                else ops.add(ContentProviderOperation.newUpdate(Data.CONTENT_URI)
                     .withSelection(Data.RAW_CONTACT_ID + "=? AND " + Data.MIMETYPE + "=?", new String[]{"" + raw, StructuredName.CONTENT_ITEM_TYPE})
                     .withValue(StructuredName.DISPLAY_NAME, n).withValue(StructuredName.GIVEN_NAME, null)
                     .withValue(StructuredName.FAMILY_NAME, null).withValue(StructuredName.MIDDLE_NAME, null).build());
+            }
             if (raw >= 0 && !num.isEmpty()) ops.add(telefon(ContentProviderOperation.newInsert(Data.CONTENT_URI).withValue(Data.RAW_CONTACT_ID, raw), num));
         } else if (!n.isEmpty() || !num.isEmpty()) {
             String[] k = konto();
@@ -484,6 +557,7 @@ public class MainActivity extends Activity {
             try {
                 getContentResolver().applyBatch(ContactsContract.AUTHORITY, ops);
                 sag(getString(R.string.saved));
+                Abgleich.bald(this);
                 setResult(RESULT_OK);
             } catch (Exception e) { sag(getString(R.string.save_failed)); }
         }
@@ -499,6 +573,7 @@ public class MainActivity extends Activity {
             if (raw < 0) throw new IllegalStateException("kein Rohkontakt");
             getContentResolver().applyBatch(ContactsContract.AUTHORITY, ops);
             sag(getString(R.string.added_to, x.name));
+            Abgleich.bald(this);
             setResult(RESULT_OK);
         } catch (Exception e) { sag(getString(R.string.save_failed)); }
         finish();
@@ -596,7 +671,7 @@ public class MainActivity extends Activity {
                     return true;
                 }
                 if (modus == LISTE || (vonAussen && modus == KONTAKT)) return super.onKeyDown(c, e);
-                zeige(modus == FRAGE ? zurueck : modus == NUMMER ? KONTAKT : modus == TASTE ? NUMMER : modus == KONTAKT ? start() : LISTE);
+                zeige(modus == FRAGE ? zurueck : modus == NUMMER ? KONTAKT : modus == TASTE ? NUMMER : modus == KONTAKT ? start() : modus == KONFLIKT ? ABGLEICH : LISTE);
                 return true;
             default: break;
         }
@@ -620,6 +695,7 @@ public class MainActivity extends Activity {
         }
         if (tag instanceof String[]) {
             String[] f = (String[]) tag;
+            if (modus == ABGLEICH) { konflikt = f; zeige(KONFLIKT); return; }
             if ("tel".equals(f[0])) { nummer = f[1]; zeige(NUMMER); }
             else try { startActivity(new Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", f[1], null))); } catch (Exception e) { sag(getString(R.string.no_mail_app)); }
             return;
@@ -636,10 +712,42 @@ public class MainActivity extends Activity {
             case SUCHEN: sucheAuf(0); break;
             case MEINE: zeige(EIGENE); break;
             case KURZWAHL: zeige(UEBERSICHT); break;
+            case ICLOUD: zeige(ABGLEICH); break;
+            case ANMELDEN: {
+                Intent k = getPackageManager().getLaunchIntentForPackage("de.schlenstedt.mp02.kalender");
+                if (k != null) startActivity(k); else sag(getString(R.string.sync_no_calendar));
+                break;
+            }
+            case EIN: if (Abgleich.einschalten(this)) abgleichen(() -> Abgleich.lauf(this)); else sag(getString(R.string.change_not_allowed)); break;
+            case JETZT: abgleichen(() -> Abgleich.lauf(this)); break;
+            case SENDEN:
+                if (Abgleich.laeuft) break;
+                if (Abgleich.schreiben(this)) { Abgleich.schreibenAus(this); zeige(ABGLEICH); }
+                else fragen(getString(R.string.sync_send_question), () -> abgleichen(() -> Abgleich.schreibenAn(this)));
+                break;
+            case AUS:
+                if (Abgleich.laeuft) break;
+                fragen(getString(R.string.sync_off_question, Abgleich.prefs(this).getInt("anzahl", 0)), () -> { Abgleich.ausschalten(this); laden(); zeige(ABGLEICH); });
+                break;
+            case FEHLT: case WEG: {
+                final boolean dort = WEG.equals(tag);
+                final int n = Abgleich.prefs(this).getInt(dort ? "weg" : "fehlt", 0);
+                fragen(getString(dort ? R.string.sync_delete_there : R.string.sync_delete_here, n), () -> {
+                    Abgleich.freigeben(this, dort ? "frei_icloud" : "frei_telefon", n);
+                    abgleichen(() -> Abgleich.lauf(this));
+                });
+                break;
+            }
+            case HOLEN: abgleichen(() -> { Abgleich.wiederherstellen(this); return Abgleich.lauf(this); }); break;
+            case HIER: case DORT: {
+                final String id = konflikt[0]; final boolean hier = HIER.equals(tag);
+                abgleichen(() -> { Abgleich.entscheide(this, id, hier); return Abgleich.lauf(this); });
+                break;
+            }
             case LOESCHEN: {
                 final Kontakt x = offen;
                 fragen(getString(R.string.delete_name, x.name), () -> {
-                    try { getContentResolver().delete(ContentUris.withAppendedId(Contacts.CONTENT_URI, x.id), null, null); sag(getString(R.string.name_deleted, x.name)); }
+                    try { getContentResolver().delete(ContentUris.withAppendedId(Contacts.CONTENT_URI, x.id), null, null); Abgleich.bald(this); sag(getString(R.string.name_deleted, x.name)); }
                     catch (Exception ex) { sag(getString(R.string.delete_not_allowed)); }
                     offen = null;
                     if (vonAussen) { finish(); return; }
