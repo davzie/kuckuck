@@ -26,10 +26,11 @@ case "${1:-}" in
     1  Computer   tools present, lk2nd.img is the checked version
     2  Phone      found over a DATA cable, MP02, firmware, battery;
                   if apps can already be installed it stops here: nothing to do
-    3  Bootloader opens BOTH locks, showing their state first:
+    3  Bootloader shows both locks and opens what is needed:
                     lock 1 "unlocked"           fastboot flashing unlock
                     lock 2 "critical unlocked"  fastboot flashing unlock_critical
-                  Each lock that is still closed ERASES THE PHONE once. After each
+                  Lock 2 is only opened if the bootloader refuses to start lk2nd.
+                  Each lock it opens ERASES THE PHONE once. After each
                   erase you set the phone up briefly; the script waits and guides you.
     4  lk2nd      starts the helper bootloader (in memory only, nothing flashed)
     5  Backup     boot, recovery, vendor, system -> sicherung/ with checksums

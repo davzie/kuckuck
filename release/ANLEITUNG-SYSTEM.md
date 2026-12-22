@@ -44,7 +44,7 @@ Was passierte und was die Skripte jetzt tun:
 | Anzeichen | Ursache | Abhilfe |
 |---|---|---|
 | Telefon lädt, der Mac sieht gar kein Gerät (`system_profiler SPUSBDataType` zeigt kein Telefon) | Reines Ladekabel | Datenkabel nehmen. Die Skripte weisen nach 20 s Warten darauf hin. |
-| `lk2nd startete nicht`; von Hand: `fastboot boot lk2nd.img` → `FAILED (remote: 'unlock device to use this command')`, obwohl `fastboot getvar unlocked` `yes` sagt | Der Bootloader hat ein **zweites Schloss**. `fastboot oem device-info` zeigt `Device unlocked: true`, aber `Device critical unlocked: false`. `fastboot boot` braucht beide. | `fastboot flashing unlock_critical` (löscht das Telefon noch einmal). `entsperren.sh` liest beide Schlösser im Bootloader, zeigt sie an und öffnet, was zu ist. |
+| `lk2nd startete nicht`; von Hand: `fastboot boot lk2nd.img` → `FAILED (remote: 'unlock device to use this command')`, obwohl `fastboot getvar unlocked` `yes` sagt | Der Bootloader hat ein **zweites Schloss**. `fastboot oem device-info` zeigt `Device unlocked: true`, aber `Device critical unlocked: false`. An diesem Telefon brauchte `fastboot boot` beide; an anderen genügte Schloss 1. | `fastboot flashing unlock_critical` (löscht das Telefon noch einmal). `entsperren.sh` zeigt beide Schlösser, versucht zuerst lk2nd und öffnet Schloss 2 nur, wenn der Bootloader wirklich verweigert. |
 | `fastboot flashing unlock_critical` → `FAILED (remote: 'oem unlock is not allowed')`, `get_unlock_ability: 0` | „OEM-Entsperrung“ ist wieder aus: **jedes** Löschen (Schloss 1 oder 2) schaltet sie aus | Einstellungen › System › Entwickleroptionen › „OEM-Entsperrung“ an. Das Skript wartet, bis sie an ist. |
 | `tools/vdexExtractor` fehlt | Die mitgelieferte Datei war verschwunden (Ursache unbekannt) | `entsperren.sh` bietet an, es zu bauen. Von Hand: `git clone https://github.com/anestisb/vdexExtractor && git -C vdexExtractor checkout 78f283b60ab6991fa27eeaff7d7be16409401c08 && make -C vdexExtractor/src CC=clang CFLAGS="-std=gnu99 -O2 -Wno-error -Wno-everything -c"`, dann `vdexExtractor/bin/vdexExtractor` nach `tools/`. Das eigene `make.sh` scheitert an aktuellem clang (`-Werror`, `-Warray-parameter`). |
 | `adb install` hängt direkt nach dem ersten Start des gepatchten Systems ohne jede Meldung | Das Telefon ist nach dem ersten Start noch beschäftigt | Das Skript wartet, bis das Telefon 3 Minuten läuft, dann mit Zeitgrenze, bis zu dreimal. |
@@ -53,7 +53,7 @@ Reihenfolge, die lief: Schloss 1 (`unlock`) → Telefon neu einrichten, OEM-Ents
 neu einrichten, OEM-Entsperrung an → `fastboot boot lk2nd.img` → Sicherung → Patch → `fastboot flash system` → mit
 `fastboot fetch system` zurücklesen und Byte für Byte vergleichen (gleich) → Neustart (48 s). Ob sich Schloss 2 vor Schloss 1
 öffnen lässt (spart ein Löschen), ist nicht ausprobiert. Der Fenster-Assistent (`MP02 einrichten.app`) prüft jetzt vor dem
-Aufspielen ebenfalls Schloss 2 und ob lk2nd wirklich läuft, und meldet dann „nichts aufgespielt“ statt „Aufspielen fehlgeschlagen“.
+Aufspielen ebenfalls, ob lk2nd wirklich läuft, nennt Schloss 2, wenn der Bootloader verweigert, und meldet dann „nichts aufgespielt“ statt „Aufspielen fehlgeschlagen“.
 
 ## Stufe 2: Reparaturen
 

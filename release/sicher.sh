@@ -91,9 +91,10 @@ fastboot_diagnose() {
 }
 
 # Zweites Schloss des Bootloaders. Das MP02 hat zwei: „unlocked“ (fastboot flashing unlock) und „critical unlocked“
-# (fastboot flashing unlock_critical). Steht nur das erste offen, meldet der Bootloader „unlocked: yes“, verweigert aber
-# „fastboot boot“ – und damit lk2nd – mit „unlock device to use this command“. Am echten MP02 gefunden (22.12.2026,
-# Firmware EU.02.01.0091). Setzt KRITISCH auf offen | zu | unbekannt (aeltere Bootloader kennen die Zeile nicht).
+# (fastboot flashing unlock_critical). Steht nur das erste offen, meldet der Bootloader „unlocked: yes“, kann aber
+# „fastboot boot“ – und damit lk2nd – mit „unlock device to use this command“ verweigern. Bisher an einem MP02 gesehen
+# (22.12.2026, Firmware EU.02.01.0091). Die Zeile allein ist darum kein Grund abzubrechen oder zu loeschen: erst
+# lk2nd_starten zeigt, ob Schloss 2 wirklich gebraucht wird. Setzt KRITISCH auf offen | zu | unbekannt (aeltere Bootloader kennen die Zeile nicht).
 KRITISCH=unbekannt
 kritisch_lesen() {
   local info; info=$(fastboot oem device-info 2>&1)
@@ -111,10 +112,27 @@ kritisch_zu_stopp() {
 }
 lk2nd_laeuft() { case "$(fastboot getvar product 2>&1)" in *lk2nd*) return 0 ;; *) return 1 ;; esac; }
 
+# lk2nd in den Arbeitsspeicher laden. Rueckgabe: 0 laeuft, 1 startete nicht, 2 vom Bootloader verweigert (Schloss 2 zu).
+# Die Antwort von „fastboot boot“ steht danach in LK2ND_ANTWORT: sie sagt, warum lk2nd nicht startet.
+LK2ND_ANTWORT=""
+lk2nd_starten() {
+  lk2nd_laeuft && return 0
+  LK2ND_ANTWORT=$(fastboot boot lk2nd.img 2>&1)
+  case "$LK2ND_ANTWORT" in *"unlock device to use this command"*) return 2 ;; esac
+  warte_bis 40 "$(tx "Starte lk2nd" "Starting lk2nd")" lk2nd_laeuft
+}
+lk2nd_stopp() {
+  tx "  Antwort von „fastboot boot“:" "  What “fastboot boot” answered:"
+  printf '%s\n' "$LK2ND_ANTWORT" | sed 's/^/    /'
+  fastboot_diagnose
+  fastboot reboot >/dev/null 2>&1
+  stopp "$(tx "lk2nd startete nicht. Telefon startet neu, nichts aufgespielt." "lk2nd did not start. Restarting, nothing was flashed.")"
+}
+
 # Im Bootloader: Flashen erlaubt? Dann lk2nd starten und pruefen, dass es wirklich laeuft. Sonst zurueck ins Android.
 bootloader_vorbereiten() {
   # lk2nd laeuft schon (abgebrochener Lauf, Rettung): nicht noch einmal starten, es kennt „unlocked“ nicht.
-  fastboot getvar product 2>&1 | grep -q lk2nd && { tx "  ok: lk2nd laeuft" "  ok: lk2nd running"; return 0; }
+  fastboot getvar product 2>&1 | grep -q lk2nd && { meld_ok "lk2nd laeuft" "lk2nd is running"; return 0; }
   # Ein entsperrter Bootloader flasht – unabhaengig von der OEM-Entsperrung. Das ist hier die richtige Frage:
   # „fastboot flashing unlock“ setzt das Telefon zurueck, und danach steht die OEM-Entsperrung wieder auf aus.
   case "$(fastboot getvar unlocked 2>&1)" in
@@ -128,22 +146,14 @@ bootloader_vorbereiten() {
                         "The bootloader is locked and does not allow flashing. Restarting, nothing was flashed.")" ;;
        esac ;;
   esac
-  kritisch_lesen
-  [ "$KRITISCH" = zu ] && kritisch_zu_stopp
   [ "$(_sha lk2nd.img | cut -d' ' -f1)" = 2566be7d3c6a624f8bb9c876a01676c415141852d7626614c7967920679938f7 ] || {
     fastboot reboot >/dev/null 2>&1; stopp "$(tx "lk2nd.img ist nicht die gepruefte Fassung. Nichts aufgespielt." "lk2nd.img is not the checked version. Nothing was flashed.")"; }
-  # Die Antwort von „fastboot boot“ nicht wegwerfen: sie sagt, warum lk2nd nicht startet.
-  local aus; aus=$(fastboot boot lk2nd.img 2>&1)
-  case "$aus" in *"unlock device to use this command"*) kritisch_zu_stopp ;; esac
-  if warte_bis 40 "$(tx "Starte lk2nd" "Starting lk2nd")" lk2nd_laeuft; then
-    meld_ok "lk2nd laeuft (in den Arbeitsspeicher geladen, nichts aufgespielt)" "lk2nd is running (loaded into memory, nothing flashed)"
-    return 0
-  fi
-  tx "  Antwort von „fastboot boot“:" "  What “fastboot boot” answered:"
-  printf '%s\n' "$aus" | sed 's/^/    /'
-  fastboot_diagnose
-  fastboot reboot >/dev/null 2>&1
-  stopp "$(tx "lk2nd startete nicht. Telefon startet neu, nichts aufgespielt." "lk2nd did not start. Restarting, nothing was flashed.")"
+  lk2nd_starten
+  case $? in
+    0) meld_ok "lk2nd laeuft (in den Arbeitsspeicher geladen, nichts aufgespielt)" "lk2nd is running (loaded into memory, nothing flashed)" ;;
+    2) kritisch_zu_stopp ;;
+    *) lk2nd_stopp ;;
+  esac
 }
 
 # Der Weg in Fastboot ohne laufendes Android. Am 22.12.2026 an einem MP02 (EU.02.01.0091) mehrfach so gelungen.

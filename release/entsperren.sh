@@ -8,10 +8,11 @@
 # Ablauf (jeder Schritt wird geprueft, bei einem Fehler wird nichts weiter aufgespielt):
 #   1 Rechner pruefen (e2fsprogs, python3, vdexExtractor, zip, lk2nd-Pruefsumme)
 #   2 Telefon pruefen (Datenkabel, MP02 mit Android 8.1, Firmware, Akku; schon entsperrt? dann fertig)
-#   3 Beide Schloesser des Bootloaders oeffnen:
+#   3 Bootloader oeffnen:
 #       Schloss 1 „unlocked“          fastboot flashing unlock            – loescht alle Daten
 #       Schloss 2 „critical unlocked“ fastboot flashing unlock_critical   – loescht alle Daten
-#     Ohne Schloss 2 verweigert dieses MP02 „fastboot boot“ (also lk2nd) mit „unlock device to use this command“.
+#     Schloss 2 nur, wenn der Bootloader „fastboot boot“ (also lk2nd) wirklich mit „unlock device to use this command“
+#     verweigert. Das ist bisher an einem MP02 beobachtet; ein Versuch vorweg erspart den anderen ein Loeschen.
 #     Jedes Loeschen schaltet „OEM-Entsperrung“ wieder aus: das Skript wartet, bis sie wieder an ist.
 #   4 lk2nd starten (nur im Arbeitsspeicher)
 #   5 Vollsicherung per lk2nd: boot (+ boot-anfang), recovery, system, vendor -> sicherung/ + pruefsummen.txt
@@ -91,8 +92,8 @@ printf '  %s%s%s\n' "$C_B" "$(tx "kuckuck · MP02 entsperren" "kuckuck · Unlock
 printf '  %s%s%s\n' "$C_D" "$(tx "Punkt MP02, 1. Generation · Android 8.1" "Punkt MP02, 1st generation · Android 8.1")" "$C_0"
 echo
 tx "  Damit eigene Apps aufs Telefon duerfen, sind drei Dinge noetig:" "  For your own apps to be allowed on the phone, three things are needed:"
-tx "    · beide Schloesser des Bootloaders offen (Schloss 1 „unlocked“ und Schloss 2 „critical“)" \
-   "    · both bootloader locks open (lock 1 “unlocked” and lock 2 “critical”)"
+tx "    · der Bootloader offen (Schloss 1 „unlocked“; Schloss 2 „critical“ nur, wenn das Telefon es verlangt)" \
+   "    · the bootloader open (lock 1 “unlocked”; lock 2 “critical” only if the phone insists on it)"
 tx "    · eine Vollsicherung deines Telefons (der einzige Weg zurueck)" "    · a full backup of your phone (the only way back)"
 tx "    · die Installationssperre in Punkts System entfernt (1 Byte, nur in der Kopie deines Telefons)" \
    "    · Punkt's install gate removed (1 byte, only in the copy of your own phone)"
@@ -192,12 +193,12 @@ if [ "$(g ro.boot.flash.locked)" != 0 ]; then
   [ "$(g ro.oem_unlock_supported)" = true ] || stopp "$(tx "Dieses Geraet erlaubt kein Entsperren." "This device does not allow unlocking.")"
 fi
 
-# --- 3 Beide Schloesser des Bootloaders -----------------------------------------------------------------------------
-schritt 3 "Bootloader: beide Schloesser oeffnen" "Bootloader: open both locks"
+# --- 3 Bootloader -----------------------------------------------------------------------------
+schritt 3 "Bootloader oeffnen" "Opening the bootloader"
 erklaer "Der Bootloader des MP02 hat zwei Schloesser. Schloss 1 („unlocked“) erlaubt das Flashen. Schloss 2 („critical“)" \
-        "The MP02's bootloader has two locks. Lock 1 (“unlocked”) allows flashing. Lock 2 (“critical”) is needed"
-erklaer "braucht „fastboot boot“, mit dem lk2nd startet. Fehlt es, endet alles mit „lk2nd did not start“." \
-        "for “fastboot boot”, which starts lk2nd. Without it, everything ends in “lk2nd did not start”."
+        "The MP02's bootloader has two locks. Lock 1 (“unlocked”) allows flashing. Some phones also"
+erklaer "verlangen manche Telefone fuer den Start von lk2nd. Es wird nur geoeffnet, wenn der Bootloader lk2nd verweigert." \
+        "need lock 2 (“critical”) to start lk2nd. It is only opened if the bootloader refuses to start lk2nd."
 BESTAETIGT=; V1=0; V2=0
 while :; do
   ins_bootloader
@@ -218,17 +219,22 @@ while :; do
   esac
   echo
 
-  if [ "$S1" = offen ] && [ "$KRITISCH" != zu ]; then
-    ok "Schloss 1 offen" "Lock 1 open"
-    if [ "$KRITISCH" = offen ]; then ok "Schloss 2 („critical“) offen" "Lock 2 (“critical”) open"
-    else warn "Schloss 2 unbekannt – ob „fastboot boot“ geht, zeigt gleich der Start von lk2nd." "Lock 2 unknown – starting lk2nd in a moment will show whether “fastboot boot” works."; fi
-    erledigt "Bootloader Schloss 1 offen (fastboot flashing unlock)" "Bootloader lock 1 open (fastboot flashing unlock)"
-    [ "$KRITISCH" = offen ] && erledigt "Bootloader Schloss 2 offen (fastboot flashing unlock_critical) – noetig fuer lk2nd" \
-                                        "Bootloader lock 2 open (fastboot flashing unlock_critical) – needed for lk2nd"
-    break
+  # Schloss 1 offen: lk2nd einfach versuchen. Erst eine echte Verweigerung heisst, dass Schloss 2 auf muss.
+  if [ "$S1" = offen ]; then
+    lk2nd_starten; rc=$?
+    [ "$rc" = 1 ] && lk2nd_stopp
+    if [ "$rc" = 0 ]; then
+      ok "Schloss 1 offen, der Bootloader startet lk2nd" "Lock 1 open, the bootloader starts lk2nd"
+      erledigt "Bootloader Schloss 1 offen (fastboot flashing unlock)" "Bootloader lock 1 open (fastboot flashing unlock)"
+      if [ "$KRITISCH" = offen ]; then erledigt "Bootloader Schloss 2 offen (fastboot flashing unlock_critical)" "Bootloader lock 2 open (fastboot flashing unlock_critical)"
+      else ok "Schloss 2 („critical“) wird an diesem Telefon nicht gebraucht" "Lock 2 (“critical”) is not needed on this phone"; fi
+      break
+    fi
+    warn "Der Bootloader verweigert lk2nd („unlock device to use this command“): Schloss 2 muss auf." \
+         "The bootloader refuses lk2nd (“unlock device to use this command”): lock 2 has to be opened."
   fi
 
-  # Mindestens ein Schloss ist zu: das geht nur mit eingeschalteter OEM-Entsperrung
+  # Ein Schloss muss auf: das geht nur mit eingeschalteter OEM-Entsperrung
   case "$ENTSPERR_STATUS" in
     ja) ;;
     nein) warn "„OEM-Entsperrung“ ist aus – ohne sie oeffnet der Bootloader kein Schloss („oem unlock is not allowed“)." \
@@ -242,13 +248,12 @@ while :; do
   esac
 
   if [ -z "$BESTAETIGT" ]; then
-    n=0; [ "$S1" = zu ] && n=$((n+1)); [ "$KRITISCH" = zu ] && n=$((n+1))
-    if [ "$n" = 2 ]; then
-      mal=$(tx "Beide Schloesser sind zu: das Telefon wird ZWEIMAL geloescht und du richtest es zweimal kurz neu ein." \
-               "Both locks are closed: the phone is erased TWICE and you set it up briefly twice.")
+    if [ "$S1" = zu ] && [ "$KRITISCH" != offen ]; then
+      mal=$(tx "Das Telefon wird einmal geloescht. Verweigert der Bootloader danach lk2nd, noch ein ZWEITES Mal (Schloss 2)." \
+               "The phone is erased once. If the bootloader then refuses lk2nd, it is erased a SECOND time (lock 2).")
     else
-      mal=$(tx "Ein Schloss ist zu: das Telefon wird einmal geloescht und du richtest es danach kurz neu ein." \
-               "One lock is closed: the phone is erased once and you set it up briefly afterwards.")
+      mal=$(tx "Das Telefon wird einmal geloescht und du richtest es danach kurz neu ein." \
+               "The phone is erased once and you set it up briefly afterwards.")
     fi
     kasten "$C_R" \
       "$(tx "ACHTUNG: Ein Schloss oeffnen LOESCHT ALLE DATEN auf dem Telefon (Kontakte, Nachrichten, Fotos, Apps)." \
@@ -266,7 +271,7 @@ while :; do
     tx "  Oeffne Schloss 1 …" "  Opening lock 1 …"
     schloss_oeffnen unlock
   else
-    V2=$((V2+1)); [ "$V2" -gt 1 ] && { fastboot_diagnose; fastboot reboot >/dev/null 2>&1; stopp "$(tx "Schloss 2 ist nach dem Entsperren noch zu." "Lock 2 is still closed after unlocking.")"; }
+    V2=$((V2+1)); [ "$V2" -gt 1 ] && { fastboot_diagnose; fastboot reboot >/dev/null 2>&1; stopp "$(tx "Der Bootloader verweigert lk2nd auch nach dem Oeffnen von Schloss 2." "The bootloader still refuses lk2nd after opening lock 2.")"; }
     tx "  Oeffne Schloss 2 („critical“) …" "  Opening lock 2 (“critical”) …"
     schloss_oeffnen unlock_critical
   fi
