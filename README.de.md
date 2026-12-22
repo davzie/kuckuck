@@ -88,7 +88,7 @@ Stand: alle Apps bauen; am Gerät gelaufen sind bisher nur die älteren (siehe `
 | `fokus/` | Fokus | Atmen, Meditation, Pomodoro, Klangräume (`/sdcard/Klangraeume`, Schlaf-Timer) – Wartezeit über den Systemwecker |
 | `diktat/` | Diktat | Sprachnotizen als .m4a in „Sprachnotizen“ |
 | `karten/` | Anki | Karteikarten über AnkiDroid im Hintergrund |
-| `tickets/` | Tickets | Wallet-Tickets offline zeigen (braucht libs/zxing-core.jar, liegt nicht im Repo) |
+| `tickets/` | Tickets | Wallet-, PDF-Tickets und BahnCard offline zeigen; PDF-Leser nach FOX Gleis Light, MIT (braucht libs/zxing-core.jar, liegt nicht im Repo) |
 | `codes/` | Codes | Zwei-Faktor-Codes, ohne Internet |
 | `listen/` | Listen | Einkauf, Erledigen – Abgleich über den eigenen Server (nicht im Release-Paket) |
 | `frage/` | Claude | Fragen an Claude über den eigenen Server (nicht im Release-Paket) |
