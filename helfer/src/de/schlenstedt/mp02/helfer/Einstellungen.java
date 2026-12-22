@@ -148,6 +148,7 @@ public class Einstellungen extends Activity {
         } else if (seite == EINGABE) {
             it.add(wert(getString(R.string.language), getResources().getStringArray(R.array.sprachen)[Sprache.aktuell()], "sprache"));
             it.add(new Punkt.Item(getString(R.string.backup_sms), getString(R.string.backup_sms_sub), "sms"));
+            if (chatDa()) it.add(wert(getString(R.string.sms_server), getString(glob(SMS_SERVER, 0) == 1 ? R.string.sms_server_on : R.string.sms_server_off), SMS_SERVER));
             it.add(new Punkt.Item(getString(R.string.og_more), null, "og:Settings$PreferencesDashboardActivity"));
         } else if (seite == TELEFON) {
             it.add(wert(getString(R.string.ring_in_quiet_mode), getString(get(this, RUHE_FAV) ? R.string.only_favorites_repeaters : R.string.all_calls_sms), RUHE_FAV));
@@ -272,6 +273,7 @@ public class Einstellungen extends Activity {
 
     int zeit() { return sys(Settings.System.SCREEN_OFF_TIMEOUT, 30000); }
 
+    static final String SMS_SERVER = "mp02_sms_server"; // Nachrichten: SMS auf dem eigenen Server ablegen (Sicherung.SCHALTER)
     static final String LEITUNG = "mp02_chat_leitung"; // Chat: offene Leitung (Leitung.SCHALTER)
 
     boolean chatDa() {
@@ -397,6 +399,10 @@ public class Einstellungen extends Activity {
         else if (k.equals("menuton")) putSys("sound_effects_enabled", sys("sound_effects_enabled", 1) == 1 ? 0 : 1);
         else if (k.equals(Punkt.RAUSCHFILTER)) putGlob(k, Punkt.rauschfilter(this) ? 0 : 1);
         else if (k.equals(Punkt.RUHE_HINWEISE)) putGlob(k, (Punkt.ruheHinweise(this) + 1) % 4);
+        else if (k.equals(SMS_SERVER)) {
+            putGlob(k, glob(k, 0) == 1 ? 0 : 1);
+            try { sendBroadcast(new Intent().setClassName("de.schlenstedt.mp02.nachrichten", "de.schlenstedt.mp02.nachrichten.Sicherung$Wach")); } catch (Exception ignored) { }
+        }
         else if (k.equals(LEITUNG)) {
             putGlob(k, glob(k, 1) == 1 ? 0 : 1);
             try { sendBroadcast(new Intent().setClassName("de.schlenstedt.mp02.chat", "de.schlenstedt.mp02.chat.Leitung$Wach")); } catch (Exception ignored) { } // sofort an-/abschalten
