@@ -112,4 +112,7 @@
     <string name="rain">Rain</string>
     <string name="from_to">%1$s to %2$s°</string>
     <string name="ringing_page">Ringing</string>
+    <string name="morning_day_night">Today %1$s, up to %2$s. Tonight %3$s, %4$s.</string>
+    <string name="morning_day_night_short">Today %1$s, up to %2$s. Tonight %3$s.</string>
+    <string name="morning_day">Today %1$s, up to %2$s.</string>
 </resources>
