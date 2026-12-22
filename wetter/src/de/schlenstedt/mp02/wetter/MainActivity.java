@@ -114,6 +114,7 @@ public class MainActivity extends Activity {
     // ---------- Standort ----------
 
     static final String HIER = "Hier";
+    static final String ORTE = "[[\"Leipzig\",51.34,12.37],[\"Zürich\",47.37,8.54]]"; // solange keine eigene Liste gespeichert ist
 
     /** Wetter am aktuellen Ort: letzte bekannte Position (bis 30 min alt) kostet keinen Strom, sonst eine einzige Ortung. */
     void hier() {
@@ -151,7 +152,7 @@ public class MainActivity extends Activity {
     void readOrte() {
         orte.clear();
         try {
-            JSONArray a = new JSONArray(prefs.getString("orte", "[[\"Leipzig\",51.34,12.37],[\"Zürich\",47.37,8.54]]"));
+            JSONArray a = new JSONArray(prefs.getString("orte", ORTE));
             for (int i = 0; i < a.length(); i++) { JSONArray o = a.getJSONArray(i); orte.add(new String[]{o.getString(0), o.getString(1), o.getString(2)}); }
         } catch (Exception e) { orte.add(new String[]{"Leipzig", "51.34", "12.37"}); }
     }
@@ -168,6 +169,20 @@ public class MainActivity extends Activity {
         } finally { c.disconnect(); }
     }
 
+    static String adresse(String[] p) {
+        return "https://api.open-meteo.com/v1/forecast?latitude=" + p[1] + "&longitude=" + p[2]
+            + "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation,is_day"
+            + "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code"
+            + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset"
+            + "&forecast_days=10&forecast_hours=25&timezone=Europe%2FBerlin";
+    }
+
+    /** Der eigene Ort fuer wetter.txt: „Hier“, sonst die erste Stadt der Liste (nicht einfach die zuletzt geladene). */
+    int heimat() {
+        for (int i = 0; i < orte.size(); i++) if (orte.get(i)[0].equals(HIER)) return i;
+        return 0;
+    }
+
     void load() {
         if (orte.isEmpty()) return;
         ort = Math.max(0, Math.min(ort, orte.size() - 1));
@@ -177,16 +192,13 @@ public class MainActivity extends Activity {
         meldung(getString(R.string.loading));
         final String[] p = orte.get(ort);
         final String o = p[0];
+        final boolean heim = heimat() == ort;
         new Thread(() -> {
             String msg = "";
             try {
-                String js = get("https://api.open-meteo.com/v1/forecast?latitude=" + p[1] + "&longitude=" + p[2]
-                    + "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation"
-                    + "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code"
-                    + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset"
-                    + "&forecast_days=10&forecast_hours=25&timezone=Europe%2FBerlin");
+                String js = get(adresse(p));
                 prefs.edit().putString("daten" + o, js).putLong("zeit" + o, System.currentTimeMillis()).apply();
-                teilen(name(p), js);
+                if (heim) teilen(name(p), js);
             } catch (Exception e) { msg = getString(prefs.contains("daten" + o) ? R.string.no_connection_old_data : R.string.common_no_connection); }
             final String m = msg;
             runOnUiThread(() -> {
@@ -202,9 +214,12 @@ public class MainActivity extends Activity {
 
     /**
      * Kurzfassung fuer andere Apps (z. B. „Guten Morgen“ im Wecker): /sdcard/MP02/wetter.txt, je Zeile „Schluessel=Wert“:
-     * zeit (ms), ort, jetzt („3°, bedeckt“), jetzt.code (WMO), tag.JJJJ-MM-TT=Text|min|max|Regen-%. Wird nur beim Laden geschrieben.
+     * zeit (ms), ort, jetzt („3°, bedeckt“), jetzt.code (WMO), jetzt.hell (1 = Tag), nacht=JJJJ-MM-TT|Text|min,
+     * tag.JJJJ-MM-TT=Text|min|max|Regen-%|Code. Wird nur beim Laden geschrieben, und nur fuer den eigenen Ort (heimat).
+     * Gibt den Inhalt zurueck (null bei Fehler), auch wenn die Datei nicht geschrieben werden durfte.
      */
-    static void teilen(String ort, String js) {
+    static String teilen(String ort, String js) {
+        String inhalt = null;
         try {
             JSONObject o = new JSONObject(js);
             StringBuilder b = new StringBuilder();
@@ -212,19 +227,43 @@ public class MainActivity extends Activity {
             JSONObject cur = o.optJSONObject("current");
             if (cur != null) b.append("jetzt=").append(deg(cur.getDouble("temperature_2m"))).append(", ").append(wx(cur.getInt("weather_code"))).append('\n');
             if (cur != null) b.append("jetzt.code=").append(cur.getInt("weather_code")).append('\n'); // WMO-Code, z. B. fuer ein Wetter-Icon
+            if (cur != null) b.append("jetzt.hell=").append(cur.optInt("is_day", 1)).append('\n');
+            nacht(b, o.optJSONObject("hourly"));
             JSONObject d = o.getJSONObject("daily");
             JSONArray t = d.getJSONArray("time");
             for (int i = 0; i < t.length(); i++)
                 b.append("tag.").append(t.getString(i)).append('=').append(wx(d.getJSONArray("weather_code").optInt(i, -1))).append('|')
                     .append(deg(d.getJSONArray("temperature_2m_min").getDouble(i))).append('|')
                     .append(deg(d.getJSONArray("temperature_2m_max").getDouble(i))).append('|')
-                    .append(d.getJSONArray("precipitation_probability_max").optInt(i)).append('\n');
+                    .append(d.getJSONArray("precipitation_probability_max").optInt(i)).append('|')
+                    .append(d.getJSONArray("weather_code").optInt(i, -1)).append('\n');
+            inhalt = b.toString();
             java.io.File dir = new java.io.File(android.os.Environment.getExternalStorageDirectory(), "MP02");
-            if (!dir.isDirectory() && !dir.mkdirs()) return;
+            if (!dir.isDirectory() && !dir.mkdirs()) return inhalt;
             java.io.File tmp = new java.io.File(dir, "wetter.tmp");
             try (java.io.OutputStream out = new java.io.FileOutputStream(tmp)) { out.write(b.toString().getBytes("UTF-8")); }
             if (!tmp.renameTo(new java.io.File(dir, "wetter.txt"))) tmp.delete();
         } catch (Exception ignored) { } // ohne Speicher-Berechtigung: einfach nicht teilen
+        return inhalt;
+    }
+
+    /** Die kommende Nacht (20 bis 6 Uhr) aus den Stundenwerten: tiefste Temperatur und die staerkste Wetterlage. */
+    static void nacht(StringBuilder b, JSONObject h) throws Exception {
+        if (h == null) return;
+        JSONArray t = h.getJSONArray("time");
+        if (t.length() == 0) return;
+        String heute = t.getString(0).substring(0, 10);
+        double min = Double.NaN; int code = -1, n = 0;
+        for (int i = 0; i < t.length(); i++) {
+            String z = t.getString(i); int std = Integer.parseInt(z.substring(11, 13));
+            boolean selberTag = z.startsWith(heute);
+            if (selberTag ? std < 20 : std > 6) continue;
+            double g = h.getJSONArray("temperature_2m").optDouble(i);
+            if (Double.isNaN(min) || g < min) min = g;
+            code = Math.max(code, h.getJSONArray("weather_code").optInt(i, -1));
+            n++;
+        }
+        if (n >= 6 && !Double.isNaN(min)) b.append("nacht=").append(heute).append('|').append(wx(code)).append('|').append(deg(min)).append('\n');
     }
 
     static String wx(int code) { return code >= 0 && code < WMO.length && WMO[code] != null && !WMO[code].isEmpty() ? WMO[code] : "–"; }

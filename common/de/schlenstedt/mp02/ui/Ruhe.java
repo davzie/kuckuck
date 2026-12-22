@@ -28,6 +28,8 @@ public class Ruhe extends Schirm {
     }
 
     private final List<Zeile> zeilen = new ArrayList<>();
+    /** Uhr und Datum um so viele Punkte tiefer (negativ: hoeher), damit darunter Platz ist, z. B. fuer „Guten Morgen“. */
+    protected float versatz;
 
     public Ruhe(Context c) { super(c); }
 
@@ -57,7 +59,7 @@ public class Ruhe extends Schirm {
 
     private void mp02(Canvas c, Date jetzt, String t, boolean gestellt, boolean zwoelf) {
         float tiefer = Punkt.tiefer(this, k);
-        c.save(); c.translate(0, tiefer);
+        c.save(); c.translate(0, tiefer + versatz * k);
         p.setColor(Punkt.FG); p.setTextSize(77 * k);
         c.drawText(t, 5 * k, 120 * k, p);
         float rechts = 5 * k + p.measureText(t);
@@ -65,12 +67,12 @@ public class Ruhe extends Schirm {
         p.setTextSize(24 * k);
         float dx = Math.max(225 * k, rechts + 12 * k);
         if (gestellt) { c.drawText(wochentag(jetzt), dx, 87 * k, p); c.drawText(datum(jetzt), dx, 119 * k, p); }
-        reihe(c, 162 * k, getHeight() - tiefer);
+        darunter(c, 120 * k, getHeight() - tiefer - versatz * k);
         c.restore();
     }
 
     private void hoch(Canvas c, Date jetzt, String t, boolean gestellt, boolean zwoelf) {
-        float B = Punkt.grund(this, k);
+        float B = Punkt.grund(this, k) + versatz * k;
         p.setTextSize(Punkt.ROW_T * k);
         float dw = gestellt ? Math.max(p.measureText(wochentag(jetzt)), p.measureText(datum(jetzt))) : 0;
         p.setTextSize(16 * k); float aw = zwoelf ? 2 * k + p.measureText("PM") : 0;
@@ -83,8 +85,11 @@ public class Ruhe extends Schirm {
         p.setTextSize(Punkt.ROW_T * k);
         float dx = Math.min(Math.max(225 * k, rechts + 12 * k), Math.max(rechts + 12 * k, getWidth() - Punkt.FOCUS_X - dw));
         if (gestellt) { c.drawText(wochentag(jetzt), dx, B - 33 * k, p); c.drawText(datum(jetzt), dx, B - 1 * k, p); }
-        reihe(c, B + 42 * k, getHeight());
+        darunter(c, B, getHeight());
     }
+
+    /** Was unter der Uhr steht (Grundlinie der Uhr: grund, unterer Rand: unten): hier die grauen Zeilen. */
+    protected void darunter(Canvas c, float grund, float unten) { reihe(c, grund + 42 * k, unten); }
 
     private void reihe(Canvas c, float y, float unten) {
         p.setTextSize(Punkt.ROW_T * k); p.setColor(Punkt.DIM);

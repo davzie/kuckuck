@@ -94,6 +94,7 @@ public class Alarm extends Activity {
         rampe = einst.anschwellen * 1000L;
         Plan.planen(this);
         if (mp == null) spielen();
+        if (morgens()) Morgenwetter.holen(this); // bis der Wecker aus ist, ist das Wetter da
         vibrieren(einst.vibration == 1);
         start = SystemClock.elapsedRealtime();
         h.removeCallbacks(tick);
@@ -143,10 +144,15 @@ public class Alarm extends Activity {
         still();
         Plan.sp(this).edit().putInt("schlummerZahl", 0).apply();
         // Morgens nach dem Wecker: „Guten Morgen“ (abschaltbar in der Schlafenszeit)
-        int stunde = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-        if (!"timer".equals(art) && stunde >= 3 && stunde < 12 && Schlaf.opt(this, Schlaf.GUTEN_MORGEN))
+        if (morgens())
             try { startActivity(new Intent(this, GutenMorgen.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
         finish();
+    }
+
+    /** Folgt auf dieses Klingeln „Guten Morgen“? */
+    boolean morgens() {
+        int stunde = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        return !"timer".equals(art) && stunde >= 3 && stunde < 12 && Schlaf.opt(this, Schlaf.GUTEN_MORGEN);
     }
 
     void schlummern() {
