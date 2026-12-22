@@ -435,6 +435,9 @@ final class Abgleich {
     }
     /** Was in a steht, aber nicht in b. */
     private static List<String> fehlend(JSONObject a, JSONObject b, String was) { List<String> l = liste(a, was); l.removeAll(liste(b, was)); return l; }
+    /** Zum Wiedererkennen: Schreibweise der Nummer und des Namens zaehlt nicht. */
+    private static String ziffern(String nr) { String z = nr.replaceAll("[^0-9]", ""); return z.length() > 9 ? z.substring(z.length() - 9) : z.isEmpty() ? nr : z; }
+    private static String glatt(String s) { return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFC).replaceAll("\\s+", " ").trim().toLowerCase(Locale.ROOT); }
     private static boolean gleich(JSONObject vorher, JSONObject jetzt) {
         return vorher.optString("name").equals(jetzt.optString("name")) && new HashSet<>(liste(vorher, "tel")).equals(new HashSet<>(liste(jetzt, "tel")))
             && new HashSet<>(liste(vorher, "mail")).equals(new HashSet<>(liste(jetzt, "mail")));
@@ -503,7 +506,7 @@ final class Abgleich {
      * Was in iCloud nicht vollstaendig vorkommt, bleibt unangetastet am Telefon. Vorher wird der Telefonstand gesichert.
      */
     private void uebernehmen() throws Exception {
-        class Alt { long id, kontakt; boolean fav, vorn; String name = "", ursprung; JSONObject w; }
+        class Alt { long id, kontakt; boolean fav, vorn; String name = "", ursprung, nummer; JSONObject w; }
         List<Alt> alte = new ArrayList<>();
         try (Cursor k = r.query(RawContacts.CONTENT_URI, new String[]{RawContacts._ID, RawContacts.CONTACT_ID, RawContacts.STARRED, RawContacts.SOURCE_ID},
                 RawContacts.ACCOUNT_TYPE + " IS NULL AND " + RawContacts.DELETED + "=0", null, null)) {
@@ -512,6 +515,7 @@ final class Abgleich {
                 a.id = k.getLong(0); a.kontakt = k.getLong(1); a.fav = k.getInt(2) != 0;
                 String q = k.getString(3);
                 a.ursprung = q != null && q.startsWith("mac:") && q.lastIndexOf('|') > 4 ? q.substring(4, q.lastIndexOf('|')).trim() : null; // Name beim Uebertragen
+                a.nummer = a.ursprung != null ? q.substring(q.lastIndexOf('|') + 1) : null; // erste Nummer damals; beim Zusammenfuehren kann sie hier entfallen sein
                 alte.add(a);
             }
         }
@@ -524,7 +528,7 @@ final class Abgleich {
             JSONObject b = new JSONObject(e.basis);
             if (b.optString("name").isEmpty()) b.put("name", b.optString("zeilen").substring(b.optString("zeilen").lastIndexOf('\n') + 1)); // Firma
             werte.put(e.id, b);
-            for (String t : liste(b, "tel")) nachNummer.computeIfAbsent(t, x -> new ArrayList<>()).add(e);
+            for (String t : liste(b, "tel")) nachNummer.computeIfAbsent(ziffern(t), x -> new ArrayList<>()).add(e);
         }
         Map<Long, Set<Long>> gruppen = new HashMap<>();
         Map<Long, List<Eintrag>> ziel = new HashMap<>();
@@ -533,9 +537,14 @@ final class Abgleich {
             a.name = a.w.optString("name");
             List<Eintrag> da = new ArrayList<>();
             List<String> tel = liste(a.w, "tel");
-            for (Eintrag e : tel.isEmpty() ? Collections.<Eintrag>emptyList() : nachNummer.getOrDefault(tel.get(0), Collections.emptyList())) {
+            String nr = a.nummer != null ? a.nummer : tel.isEmpty() ? "" : tel.get(0);
+            for (Eintrag e : nr.isEmpty() ? Collections.<Eintrag>emptyList() : nachNummer.getOrDefault(ziffern(nr), Collections.emptyList())) {
                 JSONObject b = werte.get(e.id);
-                if (b.optString("name").equalsIgnoreCase(a.ursprung == null ? a.name : a.ursprung) && fehlend(a.w, b, "tel").isEmpty() && fehlend(a.w, b, "mail").isEmpty()) da.add(e);
+                Set<String> dort = new HashSet<>();
+                for (String t : liste(b, "tel")) dort.add(ziffern(t));
+                boolean alleDa = true;
+                for (String t : tel) if (!dort.contains(ziffern(t))) alleDa = false;
+                if (glatt(b.optString("name")).equals(glatt(a.ursprung == null ? a.name : a.ursprung)) && alleDa && fehlend(a.w, b, "mail").isEmpty()) da.add(e);
             }
             if (da.isEmpty()) continue;
             try (Cursor k = r.query(Data.CONTENT_URI, new String[]{Data._ID}, Data.RAW_CONTACT_ID + "=? AND " + Data.MIMETYPE + "=? AND " + Data.IS_SUPER_PRIMARY + "<>0",
