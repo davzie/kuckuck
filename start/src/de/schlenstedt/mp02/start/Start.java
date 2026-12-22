@@ -785,13 +785,7 @@ public class Start extends Activity {
                 StatusBarNotification s = appMeldungen.get(0);
                 hinweis = Wahl.name(Start.this, s.getPackageName()) + ": " + Meldungen.titel(s);
             }
-            if (hinweis != null) {
-                // andere Telefone, wie Punkt: die Anzahl im Kreis vor der Zeile (statt Zahl im Text); wahlweise unser Signalpunkt
-                if (!Punkt.MP02 && !Punkt.ruheSignal(Start.this)) {
-                    String t = hinweis.replaceFirst("^\\d+\\s*", ""); if (!t.isEmpty()) t = Character.toUpperCase(t.charAt(0)) + t.substring(1);
-                    z.add(Ruhe.Zeile.anzahl(wartend(), t));
-                } else z.add(new Ruhe.Zeile(hinweis));
-            }
+            if (hinweis != null) z.add(new Ruhe.Zeile(hinweis)); // wie Punkt (notification_summy): nur Text, die Zahl steht im Satz
             String n = netzHinweis();
             if (n != null) z.add(new Ruhe.Zeile(n));
             if (voll || (laedt && akku == 100)) z.add(new Ruhe.Zeile(getString(R.string.fully_charged)));
@@ -801,8 +795,6 @@ public class Start extends Activity {
             if (z.size() < 3 && ((AudioManager) getSystemService(AUDIO_SERVICE)).getRingerMode() != AudioManager.RINGER_MODE_NORMAL)
                 z.add(new Ruhe.Zeile(getString(R.string.silent_on))); // neu: es gibt keine Statusleiste
             if (!Punkt.MP02) ruhig(z, Punkt.ruheHinweise(Start.this)); // andere Telefone: die hohe Seite ruhig fuellen
-            // andere Telefone: vor der ersten Zeile der Punkt in der Signalfarbe, wenn etwas wartet (nicht vor einer Anzahl im Kreis)
-            if (!Punkt.MP02 && wartend() > 0 && !z.isEmpty() && z.get(0).kreis == 0) z.get(0).punkt = true;
             return z;
         }
 

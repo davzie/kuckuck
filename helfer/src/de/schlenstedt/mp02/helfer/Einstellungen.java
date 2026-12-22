@@ -40,8 +40,8 @@ public class Einstellungen extends Activity {
     final ArrayDeque<int[]> weg = new ArrayDeque<>();
     // Auswahlliste: Titel weiss darueber, Werte untereinander, der geltende hat den gefuellten Kreis; Punkt uebernimmt, Zurueck verwirft
     String wahlKey, wahlName; String[] wahlWerte; int wahlJetzt;
-    // Bildschirme statt Liste: Punktskala (Helligkeit, Waerme) und Uhrzeit (Hell ab, Dunkel ab) (Hell ab, Dunkel ab)
-    Fortschritt skala; String skalaKey; int skalaWert;
+    // Bildschirme statt Liste: Stufe (Helligkeit, Waerme) als Punktskala oder wie Punkt als grosse Zahl, und Uhrzeit (Hell ab, Dunkel ab)
+    Fortschritt skala; GrosseZahl stufe; String skalaKey; int skalaWert;
     GrosseZahl uhr; String uhrKey, uhrName; int uhrMin;
     List<String[]> apps;   // Name, Paket
 
@@ -121,12 +121,12 @@ public class Einstellungen extends Activity {
             }
             it.add(wert(getString(R.string.screen_off_after), getString(R.string.seconds, zeit() / 1000), "zeit"));
             it.add(wert(getString(R.string.colors), getResources().getStringArray(R.array.farbe_namen)[Farbe.modus(this)], "farbe"));
+            it.add(wert(getString(R.string.design), getResources().getStringArray(R.array.design_names)[Punkt.mitPunkten() ? 1 : 0], Punkt.GESTALTUNG));
             Punkt.Item farbig = wert(getString(R.string.signal_color), getResources().getStringArray(R.array.akzent_namen)[akzent()], "akzent");
             farbig.farbpunkt = Punkt.AKZENTE[akzent()];
             it.add(farbig);
             it.add(wert(getString(R.string.charge_hint), an(get(this, LADEN)), LADEN));
             if (!Punkt.MP02) it.add(wert(getString(R.string.idle_screen), getResources().getStringArray(R.array.idle_modes)[Math.max(0, Math.min(3, Punkt.ruheHinweise(this)))], Punkt.RUHE_HINWEISE));
-            if (!Punkt.MP02) it.add(wert(getString(R.string.idle_signal), getString(Punkt.ruheSignal(this) ? R.string.idle_signal_dot : R.string.idle_signal_circle), Punkt.RUHE_SIGNAL));
         } else if (seite == TOENE) {
             it.add(wert(getString(R.string.quiet_mode), Ruhe.on(this) ? getString(R.string.quiet_mode_on) : getString(R.string.off), "ruhe"));
             it.add(new Punkt.Item(getString(R.string.alarms), null, "s:" + WECKER));
@@ -165,7 +165,7 @@ public class Einstellungen extends Activity {
         } else if (seite == AUSWAHL) {
             for (int i = 0; i < wahlWerte.length; i++) {
                 Punkt.Item w = new Punkt.Item(wahlWerte[i], null, "w" + i);
-                if (i == wahlJetzt) w.haken = 2;   // der geltende Wert
+                w.haken = i == wahlJetzt ? 2 : 1;   // gefuellter Kreis = geltender Wert, Ring = die anderen
                 if ("akzent".equals(wahlKey)) w.farbpunkt = Punkt.AKZENTE[i];
                 it.add(w);
             }
@@ -216,19 +216,20 @@ public class Einstellungen extends Activity {
         if (hell() != s) liste.status(getString(R.string.no_brightness_permission));
     }
 
-    /** Punktskala als ganzer Bildschirm (DESIGN.md, Regel 6): hoch/rechts heller (waermer), runter/links dunkler, wirkt sofort. */
+    /** Stufe als ganzer Bildschirm (DESIGN.md, Regeln 6 und 7): hoch/rechts heller (waermer), runter/links dunkler, wirkt sofort. */
     void skalaZeigen(String key) {
         skalaKey = key;
         skalaWert = key.equals("hell") ? hell() : Warm.stufe(this);
-        if (skala == null) skala = new Fortschritt(this);
-        setContentView(skala);
+        if (skala == null) { skala = new Fortschritt(this); stufe = new GrosseZahl(this); }
+        setContentView(Punkt.mitPunkten() ? skala : stufe);
         if (key.equals("waerme")) Warm.vorschau(this, skalaWert);
         skalaNeu();
     }
 
     void skalaNeu() {
-        skala.zeige(getString(skalaKey.equals("hell") ? R.string.brightness : R.string.warmth), skalaWert, 10,
-            getString(R.string.brightness_of_10, skalaWert), false);
+        String name = getString(skalaKey.equals("hell") ? R.string.brightness : R.string.warmth);
+        skala.zeige(name, skalaWert, 10, getString(R.string.brightness_of_10, skalaWert), false);
+        stufe.zeige(String.valueOf(skalaWert), name, false);
     }
 
     void skalaSchritt(int d) {
@@ -394,7 +395,6 @@ public class Einstellungen extends Activity {
         else if (k.equals("lautlos")) putSys("vibrate_when_ringing", sys("vibrate_when_ringing", 0) == 1 ? 0 : 1);
         else if (k.equals("menuton")) putSys("sound_effects_enabled", sys("sound_effects_enabled", 1) == 1 ? 0 : 1);
         else if (k.equals(Punkt.RAUSCHFILTER)) putGlob(k, Punkt.rauschfilter(this) ? 0 : 1);
-        else if (k.equals(Punkt.RUHE_SIGNAL)) putGlob(k, Punkt.ruheSignal(this) ? 0 : 1);
         else if (k.equals(Punkt.RUHE_HINWEISE)) putGlob(k, (Punkt.ruheHinweise(this) + 1) % 4);
         else if (k.equals(LEITUNG)) {
             putGlob(k, glob(k, 1) == 1 ? 0 : 1);
@@ -426,6 +426,7 @@ public class Einstellungen extends Activity {
             case "sprache": w = getResources().getStringArray(R.array.sprachen); jetzt = Sprache.aktuell(); break;
             case "farbe": w = getResources().getStringArray(R.array.farbe_namen); jetzt = Farbe.modus(this); break;
             case "akzent": w = getResources().getStringArray(R.array.akzent_namen); jetzt = akzent(); break;
+            case Punkt.GESTALTUNG: w = getResources().getStringArray(R.array.design_names); jetzt = Punkt.mitPunkten() ? 1 : 0; break;
             case "zeit": w = new String[ZEIT.length]; jetzt = 0;
                 for (int i = 0; i < w.length; i++) { w[i] = getString(R.string.seconds, ZEIT[i] / 1000); if (ZEIT[i] <= zeit()) jetzt = i; } break;
             case Warm.MODUS: w = getResources().getStringArray(R.array.warm_modi); jetzt = Warm.modus(this); break;
@@ -454,6 +455,7 @@ public class Einstellungen extends Activity {
             try { Settings.Global.putInt(getContentResolver(), Punkt.AKZENT_KEY, i); Punkt.farben(this); }
             catch (SecurityException se) { liste.status(getString(R.string.no_permission)); }
         }
+        else if (k.equals(Punkt.GESTALTUNG)) { putGlob(k, i); Punkt.farben(this); }
         else if (k.equals("zeit")) putSys(Settings.System.SCREEN_OFF_TIMEOUT, ZEIT[i]);
         else if (k.equals(Hell.MODUS)) { p(this).edit().putInt(k, i).apply(); Hell.auto(this); Warm.auto(this); }
         else { p(this).edit().putInt(k, i).apply(); Warm.auto(this); }

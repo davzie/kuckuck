@@ -27,7 +27,7 @@ follows the computer's language. Key shortcuts: [GUIDE.md](GUIDE.md).
 Version history: [CHANGELOG.md](CHANGELOG.md) · latest: **2.2** (18 Dec 2026)
 
 **Install levels** (setup assistant on the Mac): 1 · Punkt repaired – Punkt's apps stay, only the bugs are fixed · 2 · Apps of your
-choice – TT9 keyboard and every kuckuck app opt-in, chat included · 3 · Extras – background and signal colour. The apps can be removed
+choice – TT9 keyboard and every kuckuck app opt-in, chat included · 3 · Extras – design (like Punkt or with dots), background and signal colour. The apps can be removed
 again with `deinstallieren.sh`. Optional system repair and unlocking: MP02 only, see "System changes".
 
 | Feature | MP02 | Other phones |
@@ -37,7 +37,7 @@ again with `deinstallieren.sh`. Optional system repair and unlocking: MP02 only,
 | Home, Phone, Contacts, Messages, Alarms, Notes, Calculator in Punkt's design | ✓ | ✓ |
 | Layout | Punkt's own (320×240) | scaled, selection on the golden section |
 | Status bar (time, Wi-Fi, signal, battery) | Punkt's status menu | ✓ since 2.1.1 |
-| Idle screen with count in a circle, alarm bell, optional weather / world clock | Punkt's layout | ✓ since 2.1.1 |
+| Idle screen with alarm bell, optional weather / world clock | Punkt's layout | ✓ since 2.1.1 |
 | Chat open line, noise filter, contacts in Chat/Calendar/Maps | ✓ since 2.1 | ✓ since 2.1 |
 | Colours (green / black / light, signal colour) | ✓ | ✓ |
 | Unlocking in the assistant (experimental) | ✓ since 2.0.3 | not needed |
