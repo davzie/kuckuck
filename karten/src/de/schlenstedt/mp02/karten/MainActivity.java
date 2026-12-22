@@ -47,6 +47,7 @@ public class MainActivity extends Activity {
     long note; int ord, buttons; String[] next = new String[0];
     CharSequence frage = "", antwort = "";
     boolean offen; long seit; int done;
+    boolean gefragt; // Zugriff auf AnkiDroid nur einmal erfragen: sonst kaeme der Dialog nach jedem Nein sofort wieder
     // Alle Aufrufe an AnkiDroid (anderer Prozess, startet notfalls kalt) laufen nacheinander in einem Hintergrund-Thread
     final ExecutorService anki = Executors.newSingleThreadExecutor();
     volatile boolean laeuft; // Antwort/Karte wird gerade geholt: Zifferntasten ignorieren
@@ -84,7 +85,8 @@ public class MainActivity extends Activity {
             info(getString(R.string.ankidroid_missing), getString(R.string.install_once)); return false;
         }
         if (checkSelfPermission(PERM) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{PERM}, 1); info(getString(R.string.anki_access), getString(R.string.please_allow)); return false;
+            if (!gefragt) { gefragt = true; requestPermissions(new String[]{PERM}, 1); }
+            info(getString(R.string.anki_access), getString(R.string.please_allow)); return false;
         }
         return true;
     }
@@ -160,6 +162,7 @@ public class MainActivity extends Activity {
     void start(final long id) {
         if (laeuft) return;
         deck = id;
+        done = 0; // „n Karten gelernt“ zaehlt je Stapel
         laeuft = true;
         hinten(() -> {
             try { ContentValues v = new ContentValues(); v.put("deck_id", id); getContentResolver().update(SELECTED, v, null, null); } catch (Exception ignored) { }
