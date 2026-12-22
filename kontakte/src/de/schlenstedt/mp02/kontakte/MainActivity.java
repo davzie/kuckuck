@@ -313,6 +313,7 @@ public class MainActivity extends Activity {
                 String n = kurz.getString("" + d, null);
                 it.add(new Punkt.Item(n == null ? getString(R.string.key_n, d) : getString(R.string.key_n_name, d, nameVon(n)), n == null ? getString(R.string.free) : n, d));
             }
+            sel = selUeber; selUeber = 0;   // nach dunklem Display an derselben Stelle weiter
             liste.hint = getString(R.string.hint_remove);
         } else if (m == EIGENE) {   // wie Punkts „My number“: oben weiss der Titel, darunter die Nummer gross
             String n = meineNummer();
