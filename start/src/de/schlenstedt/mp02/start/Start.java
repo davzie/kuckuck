@@ -785,12 +785,7 @@ public class Start extends Activity {
                 StatusBarNotification s = appMeldungen.get(0);
                 hinweis = Wahl.name(Start.this, s.getPackageName()) + ": " + Meldungen.titel(s);
             }
-            if (hinweis != null) {
-                // wie Punkt (notification_summy): nur Text, die Zahl steht im Satz; mit Punkten: der Punkt in der Signalfarbe links davor
-                Ruhe.Zeile h = new Ruhe.Zeile(hinweis);
-                h.punkt = Punkt.mitPunkten();
-                z.add(h);
-            }
+            if (hinweis != null) z.add(new Ruhe.Zeile(hinweis)); // wie Punkt (notification_summy): nur Text, die Zahl steht im Satz
             String n = netzHinweis();
             if (n != null) z.add(new Ruhe.Zeile(n));
             if (voll || (laedt && akku == 100)) z.add(new Ruhe.Zeile(getString(R.string.fully_charged)));

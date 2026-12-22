@@ -26,7 +26,8 @@ came out of that comparison. They apply to the rebuilt stock apps and to kuckuck
 
 **kuckuck's own design (opt-in).** The rules above are the default. Level 3 of the installer and Settings › Display ›
 Design offer kuckuck's own language of dots instead, as one choice and with any signal colour, white included:
-a dot to the left of a waiting notification and a row of dots for a level (brightness, warmth, volume).
+a row of dots instead of a number for a level (brightness, warmth, volume). The idle screen has no dot or circle
+in either design: only notifications stand there, so a mark adds nothing.
 
 Colours: ground `#000e00`, selected white, the rest white at 50 %.
 

@@ -12,13 +12,16 @@ import java.util.List;
 
 /**
  * Gespraechsliste wie im Punkt-Original (ConversationListMain): Punkt-Menue-Zeilen, rechts ein runder Zaehler
- * fuer Ungelesenes und „D“ fuer einen Entwurf; unter der gewaehlten Zeile Datum und letzte Nachricht.
+ * fuer Ungelesenes und „D“ fuer einen Entwurf, sonst Uhrzeit, Wochentag oder Datum; unter der gewaehlten Zeile Datum und letzte Nachricht.
  * Nach den festen Eintraegen (Vorlagen, Neue Nachricht) eine Trennlinie.
  */
 final class Zeilen extends View {
     static final class Z {
         final String text, sub; final int neu; final boolean entwurf; final Object tag;
-        Z(String text, String sub, int neu, boolean entwurf, Object tag) { this.text = text; this.sub = sub; this.neu = neu; this.entwurf = entwurf; this.tag = tag; }
+        /** Rechts, solange weder Entwurf noch Ungelesenes dort steht. */
+        final String datum;
+        Z(String text, String sub, int neu, boolean entwurf, Object tag) { this(text, sub, neu, entwurf, tag, null); }
+        Z(String text, String sub, int neu, boolean entwurf, Object tag, String datum) { this.datum = datum; this.text = text; this.sub = sub; this.neu = neu; this.entwurf = entwurf; this.tag = tag; }
     }
 
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -52,8 +55,14 @@ final class Zeilen extends View {
         return true;
     }
 
-    /** Rechte Marken (Zaehler, D) zeichnen; gibt die belegte Breite zurueck. */
-    float marken(Canvas c, Z it, float yMitte, float d, boolean fokus) {
+    /** Rechte Marken (Zaehler, D), sonst das Datum auf der Grundlinie y zeichnen; gibt die belegte Breite zurueck. */
+    float marken(Canvas c, Z it, float yMitte, float y, float d, boolean fokus) {
+        if (it.datum != null && it.neu == 0 && !it.entwurf) {
+            p.setTextSize(Punkt.ROW_T * k); p.setColor(fokus ? Punkt.FG : Punkt.DIM);
+            float b = p.measureText(it.datum) + 7 * k;
+            c.drawText(it.datum, getWidth() - b, y, p);
+            return b + 7 * k;
+        }
         float x = getWidth() - 7 * k, r = d / 2;
         p.setTextSize((fokus ? 24 : 16) * k);
         if (it.entwurf) {
@@ -96,7 +105,7 @@ final class Zeilen extends View {
             float y, rand;
             if (i == sel) {
                 y = top + Punkt.FOCUS_H * k * 0.74f;
-                rand = marken(c, it, y - 14 * k, 32 * k, true);
+                rand = marken(c, it, y - 14 * k, y, 32 * k, true);
                 p.setTextSize(Punkt.FOCUS_T * k); p.setColor(Punkt.FG);
                 c.drawText(Punkt.fit(p, it.text, w - Punkt.FOCUS_X - rand - 6), Punkt.FOCUS_X, y, p);
                 if (subExtra > 0) {
@@ -108,7 +117,7 @@ final class Zeilen extends View {
                 else y = top + Punkt.FOCUS_H * k + subExtra + (i - sel - 1) * Punkt.ROW_H * k + Punkt.ROW_H * k * 0.78f;
                 if (y < -Punkt.ROW_H * k || y - 7 * k > getHeight()) continue;
                 if (hoch && y + 7 * k > getHeight() - 22 * k) continue;
-                rand = marken(c, it, y - 8 * k, 24 * k, false);
+                rand = marken(c, it, y - 8 * k, y, 24 * k, false);
                 p.setTextSize(Punkt.ROW_T * k); p.setColor(Punkt.DIM);
                 c.drawText(Punkt.fit(p, it.text, w - Punkt.ROW_X - rand - 6), Punkt.ROW_X, y, p);
             }

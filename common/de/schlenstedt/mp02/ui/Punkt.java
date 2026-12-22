@@ -26,7 +26,7 @@ public final class Punkt {
     public static final int[] AKZENTE = {0xffffffff, 0xffef9f27, 0xff97c459, 0xff85b7eb};
     public static int AKZENT = 0xffffffff;
     /** Gestaltung (Installer Stufe 3, Einstellungen › Anzeige): 0 = wie Punkt (Standard), 1 = kuckucks eigene mit Punkten:
-     *  Signalpunkt links vor Benachrichtigungen, Punktskala. Unabhaengig von der Signalfarbe. Auswahlkreise gibt es immer, auch Punkt hat sie.
+     *  Helligkeit, Waerme und Lautstaerke als Punktreihe statt als Zahl. Unabhaengig von der Signalfarbe. Auswahlkreise gibt es immer, auch Punkt hat sie.
      *  Der Schluessel heisst noch nach dem alten Schalter „Hinweise: Signalpunkt“, damit dessen Wert gilt. */
     public static final String GESTALTUNG = "mp02_ruhe_signal";
     private static boolean mitPunkten;
@@ -213,6 +213,20 @@ public final class Punkt {
 
     /** Kleiner Pfeil vor einer Zeile: 1 = eingehend, 2 = ausgehend, 3 = verpasst (siehe Zeichen.pfeil). */
     public static void pfeil(Canvas c, Paint p, float x, float grund, float s, float k, int art) { Zeichen.pfeil(c, p, x, grund, s, k, art); }
+
+    /** Zeitpunkt rechts in Anruf- und Nachrichtenliste wie bei Punkt (PhoneCallDetailsHelper.getCallDate): heute die Uhrzeit,
+     *  in den sechs Tagen davor der Wochentag, danach Tag und Monat, ab einem Jahr mit Jahreszahl. */
+    public static String kurzDatum(Context c, long t) {
+        java.util.Date d = new java.util.Date(t);
+        java.util.Calendar g = java.util.Calendar.getInstance();
+        if (t <= g.getTimeInMillis() && android.text.format.DateUtils.isToday(t)) return android.text.format.DateFormat.getTimeFormat(c).format(d);
+        g.set(java.util.Calendar.HOUR_OF_DAY, 0); g.set(java.util.Calendar.MINUTE, 0); g.set(java.util.Calendar.SECOND, 0); g.set(java.util.Calendar.MILLISECOND, 0);
+        java.util.Calendar woche = (java.util.Calendar) g.clone(), jahr = (java.util.Calendar) g.clone();
+        woche.add(java.util.Calendar.DAY_OF_YEAR, -6); jahr.add(java.util.Calendar.YEAR, -1);
+        boolean vorbei = t < g.getTimeInMillis();
+        String muster = vorbei && t >= woche.getTimeInMillis() ? "EEE" : vorbei && t >= jahr.getTimeInMillis() ? "d MMM" : "d MMM yy";
+        return new java.text.SimpleDateFormat(muster, java.util.Locale.getDefault()).format(d).replace(".", "");
+    }
 
     public static String uhrzeit(Context c) {
         return new java.text.SimpleDateFormat(android.text.format.DateFormat.is24HourFormat(c) ? "H:mm" : "h:mm", java.util.Locale.getDefault()).format(new java.util.Date());

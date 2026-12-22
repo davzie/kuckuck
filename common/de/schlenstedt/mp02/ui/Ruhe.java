@@ -23,8 +23,6 @@ public class Ruhe extends Schirm {
         public final String text;
         /** Glocke davor (naechster Wecker). */
         public boolean glocke;
-        /** Zustandspunkt davor (andere Telefone, Einstellung „Signalpunkt“). */
-        public boolean punkt;
         public Zeile(String text) { this.text = text; }
         public static Zeile wecker(String zeit) { Zeile z = new Zeile(zeit); z.glocke = true; return z; }
     }
@@ -93,7 +91,6 @@ public class Ruhe extends Schirm {
         for (Zeile z : zeilen()) {
             if (y > unten - 4 * k) break;
             if (z.glocke) Zeichen.glocke(c, p, Punkt.FOCUS_X, y, Punkt.ROW_T * k);
-            else if (z.punkt) Zeichen.punkt(c, p, Punkt.FOCUS_X, y, Punkt.ROW_T * k, k);
             c.drawText(Punkt.fit(p, z.text, getWidth() - Punkt.ROW_X - Punkt.FOCUS_X), Punkt.ROW_X, y, p);
             y += Punkt.ROW_H * k;
         }

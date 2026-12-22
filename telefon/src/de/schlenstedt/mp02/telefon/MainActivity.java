@@ -221,7 +221,7 @@ public class MainActivity extends Activity {
 
     int trennerListe = -1;
 
-    /** Wie Punkts Anrufliste: Pfeil und Nummer, rechts die Uhrzeit; gewaehlt steht der Zeitpunkt mit Anzahl darueber. */
+    /** Wie Punkts Anrufliste: Pfeil und Nummer, rechts Uhrzeit, Wochentag oder Datum; gewaehlt steht der Zeitpunkt mit Anzahl darueber. */
     Punkt.Item eintrag(Eintrag e, Object tag) {
         String wer = e.name != null ? e.name : e.nummer.isEmpty() ? getString(R.string.unknown) : e.nummer;
         boolean verpasst = e.typ == CallLog.Calls.MISSED_TYPE;
@@ -229,7 +229,7 @@ public class MainActivity extends Activity {
         long t = e.anrufe.get(0)[2];
         z.pfeil = verpasst || e.typ == CallLog.Calls.REJECTED_TYPE ? 3 : e.typ == CallLog.Calls.OUTGOING_TYPE ? 2 : 1;
         z.ueber = wann(t); z.kreis = e.anrufe.size();
-        z.rechts = android.text.format.DateFormat.getTimeFormat(this).format(new Date(t));
+        z.rechts = Punkt.kurzDatum(this, t);
         return z;
     }
 
