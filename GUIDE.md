@@ -94,7 +94,9 @@ OK start/pause/continue · 4/6 breathing pace or time · 0 twice ends · Back: l
 1/3 change place · 0 weather here · * reload
 
 ## Tickets and Codes
-OK: ticket big and bright · 0 twice removes · put new tickets (.pkpass) or codes (codes.txt) into the Download folder
+OK: ticket big and bright · 0 twice removes · put new tickets (.pkpass, PDF, screenshot) or codes (codes.txt) into the Download folder
+
+BahnCard 25/50: put the substitute PDF from your bahn.de account there (BahnCard → Details → “Ersatzdokument anzeigen”). Trips older than 14 days move to “Older tickets”; nothing is deleted.
 
 ## Claude
 OK sends · up/down scroll · # new question

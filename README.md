@@ -92,7 +92,7 @@ The single list of all apps is `apps.txt` (folder, package name, build, scope); 
 | `fokus/` | Focus | breathing, meditation, pomodoro, soundscapes (`/sdcard/Klangraeume`, sleep timer) |
 | `diktat/` | Dictation | voice notes as .m4a in "Sprachnotizen" |
 | `karten/` | Anki | flashcards via AnkiDroid in the background |
-| `tickets/` | Tickets | show wallet tickets offline (needs libs/zxing-core.jar, not in the repo) |
+| `tickets/` | Tickets | show wallet, PDF and BahnCard tickets offline; PDF reading ported from FOX Gleis Light, MIT (needs libs/zxing-core.jar, not in the repo) |
 | `codes/` | Codes | two-factor codes, without internet |
 | `listen/` | Lists | shopping, to-dos – synced via your own server (not in the release package) |
 | `frage/` | Claude | questions to Claude via your own server (not in the release package) |

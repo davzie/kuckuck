@@ -17,6 +17,9 @@ final class Pass {
     File file;
     String title = "", sub = "", message = "", format = "", encoding = "iso-8859-1";
     long expires;
+    // Nur bei Tickets aus einem PDF (eigenes Feld „kuckuck“ in pass.json): Strecke, Reisetag und letzter Tag (yyyy-MM-dd), Abfahrt
+    boolean ausPdf;
+    String von = "", nach = "", tag = "", bis = "", zeit = "";
     // Abgleich beim Anbieter (Wallet-Webdienst), falls das Ticket ihn nennt
     String web = "", token = "", typ = "", serie = "";
 
@@ -52,6 +55,8 @@ final class Pass {
             format = bc.optString("format");
             encoding = bc.optString("messageEncoding", "iso-8859-1");
         }
+        JSONObject k = o.optJSONObject("kuckuck");
+        if (k != null) { ausPdf = true; von = k.optString("von"); nach = k.optString("nach"); tag = k.optString("tag"); bis = k.optString("bis", tag); zeit = k.optString("zeit"); }
         web = o.optString("webServiceURL", ""); token = o.optString("authenticationToken", "");
         typ = o.optString("passTypeIdentifier", ""); serie = o.optString("serialNumber", "");
         title = o.optString("description", o.optString("organizationName", "Ticket"));
@@ -87,10 +92,34 @@ final class Pass {
 
     boolean expired() { return expires > 0 && expires < System.currentTimeMillis(); }
 
+    /** Reise (samt Rueckfahrt) laenger als 14 Tage her: steht unter „Ältere Tickets“. Geloescht wird nichts; eine BahnCard hat keinen Reisetag. */
+    boolean alt() {
+        try { return !tag.isEmpty() && java.time.LocalDate.parse(bis).plusDays(14).isBefore(java.time.LocalDate.now()); } catch (java.time.DateTimeException e) { return false; }
+    }
+
+    /** Code aus einem PDF ablegen: als BahnCard, als Reise oder, wenn nichts erkannt wurde, unter dem Dateinamen. */
+    static boolean ausPdf(File ziel, String datei, String format, String message, Reise r) {
+        try {
+            JSONObject k = new JSONObject(), o = new JSONObject().put("kuckuck", k);
+            String[] bc = Uic.bahnCard(message);
+            String titel = datei;
+            if (bc != null) {
+                titel = bc[0];
+                if (!bc[1].isEmpty()) o.put("expirationDate", bc[1] + "T23:59:59");
+            } else {
+                if (!r.von.isEmpty()) { titel = r.von + " – " + r.nach; k.put("von", r.von).put("nach", r.nach); }
+                if (r.tag != null) k.put("tag", r.tag.toString()).put("bis", r.bis.toString()).put("zeit", r.zeit);
+            }
+            return schreiben(ziel, titel, format, message, o);
+        } catch (org.json.JSONException e) { return false; }
+    }
+
     /** Aus einem Bild (Bildschirmfoto des Tickets) gelesener Code als einfaches Ticket ablegen. */
-    static boolean schreiben(File ziel, String titel, String format, String message) {
+    static boolean schreiben(File ziel, String titel, String format, String message) { return schreiben(ziel, titel, format, message, new JSONObject()); }
+
+    private static boolean schreiben(File ziel, String titel, String format, String message, JSONObject o) {
         try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(ziel))) {
-            JSONObject o = new JSONObject().put("formatVersion", 1).put("description", titel).put("organizationName", titel)
+            o.put("formatVersion", 1).put("description", titel).put("organizationName", titel)
                 .put("barcodes", new JSONArray().put(new JSONObject().put("format", format).put("message", message).put("messageEncoding", "iso-8859-1")));
             z.putNextEntry(new ZipEntry("pass.json"));
             z.write(o.toString().getBytes("UTF-8"));

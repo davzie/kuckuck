@@ -29,7 +29,8 @@ import java.util.Map;
 
 /**
  * Tickets: Wallet-Tickets (.pkpass) offline zeigen – Deutschlandticket, BahnCard, Fern- und Regionalverkehr.
- * Neue Tickets: .pkpass-Datei nach Download legen; die App uebernimmt sie beim Oeffnen.
+ * Neue Tickets: .pkpass, PDF der Bahn (Fahrkarte oder BahnCard-Ersatzdokument) oder Bildschirmfoto nach Download legen;
+ * die App uebernimmt sie beim Oeffnen. Ein PDF bleibt in Download liegen.
  * Liste: Punkt = Code zeigen (volle Helligkeit), 0 zweimal = Ticket entfernen.
  */
 public class MainActivity extends Activity {
@@ -37,6 +38,7 @@ public class MainActivity extends Activity {
     Punkt.Liste liste;
     CodeView code;
     boolean confirm;
+    boolean aeltere; // zeigt die Liste „Ältere Tickets“
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -53,7 +55,7 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
     }
 
-    @Override protected void onResume() { super.onResume(); Punkt.fenster(this); importNew(); load(); if (code.getVisibility() == View.VISIBLE && !passes.isEmpty()) code.make(passes.get(liste.selected())); }
+    @Override protected void onResume() { super.onResume(); Punkt.fenster(this); importNew(); load(); if (code.getVisibility() == View.VISIBLE) { Pass p = gewaehlt(); if (p != null) code.make(p); else show(false); } }
 
     File dir() { File d = new File(getFilesDir(), "passes"); d.mkdirs(); return d; }
 
@@ -75,7 +77,7 @@ public class MainActivity extends Activity {
                 if (olds != null) for (File old : olds) {
                     if (old.equals(dst)) continue;
                     Pass o = Pass.read(old);
-                    if (o != null && o.title.equals(p.title)) old.delete();
+                    if (o != null && !o.ausPdf && o.title.equals(p.title)) old.delete();
                 }
                 f.delete();
                 n++;
@@ -92,16 +94,22 @@ public class MainActivity extends Activity {
      *  So geht auch ein Deutschlandticket aus dem DB Navigator, das es nicht als Wallet-Datei gibt. */
     void bilder(File[] fs) {
         final List<File> bs = new ArrayList<>();
-        // Bilder ohne Code nur einmal pruefen (Name + Aenderungszeit gemerkt), sonst liest jede Oeffnung alle Fotos neu
+        // PDFs und Bilder ohne Code nur einmal pruefen (Name + Aenderungszeit gemerkt), sonst liest jede Oeffnung alle Fotos neu
         final android.content.SharedPreferences sp = getSharedPreferences("tickets", MODE_PRIVATE);
         final java.util.Set<String> ohne = new java.util.HashSet<>(sp.getStringSet("ohneCode", new java.util.HashSet<String>()));
-        for (File f : fs) { String nm = f.getName().toLowerCase(); if ((nm.endsWith(".png") || nm.endsWith(".jpg") || nm.endsWith(".jpeg")) && !ohne.contains(f.getName() + f.lastModified())) bs.add(f); }
+        for (File f : fs) { String nm = f.getName().toLowerCase(); if ((nm.endsWith(".png") || nm.endsWith(".jpg") || nm.endsWith(".jpeg") || nm.endsWith(".pdf")) && !ohne.contains(f.getName() + f.lastModified())) bs.add(f); }
         if (bs.isEmpty() || arbeitet) return;
         arbeitet = true;
         liste.status(getString(R.string.reading_image));
         new Thread(() -> {
-            int ok = 0;
+            int ok = 0, doppelt = 0;
             for (File f : bs) {
+                if (f.getName().toLowerCase().endsWith(".pdf")) {
+                    int n = pdf(f);
+                    if (n > 0) ok += n; else if (n < 0) doppelt++;
+                    ohne.add(f.getName() + f.lastModified()); // das PDF bleibt liegen, wird aber nicht noch einmal gelesen
+                    continue;
+                }
                 com.google.zxing.Result r = lesen(f);
                 if (r == null) { ohne.add(f.getName() + f.lastModified()); continue; }
                 String fmt;
@@ -118,15 +126,58 @@ public class MainActivity extends Activity {
                 if (olds != null) for (File old : olds) {
                     if (old.equals(dst)) continue;
                     Pass o = Pass.read(old);
-                    if (o != null && o.title.equals(titel)) old.delete();
+                    if (o != null && !o.ausPdf && o.title.equals(titel)) old.delete();
                 }
                 f.delete();
                 ok++;
             }
             sp.edit().putStringSet("ohneCode", ohne).apply();
-            final int n = ok;
-            runOnUiThread(() -> { arbeitet = false; if (isFinishing()) return; load(); liste.status(n > 0 ? getString(R.string.tickets_imported, n) : getString(R.string.no_code_in_image)); });
+            final int n = ok; final boolean da = doppelt > 0;
+            runOnUiThread(() -> { arbeitet = false; if (isFinishing()) return; load(); liste.status(n > 0 ? getString(R.string.tickets_imported, n) : getString(da ? R.string.already_there : R.string.no_code_in_image)); });
         }).start();
+    }
+
+    /** Codes aus einem PDF ablegen. Ergebnis: Zahl der neuen Tickets, 0 = kein Code gefunden, -1 = alle schon vorhanden. */
+    int pdf(File f) {
+        if (f.length() > 20_000_000) return 0;
+        java.util.Set<String> da = new java.util.HashSet<>();
+        File[] olds = dir().listFiles();
+        if (olds != null) for (File old : olds) { Pass o = Pass.read(old); if (o != null) da.add(o.message); }
+        int neu = 0, alt = 0;
+        Reise reise = null;
+        try (android.os.ParcelFileDescriptor fd = android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY);
+             android.graphics.pdf.PdfRenderer pdf = new android.graphics.pdf.PdfRenderer(fd)) {
+            for (int i = 0; i < Math.min(4, pdf.getPageCount()); i++) {
+                com.google.zxing.Result r = seite(pdf, i);
+                if (r == null) continue;
+                if (!da.add(r.getText())) { alt++; continue; }
+                if (reise == null) try (FileInputStream in = new FileInputStream(f)) { reise = Reise.lesen(PdfText.lesen(Pass.readAll(in), 4), java.time.LocalDate.now()); }
+                String fmt = r.getBarcodeFormat() == BarcodeFormat.AZTEC ? "PKBarcodeFormatAztec" : "PKBarcodeFormatQR";
+                String datei = f.getName().replaceAll("\\.[A-Za-z]+$", "").replace('_', ' ').trim();
+                if (Pass.ausPdf(new File(dir(), System.currentTimeMillis() + "_p" + i + ".pkpass"), datei, fmt, r.getText(), reise)) neu++;
+            }
+        } catch (Exception | OutOfMemoryError e) { /* kaputt oder mit Kennwort: wie ohne Code */ }
+        return neu > 0 ? neu : alt > 0 ? -1 : 0;
+    }
+
+    /** Eine Seite gross genug rechnen und den Code darauf suchen; reicht der Speicher nicht, kleiner. */
+    static com.google.zxing.Result seite(android.graphics.pdf.PdfRenderer pdf, int i) {
+        for (int w : new int[]{1700, 1100}) {
+            Bitmap b = null;
+            try (android.graphics.pdf.PdfRenderer.Page s = pdf.openPage(i)) {
+                int h = Math.min(2 * w, Math.round(w * (float) s.getHeight() / s.getWidth()));
+                b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                b.eraseColor(0xffffffff);
+                s.render(b, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                int[] px = new int[w * h];
+                b.getPixels(px, 0, w, 0, 0, w, h);
+                b.recycle(); b = null;
+                com.google.zxing.Result r = Seite.code(px, w, h);
+                if (r != null) return r;
+            } catch (OutOfMemoryError e) { /* naechste Groesse */ }
+            finally { if (b != null) b.recycle(); }
+        }
+        return null;
     }
 
     /** Strichcode im Bild suchen: erst in voller Groesse, dann halb (grosse Fotos, wenig Speicher). */
@@ -178,10 +229,48 @@ public class MainActivity extends Activity {
         passes.clear();
         File[] fs = dir().listFiles();
         if (fs != null) { Arrays.sort(fs); for (File f : fs) { Pass p = Pass.read(f); if (p != null) passes.add(p); } }
+        List<Pass> alte = new ArrayList<>();
+        for (Pass p : passes) if (p.alt()) alte.add(p);
+        if (alte.isEmpty()) aeltere = false;
+        List<Pass> zeigen = new ArrayList<>(aeltere ? alte : passes);
+        if (!aeltere) zeigen.removeAll(alte);
+        // Kommende Reisen zuerst, die naechste oben; dann BahnCard und Tickets ohne Reisetag; zuletzt die gerade vergangenen
+        final String heute = java.time.LocalDate.now().toString();
+        if (aeltere) java.util.Collections.sort(zeigen, (a, b) -> (b.tag + b.zeit).compareTo(a.tag + a.zeit));
+        else java.util.Collections.sort(zeigen, (a, b) -> {
+            int x = rang(a, heute), y = rang(b, heute);
+            return x != y ? x - y : x == 1 ? 0 : (x == 0 ? 1 : -1) * (a.tag + a.zeit).compareTo(b.tag + b.zeit);
+        });
         List<Punkt.Item> it = new ArrayList<>();
-        for (Pass p : passes) it.add(new Punkt.Item(p.title, p.expired() ? getString(R.string.expired) : p.sub(this), p));
-        if (it.isEmpty()) it.add(new Punkt.Item(getString(R.string.no_tickets), getString(R.string.no_tickets_sub), null));
-        liste.set(it, liste.selected());
+        for (Pass p : zeigen) it.add(zeile(p));
+        if (!aeltere && !alte.isEmpty()) it.add(new Punkt.Item(getString(R.string.older_tickets), null, AELTERE));
+        if (passes.isEmpty()) it.add(new Punkt.Item(getString(R.string.no_tickets), getString(R.string.no_tickets_sub), null));
+        // Die Auswahl bleibt auf demselben Ticket, auch wenn ein neues davor einsortiert wird
+        Pass vorher = gewaehlt();
+        int w = liste.selected();
+        if (vorher != null) for (int i = 0; i < zeigen.size(); i++) if (zeigen.get(i).file.equals(vorher.file)) w = i;
+        liste.set(it, w);
+    }
+
+    static final Object AELTERE = new Object();
+
+    static int rang(Pass p, String heute) { return p.tag.isEmpty() ? 1 : p.bis.compareTo(heute) >= 0 ? 0 : 2; }
+
+    /** Reise: Strecke als Zeile, Tag rechts; gewaehlt stehen Tag und Abfahrt weiss darueber (DESIGN.md, Regel 5). */
+    Punkt.Item zeile(Pass p) {
+        if (p.tag.isEmpty()) return new Punkt.Item(p.title, p.expired() ? getString(R.string.expired) : p.sub(this), p);
+        Punkt.Item it = new Punkt.Item(p.title, null, p);
+        java.util.Locale l = java.util.Locale.getDefault();
+        java.time.LocalDate t = java.time.LocalDate.parse(p.tag);
+        it.rechts = t.format(java.time.format.DateTimeFormatter.ofPattern(getString(R.string.day_pattern), l));
+        it.ueber = t.format(java.time.format.DateTimeFormatter.ofPattern(getString(R.string.trip_pattern), l)) + (p.zeit.isEmpty() ? "" : "  " + p.zeit);
+        return it;
+    }
+
+    /** Das gewaehlte Ticket, oder null (leere Liste, „Ältere Tickets“). */
+    Pass gewaehlt() {
+        Punkt.Item i = liste.current();
+        return i != null && i.tag instanceof Pass ? (Pass) i.tag : null;
     }
 
     void show(boolean c) {
@@ -190,7 +279,7 @@ public class MainActivity extends Activity {
         WindowManager.LayoutParams lp = getWindow().getAttributes();
         lp.screenBrightness = c ? 1f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE; // Lesegeraete brauchen Kontrast
         getWindow().setAttributes(lp);
-        if (c) { getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); code.make(passes.get(liste.selected())); }
+        if (c) { getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); code.make(gewaehlt()); }
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
@@ -204,12 +293,17 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
-                if (!passes.isEmpty()) show(true);
+                if (gewaehlt() != null) show(true);
+                else if (liste.current() != null && liste.current().tag == AELTERE) { aeltere = true; load(); }
                 return true;
             case KeyEvent.KEYCODE_0:
-                if (passes.isEmpty()) return true;
-                if (confirm) { passes.get(liste.selected()).file.delete(); confirm = false; liste.status(getString(R.string.removed)); load(); }
+                if (gewaehlt() == null) return true;
+                if (confirm) { gewaehlt().file.delete(); confirm = false; liste.status(getString(R.string.removed)); load(); }
                 else { confirm = true; liste.status(getString(R.string.again_0_to_remove)); }
+                return true;
+            case KeyEvent.KEYCODE_BACK:
+                if (!aeltere) return super.onKeyDown(c, e);
+                aeltere = false; load();
                 return true;
             default: return super.onKeyDown(c, e);
         }

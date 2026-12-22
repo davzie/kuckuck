@@ -94,7 +94,9 @@ Punkt starten/Pause/weiter · 4/6 Atemtempo bzw. Zeit · 0 zweimal beenden · Zu
 1/3 Ort wechseln · 0 Wetter hier · * neu laden
 
 ## Tickets und Codes
-Punkt: Ticket groß und hell · 0 zweimal entfernen · neue Tickets (.pkpass) bzw. Codes (codes.txt) in den Download-Ordner legen
+Punkt: Ticket groß und hell · 0 zweimal entfernen · neue Tickets (.pkpass, PDF, Bildschirmfoto) bzw. Codes (codes.txt) in den Download-Ordner legen
+
+BahnCard 25/50: das Ersatzdokument (PDF) aus dem Kundenkonto auf bahn.de dorthin legen (BahnCard → Details und Rechnungen → „Ersatzdokument anzeigen“). Reisen, die über 14 Tage her sind, stehen unter „Ältere Tickets“; gelöscht wird nichts.
 
 ## Claude
 Punkt senden · hoch/runter blättern · # neue Frage
