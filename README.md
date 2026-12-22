@@ -80,7 +80,7 @@ The single list of all apps is `apps.txt` (folder, package name, build, scope); 
 |---|---|---|
 | `start/` | Home screen | clock, menu (order and visible apps adjustable), status menu, notifications like Punkt's and from apps – no constant sensor; own apps before Punkt's |
 | `telefon/` | Phone | default phone app: dial pad, call log, in-call screen (up/down = volume) |
-| `kontakte/` | Contacts | T9 search, favourites, speed dial 2–9 (also on the home screen and in the dial pad) |
+| `kontakte/` | Contacts | Search (Android's contact search, letters by multi-tap), favourites, speed dial 2–9 (also on the home screen and in the dial pad) |
 | `nachrichten/` | Messages | default SMS app: bubbles, drafts, templates; MMS are only announced |
 | `wecker/` | Alarms | alarms (fade in, pre-alarm, snooze), timer, stopwatch, world clock, bedtime, "Good morning" |
 | `notizen/` | Notes | plain .txt files in `/sdcard/Notizen` |

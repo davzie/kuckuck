@@ -33,7 +33,6 @@ import android.widget.Toast;
 import de.schlenstedt.mp02.ui.Apps;
 import de.schlenstedt.mp02.ui.Eingabe;
 import de.schlenstedt.mp02.ui.Punkt;
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -44,14 +43,14 @@ import java.util.Map;
  * Kontakte wie bei Punkt: oben das Menue (Neuer Kontakt, Suchen, Meine Nummer, Kurzwahl), darunter die Kontakte,
  * Favoriten zuerst; der Fokus steht auf dem ersten Kontakt. Punkt = oeffnen; im Kontakt oben Loeschen, Favorit, Bearbeiten,
  * darunter Nummern und E-Mail. Punkt auf einer Nummer = Auswahl (Anrufen, Nachricht senden, Kurzwahl festlegen).
- * Anruftaste = anrufen, # = Nachricht. Ziffern = Suche ueber die Tastenbuchstaben (T9), auch in Nummern.
- * Besser als das Original: echte T9-Suche ueber alle Namensteile (das Original sprang nur zum Anfangsbuchstaben der Taste),
- * Kurzwahl 2–9, lange Mails und Nummern gekuerzt statt abgeschnitten, Nummer aus dem Telefon zu vorhandenem Kontakt.
+ * Anruftaste = anrufen, # = Nachricht. „Suchen“ oder eine Zifferntaste oeffnet wie bei Punkt die Suchseite: oben die Eingabe
+ * (siehe Suchfeld), darunter die Treffer aus Androids Kontaktsuche (Vorname, Nachname, Firma, Nummer, ohne Umlaut-Unterschied).
+ * Besser als das Original: Kurzwahl 2–9, lange Mails und Nummern gekuerzt statt abgeschnitten, Nummer aus dem Telefon zu vorhandenem Kontakt.
  */
 public class MainActivity extends Activity {
     static final class Kontakt {
         long id;
-        String name, t9;
+        String name;
         boolean verborgen, fav;
         final List<String> nummern = new ArrayList<>();
     }
@@ -61,10 +60,15 @@ public class MainActivity extends Activity {
         LOESCHEN = "Löschen", FAV_AN = "Zu Favoriten hinzufügen", FAV_AUS = "Aus Favoriten entfernen", BEARBEITEN = "Bearbeiten",
         ANRUFEN = "Anrufen", SMS = "Nachricht senden", KURZ = "Kurzwahl festlegen", NEIN = "Abbrechen", JA = "ja",
         TEILEN = "Via SMS teilen", SIM = "Auf Telefon/SIM kopieren";
-    static final int LISTE = 0, KONTAKT = 1, NUMMER = 2, TASTE = 3, UEBERSICHT = 4, FRAGE = 5, FORM = 6, EIGENE = 7;
+    static final int LISTE = 0, KONTAKT = 1, NUMMER = 2, TASTE = 3, UEBERSICHT = 4, FRAGE = 5, FORM = 6, EIGENE = 7, SUCHE = 8;
     int modus, selListe = -1, selKontakt = -1, selUeber, zurueck;
     List<Kontakt> alle = new ArrayList<>();
-    final StringBuilder such = new StringBuilder();
+    Suchfeld suchfeld;
+    int selSuche;
+    boolean ausSuche;       // Kontakt aus den Treffern geoeffnet: Zurueck fuehrt wieder zur Suche
+    List<Long> treffer;     // Kontakt-IDs aus Androids Suche, null = Eingabe leer
+    int suchLauf;           // nur das Ergebnis der letzten Eingabe zaehlt
+    private final java.util.concurrent.ExecutorService sucher = java.util.concurrent.Executors.newSingleThreadExecutor();
     Kontakt offen;
     String nummer;          // gewaehlte Nummer im Kontakt
     String hinzu;           // INSERT_OR_EDIT: diese Nummer einem vorhandenen Kontakt hinzufuegen
@@ -106,7 +110,14 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.addView(kopf, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(form, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(liste, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        suchfeld = new Suchfeld(this, this::suchen);
+        suchfeld.hinweis = getString(R.string.search);
+        suchfeld.setVisibility(View.GONE);
+        android.widget.FrameLayout f = new android.widget.FrameLayout(this);
+        f.addView(liste, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        f.addView(suchfeld, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (Punkt.FOCUS_H * k), android.view.Gravity.TOP));
+        liste.addOnLayoutChangeListener((v, l0, t0, r0, b0, l1, t1, r1, b1) -> suchfeld.setTranslationY(Punkt.kopf(v.getHeight() / k) * k));
+        root.addView(f, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
         if (checkSelfPermission(Manifest.permission.WRITE_CONTACTS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS,
@@ -131,7 +142,10 @@ public class MainActivity extends Activity {
         super.onPause();
         if (modus == LISTE) selListe = liste.selected(); // nach Anruf oder dunklem Display an derselben Stelle weiter
         if (modus == UEBERSICHT) selUeber = liste.selected();
+        if (modus == SUCHE) selSuche = liste.selected();
     }
+
+    @Override protected void onDestroy() { sucher.shutdownNow(); super.onDestroy(); }
 
     @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) { laden(); }
 
@@ -153,7 +167,6 @@ public class MainActivity extends Activity {
                     x.name = c.getString(1) == null ? "" : c.getString(1);
                     x.fav = c.getInt(2) != 0;
                     x.verborgen = !x.fav && weg.contains(x.id);
-                    x.t9 = t9(x.name);
                     l.add(x);
                     nachId.put(x.id, x);
                 }
@@ -180,33 +193,52 @@ public class MainActivity extends Activity {
                     Kontakt neu = null;
                     for (Kontakt x : alle) if (x.id == offen.id) neu = x;
                     if (neu != null) offen = neu;
-                    else if (modus == KONTAKT || modus == NUMMER || modus == TASTE) { offen = null; selListe = -1; zeige(LISTE); return; } // inzwischen geloescht
+                    else if (modus == KONTAKT || modus == NUMMER || modus == TASTE) { offen = null; selListe = -1; zeige(start()); return; } // inzwischen geloescht
                 }
-                if (modus == LISTE || modus == KONTAKT || modus == UEBERSICHT) zeige(modus);
+                if (modus == SUCHE) suchen();
+                else if (modus == LISTE || modus == KONTAKT || modus == UEBERSICHT) zeige(modus);
             });
         }).start();
     }
 
-    /** Name in Tastenziffern: "Jörg Müller" -> "5674 685537". */
-    static String t9(String s) {
-        String t = Normalizer.normalize(s.toLowerCase().replace("ß", "ss"), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
-        String tasten = "22233344455566677778889999";
-        StringBuilder b = new StringBuilder();
-        for (char ch : t.toCharArray()) {
-            if (ch >= 'a' && ch <= 'z') b.append(tasten.charAt(ch - 'a'));
-            else if (ch >= '0' && ch <= '9') b.append(ch);
-            else b.append(' ');
-        }
-        return b.toString();
+    /** Suchseite oeffnen; taste = Zifferntaste, mit der sie aus der Liste geoeffnet wurde (0 = ueber „Suchen“). */
+    void sucheAuf(int taste) {
+        suchfeld.leeren(); treffer = null; selSuche = 0; suchLauf++;
+        zeige(SUCHE);
+        if (taste != 0) suchfeld.taste(taste, 0);
     }
 
-    boolean passt(Kontakt x) {
-        if (such.length() == 0) return !x.verborgen;
-        String q = such.toString();
-        if (x.t9.replace(" ", "").startsWith(q)) return true;
-        for (String w : x.t9.split(" +")) if (w.startsWith(q)) return true;
-        for (String n : x.nummern) if (n.replaceAll("[^0-9]", "").contains(q)) return true;
-        return false;
+    /** Wohin Zurueck aus einem Kontakt fuehrt. */
+    int start() { return ausSuche ? SUCHE : LISTE; }
+
+    /** Eingabe geaendert: Androids Kontaktsuche fragen, wie Punkts Suche (Contacts.CONTENT_FILTER_URI). */
+    void suchen() {
+        final int lauf = ++suchLauf;
+        selSuche = liste.selected();
+        final String q = suchfeld.text().trim();
+        if (q.isEmpty()) { treffer = null; zeige(SUCHE); return; }
+        final List<Kontakt> k = alle;
+        sucher.execute(() -> {
+            java.util.Set<Long> ids = new java.util.HashSet<>();
+            try (Cursor c = getContentResolver().query(Uri.withAppendedPath(Contacts.CONTENT_FILTER_URI, Uri.encode(q)), new String[]{Contacts._ID}, null, null, null)) {
+                while (c != null && c.moveToNext()) ids.add(c.getLong(0));
+            } catch (Exception ignored) { }
+            String z = q.replaceAll("[ +./()-]", "");
+            boolean nummer = z.length() > 1 && z.matches("[0-9]+");   // Ziffern auch mitten in der Nummer finden
+            List<Long> l = new ArrayList<>();
+            for (Kontakt x : k) {
+                boolean da = ids.contains(x.id);
+                if (!da && nummer) for (String n : x.nummern) if (n.replaceAll("[^0-9]", "").contains(z)) { da = true; break; }
+                if (da) l.add(x.id);
+            }
+            runOnUiThread(() -> { if (lauf == suchLauf) { treffer = l; if (modus == SUCHE) { selSuche = liste.selected(); zeige(SUCHE); } } });
+        });
+    }
+
+    /** Die Eingabe steht dort, wo sonst die Auswahl steht, solange sie gewaehlt ist. */
+    void suchfeldZeigen() {
+        Punkt.Item i = liste.current();
+        suchfeld.setVisibility(modus == SUCHE && i != null && i.feld ? View.VISIBLE : View.GONE);
     }
 
     String kurzVon(String n) {
@@ -248,31 +280,40 @@ public class MainActivity extends Activity {
 
     void zeige(int m) {
         if (modus == LISTE && m != LISTE) selListe = liste.selected();
+        if (modus == SUCHE && m != SUCHE) selSuche = liste.selected();
         if (modus == KONTAKT) selKontakt = liste.selected();
         modus = m;
+        if (m == LISTE) ausSuche = false;
         form.setVisibility(m == FORM ? View.VISIBLE : View.GONE);
         liste.setVisibility(m == FORM ? View.GONE : View.VISIBLE);
         kopf.setVisibility(View.GONE);
-        if (m == FORM) { kopf(getString(meine ? R.string.my_number : bearbeiten ? R.string.edit : R.string.new_contact)); return; }
+        if (m == FORM) { suchfeld.setVisibility(View.GONE); kopf(getString(meine ? R.string.my_number : bearbeiten ? R.string.edit : R.string.new_contact)); return; }
         List<Punkt.Item> it = new ArrayList<>();
         int sel = 0;
         if (m == LISTE) {
             if (hinzu != null) { kopf(getString(R.string.add_number_to)); it.add(new Punkt.Item(text(NEU), hinzu, NEU)); }
-            else if (such.length() == 0) {
+            else {
                 // Reihenfolge wie Punkts Kontakte: Verwalten (bei uns Kurzwahl), Meine Nummer, Neuer Kontakt, Suchen
                 it.add(new Punkt.Item(text(KURZWAHL), null, KURZWAHL));
                 it.add(new Punkt.Item(text(MEINE), null, MEINE));
                 it.add(new Punkt.Item(text(NEU), null, NEU));
                 it.add(new Punkt.Item(text(SUCHEN), null, SUCHEN));
             }
-            if (such.length() > 0) kopf(getString(R.string.search_for, such));
             int menue = it.size();
             trennerListe = menue;
-            for (Kontakt x : alle) if (passt(x))
-                it.add(new Punkt.Item(x.name, (x.fav ? getString(R.string.favorite_prefix) : "") + (x.nummern.isEmpty() ? getString(R.string.no_number) : x.nummern.get(0)), x));
-            if (it.size() == menue) it.add(new Punkt.Item(getString(such.length() > 0 ? R.string.nothing_found : R.string.no_contacts), null, null));
+            for (Kontakt x : alle) if (!x.verborgen) it.add(zeile(x));
+            if (it.size() == menue) it.add(new Punkt.Item(getString(R.string.no_contacts), null, null));
             sel = selListe >= 0 ? selListe : menue; // Fokus auf dem ersten Kontakt, das Menue liegt darueber
             liste.hint = getString(R.string.hint_list);
+        } else if (m == SUCHE) {
+            String q = suchfeld.text();
+            Punkt.Item f = new Punkt.Item(q.isEmpty() ? getString(R.string.search) : q, null, null);
+            f.feld = true;
+            it.add(f);
+            for (Kontakt x : alle) if (treffer == null ? !x.verborgen : treffer.contains(x.id)) it.add(zeile(x));
+            if (treffer != null && it.size() == 1) { Punkt.Item n = new Punkt.Item(getString(R.string.nothing_found), null, null); n.still = true; it.add(n); }
+            sel = selSuche;
+            liste.hint = "";
         } else if (m == KONTAKT) {
             kopf(offen.name);
             it.add(new Punkt.Item(text(LOESCHEN), null, LOESCHEN));
@@ -328,9 +369,14 @@ public class MainActivity extends Activity {
             if (jaVorn) { it.add(ja); it.add(nein); } else { it.add(nein); it.add(ja); }
         }
         liste.set(it, sel);
+        suchfeldZeigen();
         if (m == LISTE) liste.trenner = trennerListe;
         if (m == FRAGE) liste.frage = frage;
         liste.requestFocus();
+    }
+
+    Punkt.Item zeile(Kontakt x) {
+        return new Punkt.Item(x.name, (x.fav ? getString(R.string.favorite_prefix) : "") + (x.nummern.isEmpty() ? getString(R.string.no_number) : x.nummern.get(0)), x);
     }
 
     boolean jaVorn;
@@ -522,8 +568,8 @@ public class MainActivity extends Activity {
         String[] feld = tag instanceof String[] ? (String[]) tag : null;
         Kontakt x = tag instanceof Kontakt ? (Kontakt) tag : null;
         switch (c) {
-            case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); return true;
-            case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
+            case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); suchfeldZeigen(); return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); suchfeldZeigen(); return true;
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
                 if (modus == EIGENE) { meineBearbeiten(); return true; }   // wie Punkt: Eingabefeld, darunter Speichern
                 punkt(tag); return true;
@@ -531,35 +577,34 @@ public class MainActivity extends Activity {
                 String n = feld != null && "tel".equals(feld[0]) ? feld[1] : modus == NUMMER ? nummer : null;
                 if (x != null) {
                     if (x.nummern.size() == 1) n = x.nummern.get(0);
-                    else if (x.nummern.size() > 1) { offen = x; selKontakt = -1; zeige(KONTAKT); return true; } // erst Nummer waehlen
+                    else if (x.nummern.size() > 1) { ausSuche = modus == SUCHE; offen = x; selKontakt = -1; zeige(KONTAKT); return true; } // erst Nummer waehlen
                 }
                 if (n != null) anrufen(n);
                 return true;
             }
             case KeyEvent.KEYCODE_F1:   // wie Punkt: Nachrichtentaste schreibt an den Kontakt
             case KeyEvent.KEYCODE_POUND: {
+                if (modus == SUCHE && i != null && i.feld) { if (c == KeyEvent.KEYCODE_POUND) suchfeld.umschalten(); return true; }
                 String n = feld != null && "tel".equals(feld[0]) ? feld[1] : modus == NUMMER ? nummer : x != null && !x.nummern.isEmpty() ? x.nummern.get(0) : null;
                 if (n != null) sms(n);
                 return true;
             }
             case KeyEvent.KEYCODE_BACK:
-                if (modus == LISTE && such.length() > 0) {
-                    such.setLength(e.getRepeatCount() > 0 ? 0 : such.length() - 1);
-                    selListe = -1;
-                    zeige(LISTE);
+                if (modus == SUCHE) {   // wie Punkt: in der Eingabe loescht Zurueck einen Buchstaben (gehalten: alles), sonst zur Liste
+                    if (i != null && i.feld && suchfeld.loeschen(e.getRepeatCount() > 0)) return true;
+                    if (e.getRepeatCount() == 0) { suchLauf++; zeige(LISTE); }
                     return true;
                 }
                 if (modus == LISTE || (vonAussen && modus == KONTAKT)) return super.onKeyDown(c, e);
-                zeige(modus == FRAGE ? zurueck : modus == NUMMER ? KONTAKT : modus == TASTE ? NUMMER : LISTE);
+                zeige(modus == FRAGE ? zurueck : modus == NUMMER ? KONTAKT : modus == TASTE ? NUMMER : modus == KONTAKT ? start() : LISTE);
                 return true;
             default: break;
         }
         if (modus == TASTE && c >= KeyEvent.KEYCODE_2 && c <= KeyEvent.KEYCODE_9) { kurzwahl(c - KeyEvent.KEYCODE_0, nummer); zeige(NUMMER); return true; }
-        if (modus == LISTE && c >= KeyEvent.KEYCODE_0 && c <= KeyEvent.KEYCODE_9) {
-            if ((c == KeyEvent.KEYCODE_0 || c == KeyEvent.KEYCODE_1) && such.length() == 0) return true; // ohne Buchstaben
-            such.append((char) ('0' + c - KeyEvent.KEYCODE_0));
-            selListe = -1;
-            zeige(LISTE);
+        if ((modus == LISTE || modus == SUCHE) && c >= KeyEvent.KEYCODE_0 && c <= KeyEvent.KEYCODE_9) {
+            if (modus == LISTE) { if (e.getRepeatCount() == 0) sucheAuf(c); return true; }
+            if (i == null || !i.feld) { selSuche = 0; zeige(SUCHE); }   // auch aus den Treffern heraus weitertippen
+            suchfeld.taste(c, e.getRepeatCount());
             return true;
         }
         return super.onKeyDown(c, e);
@@ -569,6 +614,7 @@ public class MainActivity extends Activity {
         if (tag instanceof Kontakt) {
             Kontakt x = (Kontakt) tag;
             if (hinzu != null) { hinzufuegen(x); return; }
+            ausSuche = modus == SUCHE;
             offen = x; selKontakt = -1; zeige(KONTAKT);
             return;
         }
@@ -587,7 +633,7 @@ public class MainActivity extends Activity {
         if (!(tag instanceof String)) return;
         switch ((String) tag) {
             case NEU: { String h = hinzu; hinzu = null; neu(null, h); break; }
-            case SUCHEN: sag(getString(R.string.type_digits_help)); break;
+            case SUCHEN: sucheAuf(0); break;
             case MEINE: zeige(EIGENE); break;
             case KURZWAHL: zeige(UEBERSICHT); break;
             case LOESCHEN: {
@@ -598,8 +644,8 @@ public class MainActivity extends Activity {
                     offen = null;
                     if (vonAussen) { finish(); return; }
                     laden();
-                    selListe = -1;
-                    zeige(LISTE);
+                    selListe = -1; selSuche = 0;
+                    zeige(start());
                 }, true);
                 break;
             }
