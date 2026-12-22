@@ -21,9 +21,10 @@ final class Faden extends View {
     static final class B {
         final long id; final String text, kopf; final boolean ich; final int typ;
         final List<String> zeilen = new ArrayList<>();
+        String wann;   // Datum fuer die Leseseite, auch wenn es im Verlauf nicht noch einmal steht
         float y, h, bw; // Lage im Inhalt, Breite der Blase
         float g; // 0 = klein, 1 = gewaehlt und gross
-        B(long id, String text, String kopf, boolean ich, int typ) { this.id = id; this.text = text; this.kopf = kopf; this.ich = ich; this.typ = typ; }
+        B(long id, String text, String kopf, boolean ich, int typ) { this.id = id; this.text = text; this.kopf = wann = kopf; this.ich = ich; this.typ = typ; }
     }
 
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
