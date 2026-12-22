@@ -63,6 +63,9 @@
     <string name="no_permission">Keine Berechtigung</string>
     <string name="saving">Sichere …</string>
     <string name="backup_failed">Sichern nicht möglich</string>
+    <string name="sms_server">SMS auf den eigenen Server</string>
+    <string name="sms_server_on">an · Server aus Chat, ohne Einmalcodes</string>
+    <string name="sms_server_off">aus</string>
     <string name="sms_saved">%1$d SMS in Download gesichert (für alle Apps lesbar)</string>
     <string name="clock_unreachable">Uhr nicht erreichbar</string>
     <string name="alarms_not_installed">Wecker nicht installiert</string>
