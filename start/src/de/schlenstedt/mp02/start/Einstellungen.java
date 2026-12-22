@@ -20,7 +20,7 @@ import java.util.Set;
  * Einstellungen der Startseite (aus dem Statusmenue):
  *  Uebersicht   Menue (n oben) · Benachrichtigungen (n an / kein Zugriff)
  *  Apps         alle Apps: oben in Menue-Reihenfolge, Linie, dann alle anderen A–Z; ausgeblendete sagen es rechts
- *  App          fuer eine App: Oben / In Anwendungen / Ausgeblendet (Punkt uebernimmt und fuehrt zurueck), dazu Verschieben (nur oben)
+ *  App          fuer eine App: Oben / In Anwendungen / Ausgeblendet, dazu Verschieben (nur oben)
  *  Schieben     hoch/runter verschiebt die App unter den Apps oben, Punkt oder Zurueck beendet
  *  Melden       je App an/aus; ohne Zugriff zuerst „Zugriff erlauben“
  */
@@ -53,7 +53,7 @@ public class Einstellungen extends Activity {
         switch (a) {
             case UEBERSICHT: uebersicht(); break;
             case APPS: apps(app); break;
-            case APP: einzeln(-1); break;
+            case APP: einzeln(0); break;
             case SCHIEBEN: apps(app); break;
             case MELDEN: melden(); break;
         }
@@ -119,13 +119,18 @@ public class Einstellungen extends Activity {
         for (Wahl.App x : apps) if (x.pkt.equals(app)) name = x.name;
         String z = Wahl.zustand(this, app, da);
         List<Punkt.Item> it = new ArrayList<>();
-        it.add(new Punkt.Item(getString(R.string.on_top), null, Wahl.OBEN));
-        it.add(new Punkt.Item(getString(R.string.in_applications), null, Wahl.ORDNER));
-        it.add(new Punkt.Item(getString(R.string.hidden), null, Wahl.AUS));
-        if (sel < 0) sel = Wahl.OBEN.equals(z) ? 0 : Wahl.AUS.equals(z) ? 2 : 1;   // wie bei Punkt: die Liste steht auf dem geltenden Wert
+        it.add(wahl(R.string.on_top, Wahl.OBEN, z));
+        it.add(wahl(R.string.in_applications, Wahl.ORDNER, z));
+        it.add(wahl(R.string.hidden, Wahl.AUS, z));
         if (Wahl.OBEN.equals(z) && Wahl.oben(this, da).size() > 1) it.add(new Punkt.Item(getString(R.string.move), null, VERSCHIEBEN));
         liste.set(it, sel);
         liste.ueberschrift = name;
+    }
+
+    Punkt.Item wahl(int text, String z, String jetzt) {
+        Punkt.Item i = new Punkt.Item(getString(text), null, z);
+        i.haken = z.equals(jetzt) ? 2 : 1;
+        return i;
     }
 
     // ---------- Benachrichtigungen je App ----------
@@ -208,7 +213,7 @@ public class Einstellungen extends Activity {
             case APP:
                 if (t.equals(VERSCHIEBEN)) { zeige(SCHIEBEN); if (Wahl.ersterSchub(this)) liste.status(getString(R.string.move_how)); break; }
                 Wahl.setze(this, app, t, Wahl.pakete(Wahl.apps(this)));
-                ansicht = APPS; apps(app);   // uebernommen: zurueck zur Liste, die App bleibt gewaehlt
+                einzeln(liste.selected());
                 break;
             case SCHIEBEN:
                 ansicht = APPS; apps(app);
