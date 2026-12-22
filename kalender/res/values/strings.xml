@@ -26,6 +26,10 @@
         <item>SU</item>
     </string-array>
     <string name="day_pattern">EEE, MMMM d</string>
+    <string name="day_short">MMM d</string>
+    <string name="dur_h">%1$d h</string>
+    <string name="dur_min">%1$d min</string>
+    <string name="dur_days">%1$d days</string>
     <string name="departures_not_installed">Maps not installed</string>
     <string name="maps_not_installed">Maps not installed</string>
     <string name="all_day">All day</string>
@@ -33,7 +37,6 @@
     <string name="until">until %1$s</string>
     <string name="no_events">No events</string>
     <string name="untitled">(untitled)</string>
-    <string name="hint_event_place"># connection there · 5 map</string>
     <string name="connect_icloud">Connect iCloud calendar</string>
     <string name="apple_id">Apple ID</string>
     <string name="app_password">App password</string>
