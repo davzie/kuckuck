@@ -29,6 +29,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import de.schlenstedt.mp02.ui.Apps;
 import de.schlenstedt.mp02.ui.Eingabe;
+import de.schlenstedt.mp02.ui.Faden;
 import de.schlenstedt.mp02.ui.Punkt;
 import java.io.File;
 import java.io.FileOutputStream;

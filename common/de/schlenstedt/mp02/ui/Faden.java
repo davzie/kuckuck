@@ -1,4 +1,4 @@
-package de.schlenstedt.mp02.nachrichten;
+package de.schlenstedt.mp02.ui;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -7,45 +7,45 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.view.View;
-import de.schlenstedt.mp02.ui.Punkt;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Gespraech als Sprechblasen wie im Original (MessageListAdapter, shape_left/right_text_*): empfangen links, gesendet rechts,
+ * Fuer Nachrichten und Chat: Gespraech als Sprechblasen wie im Original (MessageListAdapter, shape_left/right_text_*): empfangen links, gesendet rechts,
  * beide nur als Umriss 1 px mit einer spitzen Ecke oben aussen. Die gewaehlte Nachricht ist gross (24), weiss und ganz zu lesen;
  * die uebrigen stehen klein (16), grau und auf zwei Zeilen gekuerzt da. Beim Weitergehen waechst die neue in 270 ms.
  * Eine Nachricht, die nicht auf den Bildschirm passt, wird seitenweise gelesen (2 Zeilen bleiben stehen).
  */
-final class Faden extends View {
-    static final class B {
-        final long id; final String text, kopf; final boolean ich; final int typ;
+public final class Faden extends View {
+    public static final class B {
+        public final long id; public final String text, kopf; public final boolean ich; public final int typ;
         final List<String> zeilen = new ArrayList<>();
-        String wann;   // Datum fuer die Leseseite, auch wenn es im Verlauf nicht noch einmal steht
+        public String eid = "", art = "text"; public boolean medium;   // Chat: Matrix-Event, Art (text, voice, image, …), Anhang vorhanden
+        public String wann;   // Datum fuer die Leseseite, auch wenn es im Verlauf nicht noch einmal steht
         float y, h, bw; // Lage im Inhalt, Breite der Blase
         float g; // 0 = klein, 1 = gewaehlt und gross
-        B(long id, String text, String kopf, boolean ich, int typ) { this.id = id; this.text = text; this.kopf = wann = kopf; this.ich = ich; this.typ = typ; }
+        public B(long id, String text, String kopf, boolean ich, int typ) { this.id = id; this.text = text; this.kopf = wann = kopf; this.ich = ich; this.typ = typ; }
     }
 
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final RectF r = new RectF();
     final float k;
-    final List<B> b = new ArrayList<>();
-    String titel = "";
-    int fokus = -1, breite = -1, start = -1; // start: zu Beginn gewaehlte Nachricht
-    float oben, gesamt;
-    boolean aktiv = true;   // false: das Schreibfeld ist dran, dann stehen alle Nachrichten klein da und das Ende ist zu sehen
+    public final List<B> b = new ArrayList<>();
+    public String titel = "";
+    public int fokus = -1, breite = -1, start = -1; // start: zu Beginn gewaehlte Nachricht
+    public float oben, gesamt;
+    public boolean aktiv = true;   // false: das Schreibfeld ist dran, dann stehen alle Nachrichten klein da und das Ende ist zu sehen
     final Path weg = new Path();
-    ValueAnimator lauf;
+    public ValueAnimator lauf;
 
-    Faden(Context c) { super(c); k = Punkt.scale(c); setFocusable(true); setDefaultFocusHighlightEnabled(false); p.setTypeface(Punkt.FONT); }
+    public Faden(Context c) { super(c); k = Punkt.scale(c); setFocusable(true); setDefaultFocusHighlightEnabled(false); p.setTypeface(Punkt.FONT); }
 
-    float zh() { return zh(1); }
+    public float zh() { return zh(1); }
     float zh(float g) { return groesse(g) * 1.15f; }
     float groesse(float g) { return (16 + 8 * g) * k; }
 
     /** Neuer Inhalt; start = Nachricht, die zuerst gewaehlt ist (-1 = die letzte). */
-    void set(String titel, List<B> l, int start) {
+    public void set(String titel, List<B> l, int start) {
         this.titel = titel;
         b.clear(); b.addAll(l);
         this.start = start < 0 ? b.size() - 1 : start;
@@ -54,7 +54,7 @@ final class Faden extends View {
         invalidate();
     }
 
-    void aktiv(boolean an) {
+    public void aktiv(boolean an) {
         if (aktiv == an) return;
         aktiv = an;
         if (lauf != null) lauf.end();
@@ -65,7 +65,7 @@ final class Faden extends View {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { breite = -1; }   // das Feld waechst mit dem Text
 
-    B gewaehlt() { return fokus >= 0 && fokus < b.size() ? b.get(fokus) : null; }
+    public B gewaehlt() { return fokus >= 0 && fokus < b.size() ? b.get(fokus) : null; }
 
     /** Zeilen und Masse einer Nachricht fuer ihren Stand g; nur die gewaehlte zeigt mehr als zwei Zeilen. */
     void setzen(B x, boolean ganz) {
@@ -134,7 +134,7 @@ final class Faden extends View {
         lauf.start();
     }
 
-    static void wrap(Paint p, String s, float w, List<String> out) {
+    public static void wrap(Paint p, String s, float w, List<String> out) {
         for (String para : (s == null ? "" : s).split("\n", -1)) {
             if (para.isEmpty()) { out.add(""); continue; }
             while (!para.isEmpty()) {
@@ -150,7 +150,7 @@ final class Faden extends View {
     void klemmen() { oben = Math.max(0, Math.min(oben, Math.max(0, gesamt - getHeight()))); }
 
     /** d = +1 runter, -1 hoch; false am Ende (unten: weiter zum Schreibfeld). */
-    boolean bewegen(int d) {
+    public boolean bewegen(int d) {
         if (b.isEmpty() || fokus < 0) return false;
         float hh = getHeight(), seite = hh - 2 * zh();
         if (lauf != null) lauf.end();

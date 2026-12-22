@@ -26,6 +26,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import de.schlenstedt.mp02.ui.Eingabe;
+import de.schlenstedt.mp02.ui.Faden;
 import de.schlenstedt.mp02.ui.Punkt;
 import java.io.File;
 import java.text.SimpleDateFormat;
@@ -229,6 +230,7 @@ public class MainActivity extends Activity {
         if (modus != m) druck.wechsel();
         modus = m;
         boolean schreibt = m == SCHREIBEN;
+        fadenView.aktiv(!schreibt);   // wie in den Nachrichten: beim Schreiben steht der Verlauf klein da
         zeilen.setVisibility(m == LISTE ? View.VISIBLE : View.GONE);
         spalte.setVisibility(m == FADEN || schreibt ? View.VISIBLE : View.GONE);
         box.setVisibility(schreibt ? View.VISIBLE : View.GONE);
