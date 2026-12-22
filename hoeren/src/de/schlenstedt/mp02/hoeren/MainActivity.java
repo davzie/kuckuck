@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
     static final int HOME = 0, BOOKS = 1, FEEDS = 2, EPS = 3, PLAYER = 4, RADIO = 5, MUSIK = 6;
 
     float k;
-    AudioManager am; // volume in the player via up/down
+    de.schlenstedt.mp02.ui.Lautstaerke laut;   // hoch/runter im Player: Punkts Zahl statt Androids Anzeige
     int screen = HOME;
     final int[] sel = new int[7];
     // Bibliothek einmal im Hintergrund lesen und behalten; neu nur, wenn sich die Ordner oder feeds.json geaendert haben
@@ -75,7 +75,6 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         Punkt.fenster(this);
         k = Punkt.scale(this);
-        am = (AudioManager) getSystemService(AUDIO_SERVICE);
         pos = getSharedPreferences("pos", MODE_PRIVATE);
         liste = new Punkt.Liste(this);
         player = new Player(this);
@@ -83,6 +82,7 @@ public class MainActivity extends Activity {
         root.addView(liste);
         root.addView(player);
         setContentView(root);
+        laut = de.schlenstedt.mp02.ui.Lautstaerke.ueber(this);
         if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
         Laden.plan(this);
@@ -284,13 +284,22 @@ public class MainActivity extends Activity {
         });
     }
 
+    static boolean lautTaste(int c) { return c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN; }   // am Kopfhoerer
+
+    @Override public boolean onKeyUp(int c, KeyEvent ev) { return lautTaste(c) || super.onKeyUp(c, ev); }
+
     @Override public boolean onKeyDown(int c, KeyEvent ev) {
         PlayerService s = PlayerService.S;
+        if (lautTaste(c)) { laut.kurz(AudioManager.STREAM_MUSIC, c == KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1); return true; }
+        if (laut.zeigt() && c != KeyEvent.KEYCODE_DPAD_UP && c != KeyEvent.KEYCODE_DPAD_DOWN) {
+            laut.weg();
+            if (c == KeyEvent.KEYCODE_BACK) return true;
+        }
         if (screen == PLAYER) {
             if (s == null) { go(HOME); return true; }
             switch (c) {
-                case KeyEvent.KEYCODE_DPAD_UP: am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI); return true;
-                case KeyEvent.KEYCODE_DPAD_DOWN: am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI); return true;
+                case KeyEvent.KEYCODE_DPAD_UP: laut.kurz(AudioManager.STREAM_MUSIC, 1); return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN: laut.kurz(AudioManager.STREAM_MUSIC, -1); return true;
                 case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_5: s.toggle(); break;
                 case KeyEvent.KEYCODE_4: s.seek(-30000); break;
                 case KeyEvent.KEYCODE_6: s.seek(30000); break;

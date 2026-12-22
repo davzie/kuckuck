@@ -60,6 +60,7 @@ public class Alarm extends Activity {
         Punkt.fenster(this);
         anzeige = new Anzeige(this);
         setContentView(anzeige);
+        laut = de.schlenstedt.mp02.ui.Lautstaerke.ueber(this);
         anzeige.requestFocus();
         ausloesen(getIntent());
     }
@@ -197,6 +198,9 @@ public class Alarm extends Activity {
         } else aus();
     }
 
+    /** Lautstaerketasten (am Kopfhoerer, an anderen Telefonen): Punkts Zahl statt Androids Anzeige. */
+    de.schlenstedt.mp02.ui.Lautstaerke laut;
+
     /** Taste, die den Alarm gerade beendet. Still ist er sofort, zu geht er erst beim Loslassen: sonst bekaeme der Sperrbildschirm
      *  dahinter das Loslassen ab, und bei der 0 oeffnet Punkt dort die Notrufwahl. */
     int zuTaste;
@@ -208,7 +212,6 @@ public class Alarm extends Activity {
     };
 
     @Override public boolean onKeyUp(int c, KeyEvent e) {
-        if (c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN) return super.onKeyUp(c, e);
         if (c == zuTaste) { h.removeCallbacks(zu); zu.run(); }
         return true;
     }
@@ -223,7 +226,7 @@ public class Alarm extends Activity {
                 still();
                 h.postDelayed(zu, 5000); // falls das Loslassen nie ankommt
                 return true;
-            case KeyEvent.KEYCODE_VOLUME_UP: case KeyEvent.KEYCODE_VOLUME_DOWN: return super.onKeyDown(c, e);
+            case KeyEvent.KEYCODE_VOLUME_UP: case KeyEvent.KEYCODE_VOLUME_DOWN: laut.kurz(android.media.AudioManager.STREAM_ALARM, c == KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1); return true;
             default: return true; // andere Tasten aendern nichts, damit nichts aus Versehen passiert
         }
     }
