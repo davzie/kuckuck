@@ -187,6 +187,7 @@ public class MainActivity extends Activity {
             }
             final long g = gesucht;
             runOnUiThread(() -> {
+                if (isDestroyed()) return;
                 alle = l;
                 if (zeigen != null) {
                     zeigen = null;
@@ -427,7 +428,7 @@ public class MainActivity extends Activity {
 
     /** Im Hintergrund, danach Liste und Seite neu; Meldung nur bei Fehlern. */
     void abgleichen(java.util.concurrent.Callable<String> was) {
-        if (Abgleich.laeuft) return;
+        if (Abgleich.laeuft) { zeige(ABGLEICH); return; }
         Abgleich.laeuft = true;
         zeige(ABGLEICH);
         new Thread(() -> {
@@ -727,7 +728,7 @@ public class MainActivity extends Activity {
                 break;
             case AUS:
                 if (Abgleich.laeuft) break;
-                fragen(getString(R.string.sync_off_question, Abgleich.prefs(this).getInt("anzahl", 0)), () -> { Abgleich.ausschalten(this); laden(); zeige(ABGLEICH); });
+                fragen(getString(R.string.sync_off_question, Abgleich.prefs(this).getInt("anzahl", 0)), () -> abgleichen(() -> { Abgleich.ausschalten(this); return null; }));
                 break;
             case FEHLT: case WEG: {
                 final boolean dort = WEG.equals(tag);

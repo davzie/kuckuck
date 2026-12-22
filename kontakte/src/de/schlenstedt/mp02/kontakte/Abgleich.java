@@ -114,15 +114,37 @@ final class Abgleich {
         return true;
     }
 
-    /** Konto entfernen: Android nimmt die Kontakte vom Telefon, in iCloud aendert sich nichts. */
-    static void ausschalten(Context c) {
+    /**
+     * Konto entfernen: Android nimmt die Kontakte vom Telefon, in iCloud aendert sich nichts. Was iCloud noch nicht kennt
+     * (neu angelegt oder geaendert, aber nie gesendet), bleibt als Kontakt nur auf dem Telefon. Misslingt das, bleibt der Abgleich an.
+     */
+    static void ausschalten(Context c) throws Exception {
         JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         js.cancel(JOB); js.cancel(JOB_SOFORT);
         synchronized (SCHLOSS) {
             Account a = konto(c);
+            if (a != null) try { new Abgleich(c).ungesendetesBehalten(); } catch (Exception e) { planen(c); throw e; }
             if (a != null) AccountManager.get(c).removeAccountExplicitly(a);
             prefs(c).edit().clear().commit();
         }
+    }
+
+    private void ungesendetesBehalten() throws Exception {
+        ArrayList<ContentProviderOperation> o = new ArrayList<>();
+        for (Eintrag e : eintraege()) {
+            if (e.geloescht) continue;
+            JSONObject w = werte(e.id);
+            if (w == null || (e.pfad != null && (!e.geaendert || (e.basis != null && gleich(new JSONObject(e.basis), w))))) continue;
+            if (w.optString("name").isEmpty() && liste(w, "tel").isEmpty() && liste(w, "mail").isEmpty()) continue;
+            int nr = o.size();
+            o.add(ContentProviderOperation.newInsert(RawContacts.CONTENT_URI).withValue(RawContacts.ACCOUNT_TYPE, null).withValue(RawContacts.ACCOUNT_NAME, null).build());
+            List<ContentValues> z = new ArrayList<>();
+            if (!w.optString("name").isEmpty()) z.add(zeile(StructuredName.CONTENT_ITEM_TYPE, StructuredName.DISPLAY_NAME, w.optString("name")));
+            for (String x : liste(w, "tel")) z.add(zeile(Phone.CONTENT_ITEM_TYPE, Phone.NUMBER, x, Phone.TYPE, Phone.TYPE_MOBILE));
+            for (String x : liste(w, "mail")) z.add(zeile(Email.CONTENT_ITEM_TYPE, Email.ADDRESS, x, Email.TYPE, Email.TYPE_OTHER));
+            for (ContentValues v : z) o.add(ContentProviderOperation.newInsert(Data.CONTENT_URI).withValues(v).withValueBackReference(Data.RAW_CONTACT_ID, nr).build());
+        }
+        if (!o.isEmpty()) r.applyBatch(ContactsContract.AUTHORITY, o);
     }
 
     // ---------- Auftraege ----------
@@ -655,7 +677,7 @@ final class Abgleich {
                 for (String t : tel) if (!dort.contains(ziffern(t))) alleDa = false;
                 if (glatt(b.optString("name")).equals(glatt(a.ursprung == null ? a.name : a.ursprung)) && alleDa && fehlend(a.w, b, "mail").isEmpty()) da.add(e);
             }
-            if (da.isEmpty()) continue;
+            if (da.isEmpty() || (a.ursprung == null && hatMehr(a.id))) continue; // selbst angelegt und mit Angaben, die hier niemand vergleicht
             try (Cursor k = r.query(Data.CONTENT_URI, new String[]{Data._ID}, Data.RAW_CONTACT_ID + "=? AND " + Data.MIMETYPE + "=? AND " + Data.IS_SUPER_PRIMARY + "<>0",
                     new String[]{"" + a.id, StructuredName.CONTENT_ITEM_TYPE}, null)) { a.vorn = k != null && k.getCount() > 0; }
             ziel.put(a.id, da);
@@ -687,6 +709,12 @@ final class Abgleich {
             }
         }
         p.edit().putInt("nur_hier", alte.size() - ziel.size()).commit();
+    }
+
+    /** Steht am Eintrag mehr als Name, Nummern und Mailadressen (Notiz, Anschrift, Foto, Geburtstag …)? */
+    private boolean hatMehr(long id) {
+        try (Cursor k = r.query(Data.CONTENT_URI, new String[]{Data._ID}, Data.RAW_CONTACT_ID + "=? AND " + Data.MIMETYPE + " NOT IN (?,?,?,?)", new String[]{"" + id,
+                StructuredName.CONTENT_ITEM_TYPE, Phone.CONTENT_ITEM_TYPE, Email.CONTENT_ITEM_TYPE, ContactsContract.CommonDataKinds.GroupMembership.CONTENT_ITEM_TYPE}, null)) { return k == null || k.getCount() > 0; }
     }
 
     // ---------- Sicherungen (Android/data/…/files/sicherung, vom Rechner mit adb pull lesbar) ----------
