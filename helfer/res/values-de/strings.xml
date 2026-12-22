@@ -110,6 +110,12 @@
         <item>Einstellungen dazu</item>
         <item>Zurück</item>
         <item>im Gespräch: zum Anruf</item>
+        <item>Bei Musik: Zurück</item>
+        <item>zur Wiedergabe</item>
+        <item>Bei Musik: 5 lang</item>
+        <item>Pause/weiter</item>
+        <item>Bei Musik: 4 / 6 lang</item>
+        <item>Titel zurück / vor</item>
     </string-array>
     <string-array name="kuerzel_1">
         <item>Punkt</item>
@@ -224,6 +230,12 @@
         <item>langsamer / schneller</item>
         <item>8</item>
         <item>Schlaf-Timer, mehrmals</item>
+        <item>Zurück</item>
+        <item>dorthin, woher du kamst</item>
+        <item>Listen: 5 lang</item>
+        <item>Pause/weiter</item>
+        <item>Listen: 4 / 6 lang</item>
+        <item>Titel zurück / vor</item>
         <item>Podcasts: *</item>
         <item>Sendungen neu laden</item>
         <item>Podcasts: #</item>
