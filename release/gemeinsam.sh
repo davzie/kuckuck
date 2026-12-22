@@ -105,6 +105,20 @@ rechte_vergeben() {
   adb shell mkdir -p /sdcard/Klangraeume /sdcard/MP02 /sdcard/Notizen </dev/null >/dev/null 2>&1
 }
 
+# Android stellt einer App nach dem Aufspielen nichts zu, bis sie einmal offen war: kein Start nach dem Einschalten,
+# keine geplanten Abgleiche. Darum jede App mit Hintergrundarbeit einmal kurz oeffnen (Chat uebernimmt dabei auch
+# seinen Zugang aus Download/). Laeuft gerade ein Anruf, bleibt alles, wie es ist. Darf beliebig oft laufen.
+einmal_oeffnen() {
+  local a k
+  adb shell dumpsys telephony.registry </dev/null 2>/dev/null | grep -q 'mCallState=[12]' && return 0
+  for a in wecker kalender kontakte nachrichten telefon hoeren tickets chat; do
+    adb shell pm path "$P.$a" </dev/null 2>/dev/null | grep 'package:' >/dev/null || continue
+    k=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$P.$a" </dev/null 2>/dev/null | tr -d '\r' | tail -1)
+    case "$k" in */*) adb shell am start -W -n "$k" </dev/null >/dev/null 2>&1; sleep 2 ;; esac
+  done
+  adb shell input keyevent KEYCODE_HOME </dev/null >/dev/null 2>&1
+}
+
 # Akku und Bedienung. Darf beliebig oft laufen.
 einstellungen_setzen() {
   ist_mp02 || return 0                       # andere Telefone: ihre Einstellungen bleiben, wie sie sind

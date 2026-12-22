@@ -195,6 +195,7 @@ final class Abgleich {
         synchronized (SCHLOSS) {
             laeuft = true;
             String f;
+            boolean abgelehnt = false;
             try {
                 if (!an(c)) return null;
                 Abgleich a = new Abgleich(c);
@@ -204,11 +205,15 @@ final class Abgleich {
                     if (schreibenAn) { a.sichern(); a.p.edit().putBoolean("schreiben", true).commit(); a.abgleichen(); }
                     a.p.edit().putLong("letzte", System.currentTimeMillis()).apply();
                 }
-            } catch (SecurityException e) { f = c.getString(R.string.sync_password);
+            } catch (SecurityException e) { f = c.getString(R.string.sync_password); abgelehnt = true;
             } catch (java.net.UnknownHostException | java.net.ConnectException | java.net.SocketTimeoutException e) { f = c.getString(R.string.common_no_connection);
             } catch (Exception e) { f = c.getString(R.string.sync_failed, e instanceof Dav.Fehler || e instanceof Stopp ? e.getMessage() : e.getClass().getSimpleName());
             } finally { laeuft = false; }
             prefs(c).edit().putString("fehler", f).commit();
+            // Ein abgelehntes Passwort (Apple widerruft App-Passwoerter bei jeder Passwortaenderung) heilt nicht von selbst
+            // und fiele sonst erst auf, wenn Kontakte fehlen: am Startbildschirm melden, bis es wieder klappt.
+            if (abgelehnt) de.schlenstedt.mp02.ui.Stoerung.melden(c, "iCloud: " + f, MainActivity.class);
+            else if (f == null) de.schlenstedt.mp02.ui.Stoerung.weg(c);
             return f;
         }
     }

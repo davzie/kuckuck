@@ -26,6 +26,7 @@
 - **Neu – Hören:** Wiedergabe- und Pausezeichen, Interpret oder Autor unter dem Titel, schneller Weg zur Wiedergabe und zurück, Musik vom Startbildschirm steuern (lang 4/5/6). „Nächster“ und „Voriger Titel“ am Kopfhörer wechseln bei Musik den Titel.
 - **Geändert – Hören:** 4/6 wechselt Titel oder Kapitel, 1/3 springt 30 s (bisher umgekehrt).
 - **Geändert:** Lautstärke überall nur als große Zahl; Einstellungen, Wetter, Chat, Notizen, Wecker und Schlafenszeit näher an Punkts Gestaltung; „Guten Morgen“ zeigt Uhr, Gruß und Wetter, Termine mit runter. Ein einzelner Wecker wird wie bei Punkt ohne Rückfrage gelöscht.
+- **Durchsicht:** Der Wecker hält Musik und Klangraum an und bleibt bei einem Anruf still; ein von Apple abgelehntes Passwort wird am Startbildschirm gemeldet statt still zu scheitern; ein Ticket ohne lesbaren Code hält die anderen nicht mehr auf und wird wieder versucht; Chat übernimmt eine neue Serveradresse nur mit eigenem Schlüssel; die Einrichtung öffnet jede App mit Hintergrundarbeit einmal, damit Wecker, Termine und Chat nach einem Neustart ankommen; SMS-Kopie beginnt nach Aus und Ein von vorn.
 - **Neu – Chat:** Archiv als eigene Liste, Hinweis bei fehlender Verbindung.
 - **Behoben:** Stille beim Titelwechsel auf dem MP02; Bildschirm geht beim Wecken wieder an; ein Druck auf die Mitteltaste löst nur noch einmal aus; zu früh getippte Tasten landen nicht mehr als Ziffer im Text; das MP02 bleibt hochkant.
 

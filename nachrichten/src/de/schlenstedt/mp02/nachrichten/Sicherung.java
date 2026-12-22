@@ -59,6 +59,9 @@ public class Sicherung extends JobService {
     public static class Wach extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
             planen(c);
+            // Ausschalten vergisst den Stand: Wer danach wieder einschaltet (etwa nach einem neu aufgesetzten Server unter
+            // derselben Adresse), laedt alles noch einmal hoch. Bekanntes ueberspringt der Server.
+            if (!an(c)) c.getSharedPreferences("sicherung", MODE_PRIVATE).edit().clear().commit();
             // als Auftrag, nicht hier im Empfaenger: das erste Hochladen dauert laenger, als Android einem Empfaenger laesst
             if (an(c)) c.getSystemService(JobScheduler.class).schedule(new JobInfo.Builder(JETZT, new ComponentName(c, Sicherung.class))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());

@@ -59,7 +59,7 @@ final class PdfImport {
             if (reise == null) reise = Reise.lesen(PdfText.lesen(roh, 4), java.time.LocalDate.now());
             if (!neuer) { alt++; ergaenzen(olds, r.getText(), titel, reise); continue; }
             if (nurErgaenzen) continue;
-            if (mail && Uic.karte(r.getText()) == null && reise.bis != null && reise.bis.plusDays(14).isBefore(java.time.LocalDate.now())) continue;
+            if (mail && Uic.karte(r.getText()) == null && reise.bis != null && reise.bis.plusDays(14).isBefore(java.time.LocalDate.now())) { alt++; continue; } // gelesen, nur zu alt: gilt als erledigt
             String fmt = r.getBarcodeFormat() == BarcodeFormat.AZTEC ? "PKBarcodeFormatAztec" : "PKBarcodeFormatQR";
             if (Pass.ausPdf(new File(dir(c), System.currentTimeMillis() + "_p" + i + ".pkpass"), titel, fmt, r.getText(), reise)) neu++;
         }

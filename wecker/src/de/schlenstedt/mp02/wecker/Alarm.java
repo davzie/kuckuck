@@ -95,6 +95,7 @@ public class Alarm extends Activity {
         rampe = einst.anschwellen * 1000L;
         Plan.planen(this);
         if (mp == null) spielen();
+        lauschen(true);
         if (morgens()) Morgenwetter.holen(this); // bis der Wecker aus ist, ist das Wetter da
         vibrieren(einst.vibration == 1);
         start = SystemClock.elapsedRealtime();
@@ -102,7 +103,41 @@ public class Alarm extends Activity {
         h.post(tick);
     }
 
+    /** Leerer Empfaenger: Der Wecker gibt den Ton nicht her, er will ihn nur von Musik und Klangraum bekommen. */
+    final android.media.AudioManager.OnAudioFocusChangeListener fokus = ch -> { };
+
+    /** Laeuft gerade ein Anruf oder klingelt einer? Dann bleibt der Wecker stumm und vibriert nur. */
+    boolean imAnruf() {
+        try {
+            android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE);
+            return tm != null && tm.getCallState() != android.telephony.TelephonyManager.CALL_STATE_IDLE;
+        } catch (Exception e) { return false; }
+    }
+
+    /** Kommt beim Klingeln ein Anruf: Ton aus, damit der Wecker nicht hinter dem Gespraech weiterlaeuft. Schlummern, wenn erlaubt. */
+    final android.telephony.PhoneStateListener anruf = new android.telephony.PhoneStateListener() {
+        @Override public void onCallStateChanged(int zustand, String nummer) {
+            if (zustand == android.telephony.TelephonyManager.CALL_STATE_IDLE || erledigt || isFinishing()) return;
+            if (darfSchlummern && !"timer".equals(art)) schlummern();
+            else { vibrieren(false); if (mp != null) { try { mp.stop(); } catch (Exception ignored) { } mp.release(); mp = null; } }
+        }
+    };
+
+    void lauschen(boolean an) {
+        try {
+            android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE);
+            if (tm != null) tm.listen(anruf, an ? android.telephony.PhoneStateListener.LISTEN_CALL_STATE : android.telephony.PhoneStateListener.LISTEN_NONE);
+        } catch (Exception ignored) { }
+    }
+
     void spielen() {
+        if (imAnruf()) return;
+        // Musik und Klangraum halten an: beim Wecker endgueltig (sonst liefe die Einschlafmusik nach dem Aufstehen weiter),
+        // beim Timer nur, solange er klingelt
+        try {
+            ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).requestAudioFocus(fokus, android.media.AudioManager.STREAM_ALARM,
+                "timer".equals(art) ? android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT : android.media.AudioManager.AUDIOFOCUS_GAIN);
+        } catch (Exception ignored) { }
         Uri[] wahl = {
             ton == null || ton.isEmpty() ? null : Uri.fromFile(new File(ton)),
             RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM),
@@ -137,7 +172,9 @@ public class Alarm extends Activity {
     void still() {
         h.removeCallbacks(tick);
         vibrieren(false);
+        lauschen(false);
         if (mp != null) { try { mp.stop(); } catch (Exception ignored) { } mp.release(); mp = null; }
+        try { ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).abandonAudioFocus(fokus); } catch (Exception ignored) { }
     }
 
     void aus() {

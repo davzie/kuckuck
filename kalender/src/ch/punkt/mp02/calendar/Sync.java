@@ -217,8 +217,11 @@ final class Sync {
                 if (versuch == 2) return null;   // es wird gerade viel geaendert: der naechste Abgleich holt den Rest
             }
             p.edit().putLong("last", now).apply();
+            de.schlenstedt.mp02.ui.Stoerung.weg(c);
             return null;
         } catch (SecurityException e) {
+            // heilt nicht von selbst (Apple widerruft App-Passwoerter bei jeder Passwortaenderung): am Startbildschirm melden
+            de.schlenstedt.mp02.ui.Stoerung.melden(c, "iCloud: " + c.getString(R.string.wrong_password), MainActivity.class);
             return c.getString(R.string.wrong_password);
         } catch (java.net.UnknownHostException | java.net.ConnectException | java.net.SocketTimeoutException e) {
             return c.getString(R.string.common_no_connection);
