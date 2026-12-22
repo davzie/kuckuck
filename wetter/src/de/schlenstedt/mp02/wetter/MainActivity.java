@@ -187,7 +187,7 @@ public class MainActivity extends Activity {
                     + "&forecast_days=10&forecast_hours=25&timezone=Europe%2FBerlin");
                 prefs.edit().putString("daten" + o, js).putLong("zeit" + o, System.currentTimeMillis()).apply();
                 teilen(name(p), js);
-            } catch (Exception e) { msg = getString(R.string.no_connection_old_data); }
+            } catch (Exception e) { msg = getString(prefs.contains("daten" + o) ? R.string.no_connection_old_data : R.string.common_no_connection); }
             final String m = msg;
             runOnUiThread(() -> {
                 busy = false;
