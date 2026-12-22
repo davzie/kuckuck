@@ -102,8 +102,8 @@ public class PlayerService extends Service {
         session.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { play(); }
             @Override public void onPause() { pause(); }
-            @Override public void onSkipToNext() { seek(30000); }
-            @Override public void onSkipToPrevious() { seek(-30000); }
+            @Override public void onSkipToNext() { springen(1); }
+            @Override public void onSkipToPrevious() { springen(-1); }
             @Override public void onFastForward() { seek(30000); }
             @Override public void onRewind() { seek(-30000); }
             // Startbildschirm, lange Taste 4 / 6: wie 4 / 6 im Player
@@ -359,6 +359,11 @@ public class PlayerService extends Service {
         save();
         planEnd();
         update();
+    }
+
+    /** „Nächster“ / „Voriger Titel“ am Kopfhörer: bei Musik das Stück wechseln, bei Hörbuch, Podcast und Radio 30 s springen. */
+    private void springen(int d) {
+        if (track != null && track.key.startsWith("m:")) chapter(d); else seek(d * 30000L);
     }
 
     void chapter(int d) {
