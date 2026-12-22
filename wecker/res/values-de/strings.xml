@@ -112,7 +112,9 @@
     <string name="rain">Regen</string>
     <string name="from_to">%1$s bis %2$s°</string>
     <string name="ringing_page">Klingeln</string>
-    <string name="morning_day_night">Heute %1$s, bis %2$s. Nachts %3$s, %4$s.</string>
-    <string name="morning_day_night_short">Heute %1$s, bis %2$s. Nachts %3$s.</string>
     <string name="morning_day">Heute %1$s, bis %2$s.</string>
+    <string name="morning_day_short">%1$s, bis %2$s.</string>
+    <string name="morning_day_only">Heute bis %1$s.</string>
+    <string name="morning_night">Nachts %1$s, %2$s.</string>
+    <string name="morning_night_short">Nachts %1$s.</string>
 </resources>

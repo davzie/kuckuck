@@ -220,21 +220,20 @@ public class GutenMorgen extends Activity {
             text(c, grad, x, y, 40, hell(Punkt.FG), getWidth() - x);
         }
 
-        /** Der laengste Satz, der in zwei Zeilen passt. */
-        private String[] satz(float b) {
+        /** Je eine Zeile fuer den Tag und die Nacht; wird es zu lang, faellt erst „Heute“ weg, dann die Lage der Nacht. */
+        private List<String> satz(float b) {
             Context c = getContext();
             List<String> s = new ArrayList<>();
-            if (w.nacht != null) {
-                s.add(c.getString(R.string.morning_day_night, w.heute, w.max, w.nacht, w.nachtMin));
-                s.add(c.getString(R.string.morning_day_night_short, w.heute, w.max, w.nachtMin));
-            }
-            s.add(c.getString(R.string.morning_day, w.heute, w.max));
-            String[] z = null;
-            for (String t : s) {
-                z = Punkt.zweiZeilen(p, t, b);
-                if (z.length == 1 || p.measureText(z[1]) <= b) break;
-            }
-            return z;
+            s.add(passend(b, c.getString(R.string.morning_day, w.heute, w.max), gross(c.getString(R.string.morning_day_short, w.heute, w.max)), c.getString(R.string.morning_day_only, w.max)));
+            if (w.nacht != null) s.add(passend(b, c.getString(R.string.morning_night, w.nacht, w.nachtMin), c.getString(R.string.morning_night_short, w.nachtMin)));
+            return s;
         }
+
+        private String passend(float b, String... s) {
+            for (String t : s) if (p.measureText(t) <= b) return t;
+            return s[s.length - 1];
+        }
+
+        private static String gross(String s) { return s.isEmpty() ? s : s.substring(0, 1).toUpperCase(Locale.getDefault()) + s.substring(1); }
     }
 }
