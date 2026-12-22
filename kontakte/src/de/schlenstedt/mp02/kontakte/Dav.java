@@ -122,8 +122,13 @@ final class Dav {
 
     private Element xml(String art, String url, String tiefe, String inhalt) throws Exception {
         byte[] b = anfrage(art, url, tiefe, "application/xml; charset=utf-8", "<?xml version=\"1.0\" encoding=\"utf-8\"?>" + inhalt, null);
+        // Keine DOCTYPE, also auch keine fremden Entitaeten. Androids Fabrik kennt „disallow-doctype-decl“ nicht und wirft dabei, darum hier selbst;
+        // ein Nullbyte hiesse UTF-16, darin faende die Suche nichts.
+        String roh = new String(b, java.nio.charset.StandardCharsets.ISO_8859_1);
+        if (roh.indexOf('\0') >= 0 || roh.toUpperCase(java.util.Locale.ROOT).contains("<!DOCTYPE")) throw new java.io.IOException("DOCTYPE");
         DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
         f.setNamespaceAware(true);
+        // nosemgrep: java.lang.security.audit.xxe.documentbuilderfactory-disallow-doctype-decl-missing.documentbuilderfactory-disallow-doctype-decl-missing
         return f.newDocumentBuilder().parse(new ByteArrayInputStream(b)).getDocumentElement();
     }
 
