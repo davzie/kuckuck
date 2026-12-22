@@ -39,7 +39,7 @@ final class Ics {
     }
 
     private static void event(List<String> props, String cal, long from, long to, java.util.Map<String, Set<Long>> ausnahmen, List<Ev> out) {
-        String summary = "", location = "", dtStart = null, dtEnd = null, duration = null, rrule = null, uid = "", status = "";
+        String summary = "", location = "", note = "", dtStart = null, dtEnd = null, duration = null, rrule = null, uid = "", status = "";
         java.util.TreeSet<Integer> rems = new java.util.TreeSet<>(); // Erinnerungen: Minuten vor Beginn (alle relativen VALARM), negativ = danach
         Set<Long> exdates = new HashSet<>();
         boolean alarm = false; // innerhalb von VALARM: dessen UID, SUMMARY, DURATION … gehoeren nicht zum Termin
@@ -54,6 +54,7 @@ final class Ics {
             switch (name) {
                 case "SUMMARY": summary = unesc(val); break;
                 case "LOCATION": location = unesc(val); break;
+                case "DESCRIPTION": note = Ev.notiz(absaetze(val)); break;
                 case "DTSTART": dtStart = p; break;
                 case "DTEND": dtEnd = p; break;
                 case "DURATION": duration = val; break;
@@ -86,7 +87,7 @@ final class Ics {
         int rem = rems.ceiling(0) == null ? -1 : rems.ceiling(0);
         if (rrule == null) add(out, s, len, allDay, summary, location, cal, uid, from, to);
         else expand(rrule, s, len, allDay, summary, location, cal, uid, exdates, from, to, out);
-        for (int i = before; i < out.size(); i++) { out.get(i).rem = rem; out.get(i).rems = alle; }
+        for (int i = before; i < out.size(); i++) { out.get(i).rem = rem; out.get(i).rems = alle; out.get(i).note = note; }
     }
 
     private static void add(List<Ev> out, long s, long len, boolean allDay, String t, String l, String cal, String uid, long from, long to) {
@@ -198,7 +199,7 @@ final class Ics {
         }
     }
 
-    private static long dur(String d) {
+    static long dur(String d) {
         long ms = 0, n = 0;
         for (char ch : d.toCharArray()) {
             if (Character.isDigit(ch)) { n = n * 10 + (ch - '0'); continue; }
@@ -210,6 +211,18 @@ final class Ics {
             n = 0;
         }
         return d.startsWith("-") ? -ms : ms;
+    }
+
+    /** Wie unesc, behaelt aber Zeilenumbrueche. */
+    private static String absaetze(String s) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c != '\\' || i + 1 == s.length()) { b.append(c); continue; }
+            c = s.charAt(++i);
+            b.append(c == 'n' || c == 'N' ? '\n' : c);
+        }
+        return b.toString();
     }
 
     private static String unesc(String s) {

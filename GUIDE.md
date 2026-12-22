@@ -71,7 +71,9 @@ Map, walking routes, public transport and departure boards in one app.
 GPS only while the app is open. Maps and Weather share the last position (`/sdcard/MP02/ort.txt`), all apps share home (`/sdcard/MP02/zuhause.txt`).
 
 ## Calendar
-up/down day · 2/8 week · 1/3 month · 0 today · OK opens the day · * sync · # in an event with a place: connection there (Maps) · 5 in an event with a place: find the place on the map
+up/down day · 2/8 week · 1/3 month · 0 today · OK opens the day · OK on “+ New event” (below the events of the day): create · OK in an open event: edit or delete · * sync · # in an event with a place: connection there (Maps) · 5 in an event with a place: find the place on the map
+
+In the form: date as 2412 or 24.12., time as 1430; an empty start means all day. Saving needs a connection; without one the form stays with everything you typed. Recurring events and events with guests can only be viewed: change them on your iPhone.
 
 ## Lists
 OK opens or ticks · # new entry · 0 twice removes done items · * reload
