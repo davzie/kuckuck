@@ -216,6 +216,14 @@ zugang_senden() {
   printf '%s\n' "$c" | adb shell sh 2>/dev/null | tr -d '\r' | grep -q 'result=1'
 }
 
+# Postfach fuer Bahntickets, auf demselben Weg wie der Kalender-Zugang: postfach_senden <adresse> <app-passwort> [imap-server]
+postfach_senden() {
+  local c
+  c="am broadcast --include-stopped-packages -n $(sq "$P.tickets/de.schlenstedt.mp02.tickets.Postfach\$Zugang") --es user $(sq "$1") --es pass $(sq "$2")"
+  [ -n "${3:-}" ] && c="$c --es host $(sq "$3")"
+  printf '%s\n' "$c" | adb shell sh 2>/dev/null | tr -d '\r' | grep -q 'result=1'
+}
+
 # Chat-Zugang vom Rechner (Stufe 2): schreibt Download/mp02_chat.txt aufs Telefon; die Chat-App uebernimmt die Datei beim
 # naechsten Start in ihre privaten Einstellungen und loescht sie. Werte gehen ueber die Standardeingabe, nicht als Argument.
 # chat_zugang_senden <url> <token> [cf_id] [cf_secret]

@@ -31,6 +31,7 @@ import java.util.Map;
  * Tickets: Wallet-Tickets (.pkpass) offline zeigen – Deutschlandticket, BahnCard, Fern- und Regionalverkehr.
  * Neue Tickets: .pkpass, PDF der Bahn (Fahrkarte oder BahnCard-Ersatzdokument) oder Bildschirmfoto nach Download legen;
  * die App uebernimmt sie beim Oeffnen. Ein PDF bleibt in Download liegen.
+ * Mit eingerichtetem Postfach findet die App Bahntickets selbst in den Mails (siehe Postfach, Mail).
  * Liste: Punkt = Code zeigen (volle Helligkeit), 0 zweimal = Ticket entfernen.
  */
 public class MainActivity extends Activity {
@@ -55,9 +56,9 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
     }
 
-    @Override protected void onResume() { super.onResume(); Punkt.fenster(this); importNew(); load(); if (code.getVisibility() == View.VISIBLE) { Pass p = gewaehlt(); if (p != null) code.make(p); else show(false); } }
+    @Override protected void onResume() { super.onResume(); Punkt.fenster(this); importNew(); load(); postfach(false); if (code.getVisibility() == View.VISIBLE) { Pass p = gewaehlt(); if (p != null) code.make(p); else show(false); } }
 
-    File dir() { File d = new File(getFilesDir(), "passes"); d.mkdirs(); return d; }
+    File dir() { return PdfImport.dir(this); }
 
     /** .pkpass aus Download uebernehmen (ein neueres Deutschlandticket ersetzt das alte gleichen Titels). */
     void importNew() {
@@ -105,7 +106,7 @@ public class MainActivity extends Activity {
             int ok = 0, doppelt = 0;
             for (File f : bs) {
                 if (f.getName().toLowerCase().endsWith(".pdf")) {
-                    int n = pdf(f);
+                    int n = PdfImport.lesen(this, f, PdfImport.titel(f.getName()), false);
                     if (n > 0) ok += n; else if (n < 0) doppelt++;
                     ohne.add(f.getName() + f.lastModified()); // das PDF bleibt liegen, wird aber nicht noch einmal gelesen
                     continue;
@@ -135,49 +136,6 @@ public class MainActivity extends Activity {
             final int n = ok; final boolean da = doppelt > 0;
             runOnUiThread(() -> { arbeitet = false; if (isFinishing()) return; load(); liste.status(n > 0 ? getString(R.string.tickets_imported, n) : getString(da ? R.string.already_there : R.string.no_code_in_image)); });
         }).start();
-    }
-
-    /** Codes aus einem PDF ablegen. Ergebnis: Zahl der neuen Tickets, 0 = kein Code gefunden, -1 = alle schon vorhanden. */
-    int pdf(File f) {
-        if (f.length() > 20_000_000) return 0;
-        java.util.Set<String> da = new java.util.HashSet<>();
-        File[] olds = dir().listFiles();
-        if (olds != null) for (File old : olds) { Pass o = Pass.read(old); if (o != null) da.add(o.message); }
-        int neu = 0, alt = 0;
-        Reise reise = null;
-        try (android.os.ParcelFileDescriptor fd = android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY);
-             android.graphics.pdf.PdfRenderer pdf = new android.graphics.pdf.PdfRenderer(fd)) {
-            for (int i = 0; i < Math.min(4, pdf.getPageCount()); i++) {
-                com.google.zxing.Result r = seite(pdf, i);
-                if (r == null) continue;
-                if (!da.add(r.getText())) { alt++; continue; }
-                if (reise == null) try (FileInputStream in = new FileInputStream(f)) { reise = Reise.lesen(PdfText.lesen(Pass.readAll(in), 4), java.time.LocalDate.now()); }
-                String fmt = r.getBarcodeFormat() == BarcodeFormat.AZTEC ? "PKBarcodeFormatAztec" : "PKBarcodeFormatQR";
-                String datei = f.getName().replaceAll("\\.[A-Za-z]+$", "").replace('_', ' ').trim();
-                if (Pass.ausPdf(new File(dir(), System.currentTimeMillis() + "_p" + i + ".pkpass"), datei, fmt, r.getText(), reise)) neu++;
-            }
-        } catch (Exception | OutOfMemoryError e) { /* kaputt oder mit Kennwort: wie ohne Code */ }
-        return neu > 0 ? neu : alt > 0 ? -1 : 0;
-    }
-
-    /** Eine Seite gross genug rechnen und den Code darauf suchen; reicht der Speicher nicht, kleiner. */
-    static com.google.zxing.Result seite(android.graphics.pdf.PdfRenderer pdf, int i) {
-        for (int w : new int[]{1700, 1100}) {
-            Bitmap b = null;
-            try (android.graphics.pdf.PdfRenderer.Page s = pdf.openPage(i)) {
-                int h = Math.min(2 * w, Math.round(w * (float) s.getHeight() / s.getWidth()));
-                b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-                b.eraseColor(0xffffffff);
-                s.render(b, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-                int[] px = new int[w * h];
-                b.getPixels(px, 0, w, 0, 0, w, h);
-                b.recycle(); b = null;
-                com.google.zxing.Result r = Seite.code(px, w, h);
-                if (r != null) return r;
-            } catch (OutOfMemoryError e) { /* naechste Groesse */ }
-            finally { if (b != null) b.recycle(); }
-        }
-        return null;
     }
 
     /** Strichcode im Bild suchen: erst in voller Groesse, dann halb (grosse Fotos, wenig Speicher). */
@@ -245,6 +203,7 @@ public class MainActivity extends Activity {
         for (Pass p : zeigen) it.add(zeile(p));
         if (!aeltere && !alte.isEmpty()) it.add(new Punkt.Item(getString(R.string.older_tickets), null, AELTERE));
         if (passes.isEmpty()) it.add(new Punkt.Item(getString(R.string.no_tickets), getString(R.string.no_tickets_sub), null));
+        if (!aeltere) it.add(new Punkt.Item(getString(Postfach.da(this) ? R.string.search_mail : R.string.find_in_mail), Postfach.da(this) ? Postfach.adresse(this) : null, POSTFACH));
         // Die Auswahl bleibt auf demselben Ticket, auch wenn ein neues davor einsortiert wird
         Pass vorher = gewaehlt();
         int w = liste.selected();
@@ -273,6 +232,38 @@ public class MainActivity extends Activity {
         return i != null && i.tag instanceof Pass ? (Pass) i.tag : null;
     }
 
+    static final Object POSTFACH = new Object();
+    boolean holt;
+    PostfachSeite seite; // Eingabe von Adresse und App-Passwort, solange sie offen ist
+
+    /** Postfach durchsehen: beim Oeffnen hoechstens alle 15 Minuten und ohne Meldung, wenn nur das Netz fehlt. */
+    void postfach(boolean jetzt) {
+        if (holt || !Postfach.da(this) || !jetzt && System.currentTimeMillis() - Postfach.sp(this).getLong("abruf", 0) < 15 * 60000L) return;
+        holt = true;
+        if (jetzt) liste.status(getString(R.string.searching_mail));
+        new Thread(() -> {
+            final int n = Postfach.abrufen(getApplicationContext());
+            runOnUiThread(() -> {
+                holt = false;
+                if (isFinishing()) return;
+                if (code.getVisibility() != View.VISIBLE) load();
+                if (n > 0) liste.status(getString(R.string.tickets_imported, n));
+                else if (n == Postfach.ABGELEHNT) liste.status(getString(R.string.login_refused));
+                else if (jetzt) liste.status(getString(n == Postfach.NETZ ? R.string.common_no_connection : R.string.no_new_tickets));
+            });
+        }).start();
+    }
+
+    void einrichten(boolean auf) {
+        FrameLayout root = (FrameLayout) liste.getParent();
+        if (seite != null) { seite.tastaturWeg(); root.removeView(seite); seite = null; }
+        liste.setVisibility(auf ? View.GONE : View.VISIBLE);
+        if (!auf) { liste.requestFocus(); return; }
+        seite = new PostfachSeite(this, () -> { einrichten(false); load(); postfach(true); });
+        root.addView(seite);
+        seite.start();
+    }
+
     void show(boolean c) {
         code.setVisibility(c ? View.VISIBLE : View.GONE);
         liste.setVisibility(c ? View.GONE : View.VISIBLE);
@@ -284,6 +275,10 @@ public class MainActivity extends Activity {
     }
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
+        if (seite != null) {
+            if (c == KeyEvent.KEYCODE_BACK) { einrichten(false); return true; }
+            return super.onKeyDown(c, e);
+        }
         if (code.getVisibility() == View.VISIBLE) {
             if (c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) { show(false); return true; }
             return super.onKeyDown(c, e);
@@ -295,8 +290,14 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
                 if (gewaehlt() != null) show(true);
                 else if (liste.current() != null && liste.current().tag == AELTERE) { aeltere = true; load(); }
+                else if (liste.current() != null && liste.current().tag == POSTFACH) { if (Postfach.da(this)) postfach(true); else einrichten(true); }
                 return true;
             case KeyEvent.KEYCODE_0:
+                if (gewaehlt() == null && liste.current() != null && liste.current().tag == POSTFACH && Postfach.da(this)) {
+                    if (confirm) { Postfach.weg(this); confirm = false; load(); liste.status(getString(R.string.removed)); }
+                    else { confirm = true; liste.status(getString(R.string.again_0_to_remove)); }
+                    return true;
+                }
                 if (gewaehlt() == null) return true;
                 if (confirm) { gewaehlt().file.delete(); confirm = false; liste.status(getString(R.string.removed)); load(); }
                 else { confirm = true; liste.status(getString(R.string.again_0_to_remove)); }

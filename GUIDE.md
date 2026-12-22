@@ -96,6 +96,8 @@ OK start/pause/continue · 4/6 breathing pace or time · 0 twice ends · Back: l
 ## Tickets and Codes
 OK: ticket big and bright · 0 twice removes · put new tickets (.pkpass, PDF, screenshot) or codes (codes.txt) into the Download folder
 
+Train tickets from mail: Tickets › “Find in mail”, enter address and app password (or on the computer in the assistant). The app looks for Deutsche Bahn mails with a PDF ticket when opened and four times a day; it only reads, changes nothing and leaves mails unread. 0 twice on “Search mail” removes the account.
+
 BahnCard 25/50: put the substitute PDF from your bahn.de account there (BahnCard → Details → “Ersatzdokument anzeigen”). Trips older than 14 days move to “Older tickets”; nothing is deleted.
 
 ## Claude
