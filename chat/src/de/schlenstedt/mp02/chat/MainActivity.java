@@ -356,6 +356,19 @@ public class MainActivity extends Activity {
         ladeListe();
     }
 
+    /** Eine Seite holen. Leere Seiten mit Weiter-Token (nur Reaktionen im Verlauf) ueberspringen. */
+    JSONObject seite(Gw g, String r, String v) throws Exception {
+        JSONObject o = g.nachrichten(r, v);
+        for (int i = 0; i < 20 && r.equals(raum); i++) {
+            JSONArray a = o.optJSONArray("messages");
+            String weiter = o.optString("before", "");
+            if ((a != null && a.length() > 0) || weiter.isEmpty() || weiter.equals(v)) break;
+            v = weiter;
+            o = g.nachrichten(r, v);
+        }
+        return o;
+    }
+
     /** Neueste Nachrichten holen (ersetzt den Faden; aeltere bleiben ueber 'vorher' erreichbar). */
     void ladeFaden(final boolean erstesMal) {
         final String r = raum;
@@ -363,7 +376,7 @@ public class MainActivity extends Activity {
         if (r == null || g == null) return;
         bg.execute(() -> {
             try {
-                JSONObject o = g.nachrichten(r, null);
+                JSONObject o = seite(g, r, null);
                 final List<Faden.B> l = bloecke(o.optJSONArray("messages"));
                 final String weiter = o.optString("before", "");
                 // gelesen vermerken (letzte Nachricht)
@@ -397,7 +410,7 @@ public class MainActivity extends Activity {
         melde(getString(R.string.loading));
         bg.execute(() -> {
             try {
-                JSONObject o = g.nachrichten(r, v);
+                JSONObject o = seite(g, r, v);
                 final List<Faden.B> l = bloecke(o.optJSONArray("messages"));
                 final String weiter = o.optString("before", "");
                 runOnUiThread(() -> {
@@ -406,7 +419,7 @@ public class MainActivity extends Activity {
                     nachrichten.addAll(0, l);
                     vorher = weiter;
                     fadenView.set(raumName, new ArrayList<>(nachrichten), Math.max(0, l.size() - 1));
-                    if (l.isEmpty()) melde(getString(R.string.start_of_chat));
+                    if (l.isEmpty()) melde(getString(weiter.isEmpty() ? R.string.start_of_chat : R.string.loading));
                 });
             } catch (Exception e) { runOnUiThread(() -> { laedtAelter = false; fehler(e); }); }
         });
