@@ -32,7 +32,7 @@ Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extra
 | Startbildschirm, Telefon, Kontakte, Nachrichten, Wecker, Notizen, Rechner im Punkt-Design | ✓ | ✓ |
 | Satz | Punkts eigener (320×240) | skaliert, Auswahl auf dem Goldenen Schnitt |
 | Statusbalken (Uhrzeit, WLAN, Empfang, Akku) | Punkts Statusmenü | ✓ seit 2.1.1 |
-| Ruhebildschirm mit Zahl im Kreis, Weckerglocke, wahlweise Wetter / Weltuhr | Punkts Aufbau | ✓ seit 2.1.1 |
+| Ruhebildschirm mit Weckerglocke, wahlweise Wetter / Weltuhr | Punkts Aufbau | ✓ seit 2.1.1 |
 | Chat mit offener Leitung, Rauschfilter, Kontakte in Chat/Kalender/Karte | ✓ seit 2.1 | ✓ seit 2.1 |
 | Farben (Grün / Schwarz / Hell, Signalfarbe) | ✓ | ✓ |
 | Entsperren im Assistenten (experimentell) | ✓ seit 2.0.3 | nicht nötig |

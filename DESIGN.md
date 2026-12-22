@@ -14,7 +14,10 @@ came out of that comparison. They apply to the rebuilt stock apps and to kuckuck
    right end of the line, or in a white line above the selected one.
 6. **Signs instead of words** where the original uses signs: an arrow for incoming / outgoing / missed, a number in a
    circle for unread, a hairline between commands and content.
-   A selectable row ends in a tick box. A choice list opens on the value that is set, under a white title.
+   A selectable row ends in a circle, a ring when off and filled when on (14 across, stroke 2, as in the original; its
+   files are called “checkbox” but show circles). A choice list opens on the value that is set, under a white title.
+   The number of unread messages stands in an outlined circle at the right end of the row; on the idle screen the
+   number is part of the sentence.
 7. **Numbers are set large:** time, timer, volume, brightness as big digits, not as a list.
 8. **Confirmations** stand on a grey ground: the question small and white, “No” large, “Yes” below.
 9. **Status lives in two places only:** the idle screen and the status menu (key up). Apps show no clock and no battery.
@@ -23,8 +26,7 @@ came out of that comparison. They apply to the rebuilt stock apps and to kuckuck
 
 **kuckuck's own design (opt-in).** The rules above are the default. Level 3 of the installer and Settings › Display ›
 Design offer kuckuck's own language of dots instead, as one choice and with any signal colour, white included:
-a dot to the left of a waiting notification, a circle instead of the tick box (a ring when off, filled when on; choice
-lists mark the value that is set), and a row of dots for a level (brightness, warmth, volume).
+a dot to the left of a waiting notification and a row of dots for a level (brightness, warmth, volume).
 
 Colours: ground `#000e00`, selected white, the rest white at 50 %.
 

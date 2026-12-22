@@ -233,8 +233,8 @@ fi
 
 if [ "$STUFE" = 3 ]; then
   schritt "$(tx "Extras" "Extras")"
-  tx "  Gestaltung: 0 wie Punkt, 1 kuckuck mit Punkten (Punkt vor Benachrichtigungen, Kreise statt Kaestchen, Punktreihen)" \
-     "  Design: 0 like Punkt, 1 kuckuck with dots (dot before notifications, circles instead of tick boxes, rows of dots)"
+  tx "  Gestaltung: 0 wie Punkt, 1 kuckuck mit Punkten (Punkt vor Benachrichtigungen, Punktreihen fuer Helligkeit und Lautstaerke)" \
+     "  Design: 0 like Punkt, 1 kuckuck with dots (dot before notifications, rows of dots for brightness and volume)"
   read -r -p "  [0/1, Enter = 0]: " fg; case "${fg:-0}" in 0|1) adb shell settings put global mp02_ruhe_signal "${fg:-0}" </dev/null ;; esac
   tx "  Signalfarbe (zeigt nur an, dass etwas laeuft): 0 weiss, 1 Bernstein, 2 Gruen, 3 Blau" \
      "  Signal colour (only shows that something is running): 0 white, 1 amber, 2 green, 3 blue"

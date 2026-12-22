@@ -37,7 +37,7 @@ again with `deinstallieren.sh`. Optional system repair and unlocking: MP02 only,
 | Home, Phone, Contacts, Messages, Alarms, Notes, Calculator in Punkt's design | ✓ | ✓ |
 | Layout | Punkt's own (320×240) | scaled, selection on the golden section |
 | Status bar (time, Wi-Fi, signal, battery) | Punkt's status menu | ✓ since 2.1.1 |
-| Idle screen with count in a circle, alarm bell, optional weather / world clock | Punkt's layout | ✓ since 2.1.1 |
+| Idle screen with alarm bell, optional weather / world clock | Punkt's layout | ✓ since 2.1.1 |
 | Chat open line, noise filter, contacts in Chat/Calendar/Maps | ✓ since 2.1 | ✓ since 2.1 |
 | Colours (green / black / light, signal colour) | ✓ | ✓ |
 | Unlocking in the assistant (experimental) | ✓ since 2.0.3 | not needed |

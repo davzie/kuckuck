@@ -436,7 +436,7 @@ on einstellungen()
 	try
 		set arten to {my tx("Wie Punkt", "Like Punkt"), my tx("kuckuck, mit Punkten", "kuckuck, with dots")}
 		activate
-		set d to choose from list arten with title appTitel with prompt my tx("Gestaltung" & linefeed & "Mit Punkten: ein Punkt links vor Benachrichtigungen, Kreise statt Kästchen, Punktreihen für Helligkeit und Lautstärke.", "Design" & linefeed & "With dots: a dot to the left of notifications, circles instead of tick boxes, rows of dots for brightness and volume.") default items {item 1 of arten} OK button name my tx("Weiter", "Continue") cancel button name my tx("Überspringen", "Skip")
+		set d to choose from list arten with title appTitel with prompt my tx("Gestaltung" & linefeed & "Mit Punkten: ein Punkt links vor Benachrichtigungen, Punktreihen für Helligkeit und Lautstärke.", "Design" & linefeed & "With dots: a dot to the left of notifications, rows of dots for brightness and volume.") default items {item 1 of arten} OK button name my tx("Weiter", "Continue") cancel button name my tx("Überspringen", "Skip")
 		if d is not false then
 			set nr to 0
 			if (item 1 of d) is (item 2 of arten) then set nr to 1

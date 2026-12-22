@@ -26,7 +26,7 @@ public final class Punkt {
     public static final int[] AKZENTE = {0xffffffff, 0xffef9f27, 0xff97c459, 0xff85b7eb};
     public static int AKZENT = 0xffffffff;
     /** Gestaltung (Installer Stufe 3, Einstellungen › Anzeige): 0 = wie Punkt (Standard), 1 = kuckucks eigene mit Punkten:
-     *  Signalpunkt links vor Benachrichtigungen, Auswahlkreise, Punktskala. Unabhaengig von der Signalfarbe.
+     *  Signalpunkt links vor Benachrichtigungen, Punktskala. Unabhaengig von der Signalfarbe. Auswahlkreise gibt es immer, auch Punkt hat sie.
      *  Der Schluessel heisst noch nach dem alten Schalter „Hinweise: Signalpunkt“, damit dessen Wert gilt. */
     public static final String GESTALTUNG = "mp02_ruhe_signal";
     private static boolean mitPunkten;
@@ -355,7 +355,7 @@ public final class Punkt {
         // steht ueber ihr eine weisse Zeile (Pfeil, „Heute um 19:56“, Anzahl im Kreis).
         public String ueber, rechts;
         public int pfeil, kreis;
-        /** Auswahlzeichen rechts (Kaestchen, in der Gestaltung mit Punkten ein Kreis): 0 = keins, 1 = leer, 2 = ausgewaehlt. */
+        /** Auswahlkreis rechts, wie bei Punkt: 0 = keiner, 1 = leer, 2 = ausgewaehlt. */
         public int haken;
         /** Eingabefeld: ist die Zeile gewaehlt, zeichnet die App dort ein Textfeld (Text bleibt leer). */
         public boolean feld;
@@ -697,7 +697,7 @@ public final class Punkt {
         }
     }
 
-    /** Auswahlzeichen 16 x 16 rechts in der Zeile (siehe Zeichen.haken). */
+    /** Auswahlkreis rechts in der Zeile (siehe Zeichen.haken). */
     static void haken(Canvas c, Paint p, float w, float mitte, int art, float k) { Zeichen.haken(c, p, w, mitte, art, k); }
 
     /** Schwarz wie Punkts Uhr-Eingaben und Stoppuhr (am MP02 gemessen). */

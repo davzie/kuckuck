@@ -786,15 +786,10 @@ public class Start extends Activity {
                 hinweis = Wahl.name(Start.this, s.getPackageName()) + ": " + Meldungen.titel(s);
             }
             if (hinweis != null) {
-                // andere Telefone, wie Punkt: die Anzahl im Kreis vor der Zeile (statt Zahl im Text); wahlweise unser Signalpunkt
-                if (!Punkt.MP02 && !Punkt.mitPunkten()) {
-                    String t = hinweis.replaceFirst("^\\d+\\s*", ""); if (!t.isEmpty()) t = Character.toUpperCase(t.charAt(0)) + t.substring(1);
-                    z.add(Ruhe.Zeile.anzahl(wartend(), t));
-                } else {
-                    Ruhe.Zeile h = new Ruhe.Zeile(hinweis);
-                    h.punkt = Punkt.mitPunkten();   // der Punkt in der Signalfarbe links davor, auch auf dem MP02
-                    z.add(h);
-                }
+                // wie Punkt (notification_summy): nur Text, die Zahl steht im Satz; mit Punkten: der Punkt in der Signalfarbe links davor
+                Ruhe.Zeile h = new Ruhe.Zeile(hinweis);
+                h.punkt = Punkt.mitPunkten();
+                z.add(h);
             }
             String n = netzHinweis();
             if (n != null) z.add(new Ruhe.Zeile(n));

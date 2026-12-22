@@ -21,14 +21,11 @@ public class Ruhe extends Schirm {
     /** Eine Zeile unter der Uhr; davor hoechstens ein Zeichen. */
     public static final class Zeile {
         public final String text;
-        /** Anzahl im Kreis davor (verpasste Anrufe, neue Nachrichten); 0 = kein Kreis. */
-        public int kreis;
         /** Glocke davor (naechster Wecker). */
         public boolean glocke;
         /** Zustandspunkt davor (andere Telefone, Einstellung „Signalpunkt“). */
         public boolean punkt;
         public Zeile(String text) { this.text = text; }
-        public static Zeile anzahl(int n, String text) { Zeile z = new Zeile(text); z.kreis = n; return z; }
         public static Zeile wecker(String zeit) { Zeile z = new Zeile(zeit); z.glocke = true; return z; }
     }
 
@@ -96,7 +93,6 @@ public class Ruhe extends Schirm {
         for (Zeile z : zeilen()) {
             if (y > unten - 4 * k) break;
             if (z.glocke) Zeichen.glocke(c, p, Punkt.FOCUS_X, y, Punkt.ROW_T * k);
-            else if (z.kreis > 0) Zeichen.kreisRuhe(c, p, Punkt.FOCUS_X - 4 * k, y, Punkt.ROW_T * k, z.kreis, k);
             else if (z.punkt) Zeichen.punkt(c, p, Punkt.FOCUS_X, y, Punkt.ROW_T * k, k);
             c.drawText(Punkt.fit(p, z.text, getWidth() - Punkt.ROW_X - Punkt.FOCUS_X), Punkt.ROW_X, y, p);
             y += Punkt.ROW_H * k;

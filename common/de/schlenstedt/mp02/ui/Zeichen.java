@@ -16,7 +16,7 @@ public final class Zeichen {
 
     /** Arten der Pfeile: eingehend (nach rechts unten), ausgehend (nach rechts oben), verpasst (Knick). */
     public static final int EIN = 1, AUS = 2, VERPASST = 3;
-    /** Auswahlzeichen: leer oder ausgewaehlt. */
+    /** Auswahlkreis: leer oder ausgewaehlt. */
     public static final int LEER = 1, AN = 2;
 
     /** Pfeil im Kasten s x s, Unterkante = Grundlinie. Strich 1,7, eckige Enden. */
@@ -30,27 +30,18 @@ public final class Zeichen {
         p.setStyle(st); p.setStrokeWidth(sw); p.setStrokeCap(cap);
     }
 
-    /** Auswahlzeichen 16 x 16 rechts in der Zeile (x = w - 28), Mitte bei mitte. art LEER oder AN.
-     *  Wie Punkt: Kaestchen (leer, angehakt); in der Gestaltung mit Punkten (Punkt.mitPunkten) Ring und gefuellter Kreis.
-     *  Entscheidung Moritz 22.12.2026, siehe DESIGN.md, Regel 6. */
+    /** Auswahlkreis rechts in der Zeile, Mitte bei x = w - 20 und mitte: LEER = Ring, AN = gefuellt.
+     *  Wie bei Punkt, an dessen Bildern normal_checkbox/checked_checkbox gemessen: Durchmesser 14 im Feld 16 x 16, Strich 2.
+     *  (Die Dateien heissen dort „checkbox“, zeigen aber Kreise; ein Kaestchen mit Haken gibt es bei Punkt nicht.) */
     public static void haken(Canvas c, Paint p, float w, float mitte, int art, float k) {
         Paint.Style st = p.getStyle(); float sw = p.getStrokeWidth();
-        float s = 16 * k, x = w - 28 * k, cx = x + s / 2;
-        if (!Punkt.mitPunkten()) {
-            float o = mitte - s / 2;
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * k);
-            c.drawRect(x, o, x + s, o + s, p);
-            if (art == AN) {
-                p.setStrokeWidth(2f * k);
-                c.drawLine(x + 3.5f * k, o + 8.5f * k, x + 6.8f * k, o + 12 * k, p);
-                c.drawLine(x + 6.8f * k, o + 12 * k, x + 12.8f * k, o + 4.5f * k, p);
-            }
-        } else if (art == AN) {
+        float cx = w - 20 * k, r = 7 * k;
+        if (art == AN) {
             p.setStyle(Paint.Style.FILL);
-            c.drawCircle(cx, mitte, s / 2, p);
+            c.drawCircle(cx, mitte, r, p);
         } else {
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * k);
-            c.drawCircle(cx, mitte, s / 2 - 0.75f * k, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * k);
+            c.drawCircle(cx, mitte, r - k, p);
         }
         p.setStyle(st); p.setStrokeWidth(sw);
     }
@@ -64,16 +55,6 @@ public final class Zeichen {
         String z = String.valueOf(Math.min(99, n)); float r = 10 * k;
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f * k); c.drawCircle(x + r, grund - 8 * k, r, p);
         p.setStyle(Paint.Style.FILL); p.setTextSize(14 * k); c.drawText(z, x + r - p.measureText(z) / 2, grund - 3 * k, p);
-        p.setStyle(st); p.setStrokeWidth(sw); p.setTextSize(ts);
-    }
-
-    /** Anzahl im Kreis auf dem Ruhebildschirm (Punkts Muster): Kreis aus der Zeilenhoehe h, Strich 1,5, Zahl 16 (zweistellig 85 %). */
-    public static void kreisRuhe(Canvas c, Paint p, float x, float grund, float h, int n, float k) {
-        Paint.Style st = p.getStyle(); float sw = p.getStrokeWidth(), ts = p.getTextSize();
-        String z = String.valueOf(n); float r = h * 0.42f, my = grund - h * 0.34f;
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * k); c.drawCircle(x + r, my, r - k, p);
-        p.setStyle(Paint.Style.FILL); p.setTextSize(16 * k * (z.length() > 1 ? 0.85f : 1));
-        c.drawText(z, x + r - p.measureText(z) / 2, my + p.getTextSize() * 0.36f, p);
         p.setStyle(st); p.setStrokeWidth(sw); p.setTextSize(ts);
     }
 
