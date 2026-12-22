@@ -59,6 +59,21 @@ public class Tasten extends AccessibilityService {
         @Override public void onReceive(Context c, Intent i) { Hell.auto(c); if (Warm.modus(c) == 2) Warm.auto(c); }
     };
 
+    /** MP02: Anzeige bleibt im Hochformat. Schaltet etwas das Mitdrehen ein, geht es sofort wieder aus. */
+    private final android.database.ContentObserver drehung = new android.database.ContentObserver(new android.os.Handler()) {
+        @Override public void onChange(boolean selbst) { hochformat(); }
+    };
+    private void hochformat() {
+        if (!de.schlenstedt.mp02.ui.Punkt.MP02) return;
+        try {
+            android.content.ContentResolver r = getContentResolver();
+            if (android.provider.Settings.System.getInt(r, android.provider.Settings.System.ACCELEROMETER_ROTATION, 0) != 0)
+                android.provider.Settings.System.putInt(r, android.provider.Settings.System.ACCELEROMETER_ROTATION, 0);
+            if (android.provider.Settings.System.getInt(r, android.provider.Settings.System.USER_ROTATION, 0) != 0)
+                android.provider.Settings.System.putInt(r, android.provider.Settings.System.USER_ROTATION, 0);
+        } catch (Exception ignored) { } // Recht zum Aendern fehlt
+    }
+
     private Ohr ohr;
     private Annehmen heben;
     private volatile boolean ringing, offhook;
@@ -90,6 +105,9 @@ public class Tasten extends AccessibilityService {
         Uhrzeit.start(this);
         registerReceiver(akku, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         registerReceiver(an, new IntentFilter(Intent.ACTION_SCREEN_ON));
+        for (String s : new String[]{android.provider.Settings.System.ACCELEROMETER_ROTATION, android.provider.Settings.System.USER_ROTATION})
+            getContentResolver().registerContentObserver(android.provider.Settings.System.getUriFor(s), false, drehung);
+        hochformat();
         ohr = new Ohr(this);
         heben = new Annehmen(this);
         Vorwecker.plan(this);
@@ -117,6 +135,7 @@ public class Tasten extends AccessibilityService {
     @Override public void onDestroy() {
         try { unregisterReceiver(akku); } catch (Exception ignored) { }
         try { unregisterReceiver(an); } catch (Exception ignored) { }
+        getContentResolver().unregisterContentObserver(drehung);
         try { ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).listen(anruf, android.telephony.PhoneStateListener.LISTEN_NONE); } catch (Exception ignored) { }
         if (ohr != null) ohr.stop();
         if (heben != null) heben.aus(); // Bewegungssensor nicht weiterlaufen lassen
