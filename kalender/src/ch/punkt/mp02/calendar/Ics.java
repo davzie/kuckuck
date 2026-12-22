@@ -199,7 +199,7 @@ final class Ics {
         }
     }
 
-    private static long dur(String d) {
+    static long dur(String d) {
         long ms = 0, n = 0;
         for (char ch : d.toCharArray()) {
             if (Character.isDigit(ch)) { n = n * 10 + (ch - '0'); continue; }

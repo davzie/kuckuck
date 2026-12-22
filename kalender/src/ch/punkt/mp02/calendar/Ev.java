@@ -12,6 +12,22 @@ final class Ev implements Comparable<Ev> {
     // Nur aus Androids Kalenderspeicher (Agenda): Termin-ID, Kalender, Serie, darf geaendert werden
     long id = -1, calId = -1;
     boolean serie, schreibbar;
+    // Nur aus der eigenen iCloud-Anmeldung (Sync): Adresse des Termins auf dem Server, Kalender, Gaeste eingeladen
+    String href = "", kal = "";
+    boolean gaeste;
+    static final int KEINE = Integer.MIN_VALUE;
+
+    /** Die Erinnerung, die das Formular zeigt und aendert: Minuten vor Beginn, negativ = danach, KEINE = ohne. */
+    int erinnerung() {
+        if (rems.length == 0) return rem < 0 ? KEINE : rem;
+        for (int m : rems) if (m >= 0) return m;
+        return rems[rems.length - 1];
+    }
+
+    void erinnerung(int min) {
+        rem = min == KEINE || min < 0 ? -1 : min;
+        rems = min == KEINE ? new int[0] : new int[]{min};
+    }
 
     /** Zeitpunkte aller Erinnerungen dieses Termins. */
     long[] erinnerungen() {
@@ -37,6 +53,7 @@ final class Ev implements Comparable<Ev> {
         for (int x : rems) m.put(x);
         o.put("m", m);
         if (!note.isEmpty()) o.put("n", note);
+        if (!href.isEmpty()) { o.put("h", href); o.put("k", kal); o.put("w", serie); o.put("g", gaeste); }
         return o;
     }
 
@@ -44,6 +61,7 @@ final class Ev implements Comparable<Ev> {
         Ev e = new Ev();
         e.start = o.optLong("s"); e.end = o.optLong("e"); e.allDay = o.optBoolean("a");
         e.title = o.optString("t"); e.location = o.optString("l"); e.cal = o.optString("c"); e.uid = o.optString("u"); e.note = o.optString("n"); e.rem = o.optInt("r", -1);
+        e.href = o.optString("h"); e.kal = o.optString("k"); e.serie = o.optBoolean("w"); e.gaeste = o.optBoolean("g");
         org.json.JSONArray m = o.optJSONArray("m");
         if (m != null) { e.rems = new int[m.length()]; for (int i = 0; i < e.rems.length; i++) e.rems[i] = m.optInt(i); }
         return e;

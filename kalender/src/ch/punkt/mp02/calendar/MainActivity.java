@@ -43,15 +43,20 @@ public class MainActivity extends Activity {
     private MonthView month;
     private DayView day;
     private View setup;
-    private int mode; // 0 Monat, 1 Tag, 2 Einrichtung, 3 Aktionen zum Termin, 4 Formular, 5 Loeschen bestaetigen
+    private int mode; // 0 Monat, 1 Tag, 2 Einrichtung, 3 Aktionen zum Termin, 4 Formular, 5 Loeschen bestaetigen, 6 Aenderungen verwerfen?
     private volatile boolean syncing;
     private String status = "";
-    // Bearbeiten (nur mit Androids Kalenderspeicher, siehe Agenda)
+    // Bearbeiten: in Androids Kalenderspeicher (Agenda) oder direkt bei iCloud (Schreiben)
     private Punkt.Liste aktionen;
-    private Ev offen;                  // Termin in Aktionen/Formular; id < 0 = neu
-    private final List<View> felder = new ArrayList<>();
-    private Eingabe fTitel, fDatum, fBeginn, fEnde, fOrt, fErinnerung;
-    private TextView fKalender, fSpeichern, fKopf;
+    private Ev offen;                  // Termin in Aktionen/Formular; null = neu
+    private android.widget.FrameLayout form;
+    private Punkt.Liste fListe;
+    private Eingabe fFeld;             // liegt auf der gewaehlten Zeile, wenn sie eine Eingabe ist
+    private String fTitel, fOrt, fUid, fAnfang, fZeitAnfang;
+    private Calendar fVon, fBis;       // erster und letzter Tag; fBis null = gleicher Tag
+    private int fBeginn, fEnde;        // Minuten seit Mitternacht; fBeginn -1 = ganztaegig
+    private int fErin;                 // Minuten vorher, Ev.KEINE = ohne
+    private boolean fMeldung, schreibt;
     private List<Agenda.Kal> kalender = new ArrayList<>();
     private int kalPos;
     private final android.os.Handler h = new android.os.Handler();
@@ -109,7 +114,7 @@ public class MainActivity extends Activity {
         if (mode == 1) day.aktualisieren();
         refresh();
         long last = Sync.prefs(this).getLong("last", 0);
-        if (mode != 2 && Sync.hasLogin(this) && System.currentTimeMillis() - last > SYNC_AGE) sync(false);
+        if (mode != 2 && !schreibt && Sync.hasLogin(this) && (System.currentTimeMillis() - last > SYNC_AGE || !Sync.kenntKalender(this))) sync(false);
     }
 
     @Override protected void onPause() {
@@ -183,7 +188,7 @@ public class MainActivity extends Activity {
                     @Override public void run() {
                         syncing = false;
                         events = fresh;
-                        status = "";
+                        if (manual) status = "";   // von selbst: eine Meldung auf dem Bildschirm stehen lassen
                         if (mode == 1) day.aktualisieren();
                         boolean anmeldung = err != null && err.equals(getString(R.string.wrong_password));
                         if (anmeldung && (manual || events.isEmpty())) { status = err; show(2); status = ""; }   // sonst bleibt der gespeicherte Kalender nutzbar
@@ -213,14 +218,17 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Formular: hoch/runter/Punkt vor den Feldern abfangen (sonst verbraucht die ScrollView die Pfeile).
-     * Zurueck geht normal weiter: im Feld loescht es ein Zeichen (Punkt-Tastatur), im leeren Feld schliesst es.
+     * Formular: hoch/runter/Punkt vor der Eingabe abfangen. Zurueck geht normal weiter: im Feld loescht es ein Zeichen
+     * (Punkt-Tastatur), im leeren Feld verlaesst es das Formular. Waehrend ein Termin gespeichert wird, ruhen die Tasten.
      */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int c = e.getKeyCode();
+        boolean runter = e.getAction() == KeyEvent.ACTION_DOWN;
+        if (schreibt && c != KeyEvent.KEYCODE_VOLUME_UP && c != KeyEvent.KEYCODE_VOLUME_DOWN) return true;
+        if (mode == 4 && fMeldung) { if (runter) meldungWeg.run(); return true; }   // erste Taste raeumt nur die Meldung weg
         if (mode == 4 && (c == KeyEvent.KEYCODE_DPAD_UP || c == KeyEvent.KEYCODE_DPAD_DOWN
-                || c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER)) {
-            if (e.getAction() == KeyEvent.ACTION_DOWN) formTaste(c);
+                || c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER || c == KeyEvent.KEYCODE_CALL)) {
+            if (runter) formTaste(c);
             return true;
         }
         return super.dispatchKeyEvent(e);
@@ -231,8 +239,8 @@ public class MainActivity extends Activity {
             if (k == KeyEvent.KEYCODE_BACK && Sync.bereit(this)) { show(0); return true; }   // schon eingerichtet: zurueck zum Kalender
             return super.onKeyDown(k, ev);
         }
-        if (mode == 3 || mode == 5) return listenTaste(k) || super.onKeyDown(k, ev);
-        if (mode == 4) return formTaste(k) || super.onKeyDown(k, ev);
+        if (mode == 3 || mode == 5 || mode == 6) return listenTaste(k) || super.onKeyDown(k, ev);
+        if (mode == 4) { if (k == KeyEvent.KEYCODE_BACK) { formVerlassen(); return true; } return super.onKeyDown(k, ev); }
         if (k == KeyEvent.KEYCODE_STAR) { sync(true); return true; }
         if (mode == 1) {
             if (day.key(k)) return true;
@@ -383,7 +391,7 @@ public class MainActivity extends Activity {
                 case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
                     if (plus && pos == list.size()) { formular(null); return true; }
                     if (list.isEmpty()) break;
-                    if (detail && Agenda.aktiv(MainActivity.this)) { zeigeAktionen(list.get(pos)); return true; }
+                    if (detail && (Agenda.aktiv(MainActivity.this) || !list.get(pos).href.isEmpty())) { zeigeAktionen(list.get(pos)); return true; }
                     detail = !detail; oben = 0;
                     break;
                 case KeyEvent.KEYCODE_POUND:
@@ -484,7 +492,7 @@ public class MainActivity extends Activity {
                 p.setTextSize(ZEIT * k);
                 cv.drawText(when(e), X, y + 19 * k, p);
             }
-            return n > passen ? (pos + 1) + "/" + n : null;
+            return list.size() > passen && pos < list.size() ? (pos + 1) + "/" + list.size() : null;   // nur Termine zaehlen
         }
 
         private String einzelheiten(Canvas cv, float w, float h) {
@@ -550,25 +558,35 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ---------------------------------------------------------------- Bearbeiten (Kalenderspeicher)
-    private static final String BEARBEITEN = "bearbeiten", LOESCHEN = "loeschen", NEIN = "nein", JA = "ja";
+    // ---------------------------------------------------------------- Bearbeiten
+    private static final String BEARBEITEN = "bearbeiten", LOESCHEN = "loeschen";
+    private static final String TITEL = "titel", DATUM = "datum", BEGINN = "beginn", ENDE = "ende", BIS = "bis", ORT = "ort",
+        ERINNERUNG = "erinnerung", KALENDER = "kalender", SPEICHERN = "speichern";
 
-    boolean kannAnlegen() { return Agenda.aktiv(this) && Agenda.darfSchreiben(this) && !Agenda.beschreibbar(this).isEmpty(); }
+    /** Kalender, in die eingetragen werden darf: aus Androids Speicher oder ueber die eigene iCloud-Anmeldung. */
+    private List<Agenda.Kal> beschreibbar() {
+        if (Agenda.aktiv(this)) return Agenda.darfSchreiben(this) ? Agenda.beschreibbar(this) : new ArrayList<Agenda.Kal>();
+        return Sync.hasLogin(this) ? Sync.beschreibbar(this) : new ArrayList<Agenda.Kal>();
+    }
+
+    boolean kannAnlegen() { return !beschreibbar().isEmpty(); }
 
     private Punkt.Liste liste() {
         if (aktionen == null) aktionen = new Punkt.Liste(this);
         return aktionen;
     }
 
-    /** Punkt im geoeffneten Termin: Bearbeiten oder Loeschen (Serien und fremde Kalender nur ansehen). */
+    /** Punkt im geoeffneten Termin: Bearbeiten oder Loeschen (Serien, Termine mit Gaesten und fremde Kalender nur ansehen). */
     private void zeigeAktionen(Ev e) {
-        if (e.serie) { status = getString(R.string.ed_series); day.invalidate(); h.postDelayed(this::statusWeg, 4000); return; }
-        if (!e.schreibbar || !Agenda.darfSchreiben(this)) { status = getString(R.string.ed_read_only); day.invalidate(); h.postDelayed(this::statusWeg, 4000); return; }
+        if (e.serie) { melde(getString(R.string.ed_series)); return; }
+        if (e.gaeste) { melde(getString(R.string.ed_guests)); return; }
+        if (!e.schreibbar || (Agenda.aktiv(this) && !Agenda.darfSchreiben(this))) { melde(getString(R.string.ed_read_only)); return; }
         offen = e;
         List<Punkt.Item> it = new ArrayList<>();
         it.add(new Punkt.Item(getString(R.string.ed_edit), null, BEARBEITEN));
         it.add(new Punkt.Item(getString(R.string.ed_delete), null, LOESCHEN));
         Punkt.Liste l = liste();
+        l.status("");
         l.set(it, 0);
         mode = 3;
         setContentView(l);
@@ -578,19 +596,18 @@ public class MainActivity extends Activity {
     /** Meldung kurz allein zeigen, danach wieder den Kalender. */
     private void melde(String s) {
         status = s; refresh();
-        h.removeCallbacks(statusWeg); h.postDelayed(statusWeg, 3000);
+        h.removeCallbacks(statusWeg); h.postDelayed(statusWeg, 4000);
     }
     private final Runnable statusWeg = this::statusWeg;
 
     private void statusWeg() { if (!syncing) { status = ""; refresh(); } }
 
-    private void frageLoeschen() {
-        List<Punkt.Item> it = new ArrayList<>();
-        it.add(new Punkt.Item(getString(R.string.ed_no), null, NEIN));
-        it.add(new Punkt.Item(getString(R.string.ed_yes_delete), offen.title, JA));
+    /** Rueckfrage wie bei Punkt: grauer Grund, Nein zuerst. m = 5 loeschen, 6 Aenderungen verwerfen. */
+    private void frage(int m) {
         Punkt.Liste l = liste();
-        l.set(it, 0);
-        mode = 5;
+        l.status("");
+        l.fragen(getString(m == 5 ? R.string.ed_delete_question : R.string.ed_discard), getString(R.string.ed_no), getString(m == 5 ? R.string.ed_yes_delete : R.string.ed_yes));
+        mode = m;
         setContentView(l);
         l.requestFocus();
     }
@@ -600,169 +617,319 @@ public class MainActivity extends Activity {
         switch (k) {
             case KeyEvent.KEYCODE_DPAD_UP: l.move(-1); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: l.move(1); return true;
-            case KeyEvent.KEYCODE_BACK: zurTagesansicht(offen == null ? 0 : offen.start); return true;
+            case KeyEvent.KEYCODE_BACK:
+                if (mode == 6) formZeigen(); else zurTagesansicht(offen == null ? 0 : offen.start);
+                return true;
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: {
-                Object tag = l.current() == null ? null : l.current().tag;
-                if (BEARBEITEN.equals(tag)) formular(offen);
-                else if (LOESCHEN.equals(tag)) frageLoeschen();
-                else if (NEIN.equals(tag)) zurTagesansicht(offen.start);
-                else if (JA.equals(tag)) {
-                    boolean ok = Agenda.loeschen(this, offen.id);
-                    nachAenderung(ok ? getString(R.string.ed_deleted) : getString(R.string.ed_save_failed), 0);
-                }
+                if (mode == 3) { if (LOESCHEN.equals(l.current().tag)) frage(5); else formular(offen); return true; }
+                boolean ja = l.selected() == 1;
+                if (mode == 6 && !ja) formZeigen();
+                else if (mode == 5 && ja) loeschen();
+                else zurTagesansicht(offen == null ? 0 : offen.start);
                 return true;
             }
             default: return false;
         }
     }
 
-    /** Formular fuer einen neuen (e == null, am gewaehlten Tag) oder vorhandenen Termin. */
+    private void loeschen() {
+        if (Agenda.aktiv(this)) {
+            nachAenderung(getString(Agenda.loeschen(this, offen.id) ? R.string.ed_deleted : R.string.ed_save_failed), 0);
+            return;
+        }
+        final Ev e = offen;
+        schreiben(liste(), getString(R.string.ed_deleting), getString(R.string.ed_deleted), 0, () -> Schreiben.loeschen(this, e));
+    }
+
+    // ---------- Formular ----------
+    /** Neuer Termin (e == null, am gewaehlten Tag) oder ein vorhandener. */
     private void formular(Ev e) {
-        kalender = Agenda.beschreibbar(this);
-        if (kalender.isEmpty() || !Agenda.darfSchreiben(this)) { status = getString(R.string.ed_read_only); refresh(); return; }
+        kalender = beschreibbar();
+        if (kalender.isEmpty()) { melde(getString(R.string.ed_read_only)); return; }
         offen = e;
-        SimpleDateFormat dFmt = new SimpleDateFormat("dd.MM.yyyy", Locale.ROOT), tFmt = new SimpleDateFormat("HH:mm", Locale.ROOT);
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(LinearLayout.VERTICAL);
-        l.setBackgroundColor(Punkt.BG);
-        l.setPadding(16, 4, 16, 8);
-        fKopf = zeile(getString(e == null ? R.string.ed_new_header : R.string.ed_edit_header), false);
-        fKopf.setTextSize(20);
-        l.addView(fKopf);
-        felder.clear();
-        fTitel = feld(l, R.string.ed_f_title, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        fDatum = feld(l, R.string.ed_f_date, InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_DATE);
-        fBeginn = feld(l, R.string.ed_f_start, InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_TIME);
-        fEnde = feld(l, R.string.ed_f_end, InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_TIME);
-        fOrt = feld(l, R.string.ed_f_location, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        fErinnerung = feld(l, R.string.ed_f_reminder, InputType.TYPE_CLASS_NUMBER);
-        fKalender = zeile("", true);
-        l.addView(fKalender); felder.add(fKalender);
-        fSpeichern = zeile(getString(R.string.ed_save), true);
-        l.addView(fSpeichern); felder.add(fSpeichern);
         kalPos = 0;
+        fUid = java.util.UUID.randomUUID().toString().toUpperCase(Locale.ROOT);
+        fBis = null; fBeginn = fEnde = -1;
         if (e == null) {
-            fDatum.setText(dFmt.format(sel.getTime()));
-            fErinnerung.setText("15");
+            fTitel = fOrt = "";
+            fVon = (Calendar) sel.clone();
+            fErin = Ev.KEINE;
         } else {
-            fTitel.setText(e.title);
-            fDatum.setText(dFmt.format(new java.util.Date(e.start)));
-            if (!e.allDay) { fBeginn.setText(tFmt.format(new java.util.Date(e.start))); fEnde.setText(tFmt.format(new java.util.Date(e.end))); }
-            fOrt.setText(e.location);
-            if (e.rem >= 0) fErinnerung.setText(String.valueOf(e.rem));
-            for (int i = 0; i < kalender.size(); i++) if (kalender.get(i).id == e.calId) kalPos = i;
+            fTitel = e.title; fOrt = e.location;
+            fVon = tag(e.start);
+            fErin = e.erinnerung();
+            Calendar letzter = tag(e.allDay ? Math.max(e.start, e.end - 1) : e.end);
+            if (!e.allDay) { fBeginn = minute(e.start); fEnde = minute(e.end); }
+            boolean ueberNacht = !e.allDay && fEnde <= fBeginn && e.end - e.start <= NACHT;
+            if (!letzter.equals(fVon) && !ueberNacht) fBis = letzter;
+            for (int i = 0; i < kalender.size(); i++) if (e.href.isEmpty() ? kalender.get(i).id == e.calId : kalender.get(i).url.equals(e.kal)) kalPos = i;
         }
-        kalenderZeigen();
-        android.widget.ScrollView sv = new android.widget.ScrollView(this);
-        sv.setBackgroundColor(Punkt.BG);
-        sv.addView(l);
+        if (form == null) {
+            form = new android.widget.FrameLayout(this);
+            fListe = new Punkt.Liste(this);
+            fFeld = new Eingabe(this, "").gross();
+            fFeld.setHighlightColor(0xff4a4a4a);   // markiertes Datum: grau statt Androids Farbe
+            form.addView(fListe, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            form.addView(fFeld);
+            fListe.addOnLayoutChangeListener((v, l0, t0, r0, b0, l1, t1, r1, b1) -> { if (b0 - t0 != b1 - t1) fFeld.post(() -> fFeld.aufAuswahl(fListe, 0)); });
+        }
+        fListe.set(zeilen(), 0);
+        fZeitAnfang = zeitStand();
+        fAnfang = formStand();
+        formZeigen();
+    }
+
+    /** Bis zwoelf Stunden darf ein Termin ohne eigenen letzten Tag ueber Mitternacht gehen (22:00 bis 1:00). */
+    private static final long NACHT = 12 * 3600000L;
+
+    private static Calendar tag(long t) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(t);
+        c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
+        return c;
+    }
+
+    private static int minute(long t) { Calendar c = Calendar.getInstance(); c.setTimeInMillis(t); return c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE); }
+
+    private static String uhr(int min) { return min < 0 ? "" : String.format(Locale.ROOT, "%02d:%02d", min / 60, min % 60); }
+
+    private String zeitStand() { return fVon.getTimeInMillis() + "|" + (fBis == null ? 0 : fBis.getTimeInMillis()) + "|" + fBeginn + "|" + fEnde; }
+    private String formStand() { return fTitel + "\n" + fOrt + "\n" + zeitStand() + "|" + fErin + "|" + kalPos; }
+
+    private void formZeigen() {
         mode = 4;
-        setContentView(sv);
-        fokus(0);
+        fMeldung = false;
+        fListe.status("");
+        setContentView(form);
+        feldZeigen();
     }
 
-    private Eingabe feld(LinearLayout l, int hint, int typ) {
-        Eingabe f = new Eingabe(this, getString(hint));
-        f.setInputType(typ);
-        f.setTextSize(16);
-        l.addView(f, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        felder.add(f);
-        return f;
+    private static String datumText(Calendar c, String muster) { return c == null ? "" : new SimpleDateFormat(muster, Locale.getDefault()).format(c.getTime()); }
+
+    private Punkt.Item zeile(String tag, int name, String wert, boolean feld) {
+        Punkt.Item i = new Punkt.Item(wert, null, tag);
+        i.ueber = getString(name); i.zusammen = true; i.feld = feld;
+        if (wert.isEmpty()) i.kurz = i.ueber;
+        return i;
     }
 
-    /** Waehlbare Textzeile (Kalender, Speichern): markiert = hell, sonst gedimmt. */
-    private TextView zeile(String text, boolean waehlbar) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTypeface(font);
-        t.setTextSize(17);
-        t.setTextColor(waehlbar ? Punkt.DIM : Punkt.FG);
-        t.setPadding(4, 10, 4, 10);
-        if (waehlbar) {
-            t.setFocusable(true);
-            t.setDefaultFocusHighlightEnabled(false);
-            t.setOnFocusChangeListener((v, an) -> ((TextView) v).setTextColor(an ? Punkt.FG : Punkt.DIM));
+    private List<Punkt.Item> zeilen() {
+        List<Punkt.Item> l = new ArrayList<>();
+        l.add(zeile(TITEL, R.string.ed_f_title, fTitel, true));
+        l.add(zeile(DATUM, R.string.ed_f_date, datumText(fVon, "EEE dd.MM.yyyy"), true));
+        l.add(zeile(BEGINN, R.string.ed_f_start, fBeginn < 0 ? getString(R.string.ed_all_day) : uhr(fBeginn), true));
+        if (fBeginn >= 0) l.add(zeile(ENDE, R.string.ed_f_end, uhr(fEnde), true));
+        l.add(zeile(BIS, R.string.ed_f_last, datumText(fBis, "EEE dd.MM."), true));
+        l.add(zeile(ORT, R.string.ed_f_location, fOrt, true));
+        l.add(zeile(ERINNERUNG, R.string.ed_f_reminder, erinText(fErin), false));
+        // Bei iCloud bleibt ein Termin in seinem Kalender; umziehen hiesse loeschen und neu anlegen
+        if (kalender.size() > 1 && (offen == null || offen.href.isEmpty())) l.add(zeile(KALENDER, R.string.ed_f_calendar, kalender.get(kalPos).name, false));
+        l.add(new Punkt.Item(getString(R.string.ed_save), null, SPEICHERN));
+        return l;
+    }
+
+    private int[] erinWahl() {
+        java.util.TreeSet<Integer> w = new java.util.TreeSet<>();
+        if (fBeginn >= 0) for (int m : new int[]{0, 5, 10, 15, 30, 60, 120, 1440}) w.add(m);
+        else { if (!Agenda.aktiv(this)) w.add(-540); w.add(900); }   // am Tag oder am Vortag um neun
+        w.add(Ev.KEINE); w.add(fErin);
+        int[] a = new int[w.size()]; int i = 0;
+        for (int m : w) a[i++] = m;
+        return a;
+    }
+
+    private String erinText(int m) {
+        if (m == Ev.KEINE) return getString(R.string.ed_rem_none);
+        if (fBeginn < 0) {
+            int tage = (int) Math.ceil(m / 1440.0);
+            String u = uhr(tage * 1440 - m);
+            return tage <= 0 ? getString(R.string.ed_rem_day, u) : tage == 1 ? getString(R.string.ed_rem_eve, u) : getString(R.string.ed_rem_days_at, tage, u);
         }
-        return t;
+        if (m == 0) return getString(R.string.ed_rem_start);
+        if (m < 0) return getString(R.string.ed_rem_after, -m);
+        if (m % 1440 == 0) return m == 1440 ? getString(R.string.ed_rem_day1) : getString(R.string.ed_rem_days, m / 1440);
+        return m % 60 == 0 ? getString(R.string.ed_rem_h, m / 60) : getString(R.string.ed_rem_min, m);
     }
 
-    private void kalenderZeigen() { fKalender.setText(getString(R.string.ed_f_calendar, kalender.get(kalPos).name)); }
-
-    private int fokusPos() {
-        for (int i = 0; i < felder.size(); i++) if (felder.get(i).hasFocus()) return i;
-        return 0;
+    /** Ist eine Eingabezeile gewaehlt, liegt dort das Textfeld; Datum und Zeit sind markiert, Tippen ersetzt sie. */
+    private void feldZeigen() {
+        Punkt.Item it = fListe.current();
+        if (it == null || !it.feld || fMeldung || schreibt) {
+            fFeld.setVisibility(View.GONE); fFeld.hideKeyboard(); fListe.requestFocus(); return;
+        }
+        String t, hin = ""; int typ = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES;
+        int tagTyp = InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_DATE, zeitTyp = InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_TIME;
+        switch ((String) it.tag) {
+            case TITEL: t = fTitel; break;
+            case ORT: t = fOrt; break;
+            case DATUM: t = datumText(fVon, "dd.MM.yyyy"); typ = tagTyp; break;
+            case BIS: t = datumText(fBis, "dd.MM.yyyy"); typ = tagTyp; hin = getString(R.string.ed_same_day); break;
+            case BEGINN: t = uhr(fBeginn); typ = zeitTyp; hin = getString(R.string.ed_all_day); break;
+            default: t = uhr(fEnde); typ = zeitTyp; break;
+        }
+        fFeld.setInputType(typ);
+        fFeld.setHint(hin);
+        fFeld.setText(t);
+        fFeld.setVisibility(View.VISIBLE);
+        fFeld.aufAuswahl(fListe, 0);
+        fFeld.requestFocus();
+        if (typ == tagTyp || typ == zeitTyp) fFeld.selectAll(); else fFeld.setSelection(t.length());
     }
 
-    private void fokus(int i) {
-        View v = felder.get(Math.max(0, Math.min(felder.size() - 1, i)));
-        v.requestFocus();
-        if (v instanceof Eingabe) ((Eingabe) v).setSelection(((Eingabe) v).getText().length());
-    }
-
-    private boolean formTaste(int k) {
-        int i = fokusPos();
-        switch (k) {
-            case KeyEvent.KEYCODE_BACK: fTitel.hideKeyboard(); zurTagesansicht(offen == null ? 0 : offen.start); return true;
-            case KeyEvent.KEYCODE_DPAD_UP: fokus(i - 1); return true;
-            case KeyEvent.KEYCODE_DPAD_DOWN: fokus(i + 1); return true;
-            case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: {
-                View v = felder.get(i);
-                if (v == fKalender) { kalPos = (kalPos + 1) % kalender.size(); kalenderZeigen(); }
-                else if (v == fSpeichern) speichern();
-                else fokus(i + 1); // Punkt in einem Feld = weiter zum naechsten
-                return true;
+    /** Eingabe der gewaehlten Zeile uebernehmen; false (mit Meldung), wenn sie nicht stimmt. */
+    private boolean uebernehmen() {
+        Punkt.Item it = fListe.current();
+        if (it == null || !it.feld) return true;
+        String t = fFeld.getText().toString().trim();
+        switch ((String) it.tag) {
+            case TITEL: fTitel = t; break;
+            case ORT: fOrt = t; break;
+            case DATUM: {
+                Calendar d = datum(t);
+                if (d == null) { meldung(R.string.ed_bad_date); return false; }
+                if (fBis != null) fBis.add(Calendar.DAY_OF_MONTH, (int) Math.round((d.getTimeInMillis() - fVon.getTimeInMillis()) / 86400000.0));   // die Laenge bleibt
+                fVon = d;
+                break;
             }
-            default: return false;
+            case BIS: {
+                Calendar d = t.isEmpty() ? null : datum(t);
+                if (!t.isEmpty() && d == null) { meldung(R.string.ed_bad_date); return false; }
+                if (d != null && d.before(fVon)) { meldung(R.string.ed_end_before); return false; }
+                fBis = d == null || d.equals(fVon) ? null : d;
+                break;
+            }
+            case BEGINN: {
+                int[] z = t.isEmpty() ? null : zeit(t);
+                if (!t.isEmpty() && z == null) { meldung(R.string.ed_bad_time); return false; }
+                int neu = z == null ? -1 : z[0] * 60 + z[1];
+                if ((neu < 0) != (fBeginn < 0)) {
+                    fEnde = neu < 0 ? -1 : (neu + 60) % 1440;
+                    fErin = neu < 0 ? Ev.KEINE : 15;
+                } else if (neu >= 0 && fEnde >= 0) {   // das Ende wandert mit
+                    int e = fEnde + neu - fBeginn;
+                    if (fBis != null && (e < 0 || e >= 1440)) { fBis.add(Calendar.DAY_OF_MONTH, e < 0 ? -1 : 1); if (!fBis.after(fVon)) fBis = null; }
+                    fEnde = (e + 1440) % 1440;
+                }
+                fBeginn = neu;
+                break;
+            }
+            default: {
+                int[] z = t.isEmpty() ? null : zeit(t);
+                if (!t.isEmpty() && z == null) { meldung(R.string.ed_bad_time); return false; }
+                fEnde = z == null ? (fBeginn + 60) % 1440 : z[0] * 60 + z[1];   // ohne Ende: eine Stunde
+            }
+        }
+        fListe.auffrischen(zeilen());
+        return true;
+    }
+
+    private void formTaste(int k) {
+        Object tag = fListe.current() == null ? null : fListe.current().tag;
+        switch (k) {
+            case KeyEvent.KEYCODE_DPAD_UP: if (uebernehmen() && fListe.move(-1)) feldZeigen(); break;
+            case KeyEvent.KEYCODE_DPAD_DOWN: if (uebernehmen() && fListe.move(1)) feldZeigen(); break;
+            case KeyEvent.KEYCODE_CALL: if (uebernehmen()) speichern(); break;   // Anruftaste speichert wie bei Punkt
+            default:
+                if (SPEICHERN.equals(tag)) speichern();
+                else if (KALENDER.equals(tag)) { kalPos = (kalPos + 1) % kalender.size(); fListe.auffrischen(zeilen()); }
+                else if (ERINNERUNG.equals(tag)) {
+                    int[] w = erinWahl(); int i = 0;
+                    while (w[i] != fErin) i++;
+                    fErin = w[(i + 1) % w.length];
+                    fListe.auffrischen(zeilen());
+                } else if (uebernehmen() && fListe.move(1)) feldZeigen();   // Punkt in einem Feld = weiter
         }
     }
 
-    private void meldung(String s) { fKopf.setText(s); fKopf.setTextColor(Punkt.FG); }
+    /** Zurueck im Formular: ungespeicherte Aenderungen erst nach Rueckfrage verwerfen. */
+    private void formVerlassen() {
+        Punkt.Item it = fListe.current();
+        if (it != null && it.feld) {
+            String t = fFeld.getText().toString().trim();
+            if (TITEL.equals(it.tag)) fTitel = t; else if (ORT.equals(it.tag)) fOrt = t;
+        }
+        fFeld.hideKeyboard();
+        if (formStand().equals(fAnfang)) zurTagesansicht(offen == null ? 0 : offen.start); else { fListe.auffrischen(zeilen()); frage(6); }
+    }
+
+    private final Runnable meldungWeg = () -> { if (fMeldung && !schreibt) { fMeldung = false; fListe.status(""); if (mode == 4) feldZeigen(); } };
+
+    /** Meldung allein und mittig; danach (oder mit der naechsten Taste) steht wieder dieselbe Zeile da. */
+    private void meldung(String s) {
+        fMeldung = true;
+        feldZeigen();
+        fListe.status(s);
+        h.removeCallbacks(meldungWeg); h.postDelayed(meldungWeg, Punkt.Liste.HINWEIS_MS);
+    }
+    private void meldung(int s) { meldung(getString(s)); }
+
+    private void waehle(String tag) {
+        for (int i = 0; i < zeilen().size(); i++) if (tag.equals(zeilen().get(i).tag)) fListe.move(i - fListe.selected());
+    }
 
     private void speichern() {
-        fTitel.hideKeyboard();
-        Calendar tag = datum(fDatum.getText().toString());
-        if (tag == null) { meldung(getString(R.string.ed_bad_date)); fokus(1); return; }
-        String b = fBeginn.getText().toString().trim(), en = fEnde.getText().toString().trim();
-        Ev e = new Ev();
+        if (fTitel.isEmpty()) { waehle(TITEL); meldung(R.string.ed_no_title); return; }
+        final Ev e = new Ev();
+        e.title = fTitel; e.location = fOrt; e.allDay = fBeginn < 0; e.erinnerung(fErin);
         if (offen != null) { e.id = offen.id; e.calId = offen.calId; }
-        e.title = fTitel.getText().toString().trim();
-        e.location = fOrt.getText().toString().trim();
-        String r = fErinnerung.getText().toString().trim();
-        try { e.rem = r.isEmpty() ? -1 : Math.max(0, Integer.parseInt(r)); } catch (NumberFormatException x) { e.rem = -1; }
-        if (b.isEmpty()) {
-            // ganztags; ein mehrtaegiger Termin behaelt beim Bearbeiten seine Laenge
-            e.allDay = true;
-            e.start = tag.getTimeInMillis();
-            int tage = 1;
-            if (offen != null && offen.allDay) tage = (int) Math.max(1, Math.round((offen.end - offen.start) / 86400000.0));
-            Calendar ende = (Calendar) tag.clone(); ende.add(Calendar.DAY_OF_MONTH, tage);
-            e.end = ende.getTimeInMillis();
-        } else {
-            int[] von = zeit(b), bis = en.isEmpty() ? null : zeit(en);
-            if (von == null) { meldung(getString(R.string.ed_bad_time)); fokus(2); return; }
-            if (!en.isEmpty() && bis == null) { meldung(getString(R.string.ed_bad_time)); fokus(3); return; }
-            Calendar s = (Calendar) tag.clone(); s.set(Calendar.HOUR_OF_DAY, von[0]); s.set(Calendar.MINUTE, von[1]);
-            e.start = s.getTimeInMillis();
-            if (bis == null) e.end = e.start + 3600000L; // ohne Ende: eine Stunde
+        if (offen != null && zeitStand().equals(fZeitAnfang)) { e.start = offen.start; e.end = offen.end; }   // unveraendert, auch Sekunden
+        else {
+            Calendar bis = (Calendar) (fBis == null ? fVon : fBis).clone(), von = (Calendar) fVon.clone();
+            if (e.allDay) bis.add(Calendar.DAY_OF_MONTH, 1);
             else {
-                Calendar t = (Calendar) tag.clone(); t.set(Calendar.HOUR_OF_DAY, bis[0]); t.set(Calendar.MINUTE, bis[1]);
-                e.end = t.getTimeInMillis();
-                if (e.end <= e.start) { meldung(getString(R.string.ed_end_before)); fokus(3); return; }
+                von.set(Calendar.HOUR_OF_DAY, fBeginn / 60); von.set(Calendar.MINUTE, fBeginn % 60);
+                bis.set(Calendar.HOUR_OF_DAY, fEnde / 60); bis.set(Calendar.MINUTE, fEnde % 60);
+                if (fBis == null && fEnde <= fBeginn) {   // ueber Mitternacht
+                    bis.add(Calendar.DAY_OF_MONTH, 1);
+                    if (bis.getTimeInMillis() - von.getTimeInMillis() > NACHT) { waehle(ENDE); meldung(R.string.ed_end_before); return; }
+                }
             }
+            e.start = von.getTimeInMillis(); e.end = bis.getTimeInMillis();
         }
-        long id = Agenda.speichern(this, e, kalender.get(kalPos).id);
-        sel = (Calendar) tag.clone();
-        nachAenderung(getString(id >= 0 ? R.string.ed_saved : R.string.ed_save_failed), e.start);
+        final Agenda.Kal kal = kalender.get(kalPos);
+        sel = (Calendar) fVon.clone();
+        if (Agenda.aktiv(this)) {
+            nachAenderung(getString(Agenda.speichern(this, e, kal.id) >= 0 ? R.string.ed_saved : R.string.ed_save_failed), e.start);
+            return;
+        }
+        final Ev alt = offen; final String uid = fUid;
+        schreiben(fListe, getString(R.string.ed_saving), getString(R.string.ed_saved), e.start, () -> {
+            if (alt == null) { Schreiben.anlegen(this, e, kal, uid); Sync.prefs(this).edit().putString("zuletzt", kal.url).apply(); }
+            else Schreiben.aendern(this, alt, e);
+        });
     }
 
-    /** Nach Speichern/Loeschen: neu lesen, Erinnerungen stellen, gleich abgleichen, zurueck in die Tagesansicht. */
+    private interface Auftrag { void run() throws Schreiben.Fehler; }
+
+    /** Aenderung bei iCloud im Hintergrund. Klappt sie nicht, bleibt das Formular mit allen Eingaben stehen. */
+    private void schreiben(final Punkt.Liste l, String laeuft, final String fertig, final long start, final Auftrag a) {
+        schreibt = true;
+        if (mode == 4) feldZeigen();
+        l.status(laeuft);
+        new Thread(() -> {
+            Schreiben.Fehler f = null;
+            try { a.run(); } catch (Schreiben.Fehler x) { f = x; }
+            final Schreiben.Fehler fehler = f;
+            final List<Ev> frisch = Sync.load(this);
+            runOnUiThread(() -> {
+                schreibt = false;
+                l.status("");
+                events = frisch;
+                if (fehler != null && !fehler.veraltet && mode == 4) { meldung(fehler.getMessage()); return; }
+                zurTagesansicht(fehler == null ? start : offen == null ? 0 : offen.start);
+                melde(fehler == null ? fertig : fehler.getMessage());
+                if (fehler != null && fehler.veraltet) sync(false);   // den Stand des Servers holen
+            });
+        }).start();
+    }
+
+    /** Nach Speichern/Loeschen in Androids Speicher: neu lesen, Erinnerungen stellen, gleich abgleichen, zurueck in die Tagesansicht. */
     private void nachAenderung(String meldung, long start) {
         events = Sync.load(this);
         Erinnerung.plan(this, events);
         Agenda.abgleichen(this);
-        status = meldung;
-        h.postDelayed(this::statusWeg, 4000);
         zurTagesansicht(start);
+        melde(meldung);
     }
 
     /** „14.12.2026“, „14.12.26“, „14.12“, „14122026“, „1412“ (ohne Jahr = dieses Jahr). */
