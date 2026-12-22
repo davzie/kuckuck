@@ -40,7 +40,11 @@ public class MainActivity extends Activity {
     float k;
     de.schlenstedt.mp02.ui.Lautstaerke laut;   // hoch/runter im Player: Punkts Zahl statt Androids Anzeige
     int screen = HOME;
-    final int[] sel = new int[7];
+    final int[] sel = {-1, -1, -1, -1, -1, -1, -1}; // je Liste, ohne die Zeile mit dem laufenden Titel (-1 = ganz oben)
+    int laufend;           // 1, wenn oben in der gezeigten Liste der laufende Titel steht
+    String gezeigt = "";   // dessen Stand (Titel, laeuft oder Pause)
+    int zurueck = HOME;    // Liste, aus der der Player geoeffnet wurde
+    boolean draussen;      // Player von ausserhalb geoeffnet (Startbildschirm, Benachrichtigung): Zurueck verlaesst die App
     // Bibliothek einmal im Hintergrund lesen und behalten; neu nur, wenn sich die Ordner oder feeds.json geaendert haben
     List<Lib.Track> books = new ArrayList<>(), albums = new ArrayList<>(), radio = new ArrayList<>();
     List<Lib.Feed> feeds = new ArrayList<>();
@@ -64,8 +68,8 @@ public class MainActivity extends Activity {
     final Handler h = new Handler();
     final Runnable redraw = new Runnable() {
         @Override public void run() {
-            // Nur der Player braucht eine laufende Anzeige; Listen zeichnen nur bei Tastendruck
-            if (screen == PLAYER) player.invalidate();
+            // Nur der Player braucht eine laufende Anzeige; Listen zeichnen nur bei Tastendruck oder wenn der Titel wechselt
+            if (screen == PLAYER) player.invalidate(); else titelNeu();
             h.postDelayed(this, 1000);
         }
     };
@@ -87,15 +91,49 @@ public class MainActivity extends Activity {
         if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
         Laden.plan(this);
-        go(getIntent().getBooleanExtra("player", false) && PlayerService.S != null && PlayerService.S.track != null ? PLAYER : HOME);
+        go(HOME);
+        if (b == null) ankommen(getIntent());
         einschlafen = getIntent().getIntExtra("schlaf", 0);
     }
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        if (i.getBooleanExtra("player", false) && PlayerService.S != null && PlayerService.S.track != null) go(PLAYER);
+        ankommen(i);
         einschlafen = i.getIntExtra("schlaf", 0);
         einschlafen();
+    }
+
+    /** Laeuft etwas (oder ist es angehalten), geht es beim Oeffnen gleich in den Player. Vom Startbildschirm fuehrt Zurueck
+     *  wieder dorthin; ueber das Menue geoeffnet in die Listen von Hoeren, sonst kaeme man an nichts anderes mehr heran. */
+    void ankommen(Intent i) {
+        PlayerService s = PlayerService.S;
+        boolean direkt = i.getBooleanExtra("player", false);
+        if (s == null || s.track == null || !(direkt || s.aktiv())) return;
+        go(PLAYER);
+        draussen = direkt;
+    }
+
+    /** Zurueck aus dem Player dorthin, woher man kam. Die Wiedergabe laeuft weiter. */
+    void verlassen() {
+        if (!draussen) { go(zurueck); return; }
+        draussen = false;
+        if (!moveTaskToBack(true)) finish();
+    }
+
+    /** Die Zeile mit dem laufenden Titel nachziehen, wenn ein neues Stueck beginnt oder jemand anhaelt. */
+    void titelNeu() {
+        String g = stand();
+        if (g.equals(gezeigt)) return;
+        if (g.isEmpty() || gezeigt.isEmpty()) { go(screen); return; }
+        gezeigt = g;
+        int t = liste.trenner;
+        liste.auffrischen(rows());
+        liste.trenner = t;
+    }
+
+    String stand() {
+        PlayerService s = PlayerService.S;
+        return s == null || !s.aktiv() ? "" : s.titel() + "\n" + s.vonWem() + "\n" + s.playing();
     }
 
     /** Zuletzt Gehoertes weiterspielen und Schlaf-Timer stellen – sobald Dienst und Bibliothek bereit sind. */
@@ -158,13 +196,25 @@ public class MainActivity extends Activity {
 
     // ---------- Inhalte ----------
 
+    /** Inhalt der Liste; laeuft etwas, steht es ueberall in der obersten Zeile. */
     List<Punkt.Item> rows() {
+        List<Punkt.Item> r = inhalt();
+        PlayerService s = PlayerService.S;
+        if (s != null && s.aktiv()) {
+            Punkt.Item it = new Punkt.Item(s.titel(), s.vonWem(), "laeuft");
+            it.wiedergabe = s.playing() ? 1 : 2;
+            r.add(0, it);
+        }
+        return r;
+    }
+
+    private List<Punkt.Item> inhalt() {
         List<Punkt.Item> r = new ArrayList<>();
         PlayerService s = PlayerService.S;
         switch (screen) {
             case HOME: {
                 String last = s != null && s.track != null ? s.track.title : pos.getString("_lastTitle", null);
-                if (last != null) r.add(new Punkt.Item(getString(R.string.resume), last, "weiter"));
+                if (last != null && (s == null || !s.aktiv())) r.add(new Punkt.Item(getString(R.string.resume), last, "weiter"));
                 r.add(new Punkt.Item(getString(R.string.music), null, "musik"));
                 r.add(new Punkt.Item(getString(R.string.audiobooks), books.isEmpty() ? null : getString(R.string.n_titles, books.size()), "books"));
                 r.add(new Punkt.Item(getString(R.string.podcasts), feeds.isEmpty() ? null : getString(R.string.n_shows, feeds.size()), "feeds"));
@@ -218,14 +268,19 @@ public class MainActivity extends Activity {
     }
 
     void go(int s) {
-        if (screen != PLAYER && liste.size() > 0) sel[screen] = liste.selected();
+        if (screen != PLAYER && liste.size() > 0) sel[screen] = liste.selected() - laufend;
+        if (s == PLAYER && screen != PLAYER) { zurueck = screen; draussen = false; }
         screen = s;
         if (s == BOOKS || s == MUSIK) nachladen(); // Ordner geaendert? (billige Pruefung im Hintergrund)
         boolean pl = s == PLAYER;
         liste.setVisibility(pl ? View.GONE : View.VISIBLE);
         player.setVisibility(pl ? View.VISIBLE : View.GONE);
         if (!pl) {
-            liste.set(rows(), sel[s]);
+            List<Punkt.Item> r = rows();
+            gezeigt = stand();
+            laufend = gezeigt.isEmpty() ? 0 : 1;
+            liste.set(r, sel[s] + laufend);
+            if (laufend == 1) liste.trenner = 1;
             liste.hint = s == FEEDS || s == EPS ? (busy ? getString(R.string.loading) : getString(s == EPS ? R.string.hint_reload_episode : R.string.hint_reload)) : ""; // Tastenhinweis
         }
         player.invalidate();
@@ -252,6 +307,7 @@ public class MainActivity extends Activity {
         versuche = 0;
         Punkt.Item it = liste.current();
         if (it == null || it.tag == null) return;
+        if ("laeuft".equals(it.tag)) { go(PLAYER); return; }
         if (screen == HOME) {
             if ("weiter".equals(it.tag)) {
                 if (s.track == null) {
@@ -268,7 +324,7 @@ public class MainActivity extends Activity {
             else if ("musik".equals(it.tag)) go(MUSIK);
             else { go(FEEDS); if (feeds.isEmpty()) refresh(); }
         } else if (it.tag instanceof Lib.Track) { s.open((Lib.Track) it.tag); go(PLAYER); }
-        else if (it.tag instanceof Lib.Feed) { feed = (Lib.Feed) it.tag; sel[EPS] = 0; go(EPS); }
+        else if (it.tag instanceof Lib.Feed) { feed = (Lib.Feed) it.tag; sel[EPS] = -1; go(EPS); }
         else if (it.tag instanceof Lib.Ep) { s.open(Lib.track((Lib.Ep) it.tag)); go(PLAYER); }
     }
 
@@ -298,6 +354,7 @@ public class MainActivity extends Activity {
         }
         if (screen == PLAYER) {
             if (s == null) { go(HOME); return true; }
+            if (ev.getRepeatCount() > 0 && (musikTaste(c) || c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER)) return true; // gehalten: nur einmal
             switch (c) {
                 case KeyEvent.KEYCODE_DPAD_UP: laut.kurz(AudioManager.STREAM_MUSIC, 1); return true;
                 case KeyEvent.KEYCODE_DPAD_DOWN: laut.kurz(AudioManager.STREAM_MUSIC, -1); return true;
@@ -309,12 +366,13 @@ public class MainActivity extends Activity {
                 case KeyEvent.KEYCODE_7: s.speed(-0.1f); break;
                 case KeyEvent.KEYCODE_9: s.speed(0.1f); break;
                 case KeyEvent.KEYCODE_8: s.sleep(); break;
-                case KeyEvent.KEYCODE_BACK: go(HOME); return true;
+                case KeyEvent.KEYCODE_BACK: verlassen(); return true;
                 default: return super.onKeyDown(c, ev);
             }
             player.invalidate();
             return true;
         }
+        if (musikTaste(c)) { if (ev.getRepeatCount() == 0) ev.startTracking(); return true; } // lang: onKeyLongPress
         switch (c) {
             case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
@@ -338,6 +396,17 @@ public class MainActivity extends Activity {
                 return true;
             default: return super.onKeyDown(c, ev);
         }
+    }
+
+    static boolean musikTaste(int c) { return c == KeyEvent.KEYCODE_4 || c == KeyEvent.KEYCODE_5 || c == KeyEvent.KEYCODE_6; }
+
+    /** In den Listen wie auf dem Startbildschirm: lang 5 Pause und weiter, lang 4 / 6 voriger und naechster Titel. */
+    @Override public boolean onKeyLongPress(int c, KeyEvent ev) {
+        PlayerService s = PlayerService.S;
+        if (screen == PLAYER || !musikTaste(c) || s == null || !s.aktiv()) return super.onKeyLongPress(c, ev);
+        if (c == KeyEvent.KEYCODE_5) s.toggle(); else s.chapter(c == KeyEvent.KEYCODE_6 ? 1 : -1);
+        titelNeu();
+        return true;
     }
 
     // ---------- Player ----------
