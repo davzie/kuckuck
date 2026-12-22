@@ -48,13 +48,14 @@ public class Einstellungen extends Activity {
 
     /**
      * Wertzeile wie in Punkts Einstellungen (Item.zusammen): ungewaehlt „Name Wert“ in einer Zeile, gewaehlt
-     * steht der Name klein ueber dem Wert. Was im Wert nach „ · “ folgt, erscheint nur gewaehlt als zweite Zeile.
+     * steht der Name klein ueber dem Wert. Passt beides nicht in eine Zeile, steht ungewaehlt nur der Name. Was im Wert nach „ · “ folgt, erscheint nur gewaehlt als zweite Zeile.
      */
     static Punkt.Item wert(String name, String wert, Object tag) {
         int i = wert.indexOf(" · ");
         Punkt.Item it = new Punkt.Item(i < 0 ? wert : wert.substring(0, i), i < 0 ? null : wert.substring(i + 3), tag);
         it.ueber = name;
         it.zusammen = true;
+        it.kurz = name;
         return it;
     }
 
@@ -71,6 +72,13 @@ public class Einstellungen extends Activity {
         super.onResume();
         Punkt.fenster(this);
         if (skalaKey == null && uhrKey == null) fill(liste.selected());
+    }
+
+    /** Verlassen mitten in einer Vorschau (Start-Taste, Bildschirm aus): nicht uebernommene Farben und Waerme zuruecknehmen. */
+    @Override protected void onPause() {
+        super.onPause();
+        if (seite == AUSWAHL && "farbe".equals(wahlKey)) { Farbe.vorschau(this, wahlJetzt); zurueck(); }
+        if ("waerme".equals(skalaKey)) skalaEnde();
     }
 
     String an(boolean b) { return getString(b ? R.string.on : R.string.off); }
@@ -139,7 +147,6 @@ public class Einstellungen extends Activity {
             it.add(wert(getString(R.string.language), getResources().getStringArray(R.array.sprachen)[Sprache.aktuell()], "sprache"));
             it.add(new Punkt.Item(getString(R.string.calls), null, "s:" + TELEFON));
             it.add(new Punkt.Item(getString(R.string.og_voicemail), null, "og:MpVoicemailSettingsActivity"));
-            it.add(wert(getString(R.string.key_help), an(Punkt.hinweiseAn(this)), Punkt.HINWEISE));
             it.add(new Punkt.Item(getString(R.string.backup_sms), getString(R.string.backup_sms_sub), "sms"));
             it.add(new Punkt.Item(getString(R.string.og_more), null, "og:Settings$PreferencesDashboardActivity"));
         } else if (seite == TELEFON) {
@@ -387,7 +394,6 @@ public class Einstellungen extends Activity {
         if (k.equals("sperrton")) putSys("lockscreen_sounds_enabled", sys("lockscreen_sounds_enabled", 1) == 1 ? 0 : 1);
         else if (k.equals("lautlos")) putSys("vibrate_when_ringing", sys("vibrate_when_ringing", 0) == 1 ? 0 : 1);
         else if (k.equals("menuton")) putSys("sound_effects_enabled", sys("sound_effects_enabled", 1) == 1 ? 0 : 1);
-        else if (k.equals(Punkt.HINWEISE)) putGlob(k, Punkt.hinweiseAn(this) ? 0 : 1);
         else if (k.equals(Punkt.RAUSCHFILTER)) putGlob(k, Punkt.rauschfilter(this) ? 0 : 1);
         else if (k.equals(Punkt.RUHE_SIGNAL)) putGlob(k, Punkt.ruheSignal(this) ? 0 : 1);
         else if (k.equals(Punkt.RUHE_HINWEISE)) putGlob(k, (Punkt.ruheHinweise(this) + 1) % 4);

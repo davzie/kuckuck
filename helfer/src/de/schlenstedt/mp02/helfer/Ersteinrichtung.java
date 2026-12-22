@@ -98,13 +98,11 @@ public class Ersteinrichtung extends Activity {
 
     void fill(int sel) {
         List<Punkt.Item> it = new ArrayList<>();
-        String aus = getString(R.string.off);
         if (schritt == FERTIG) {
             boolean ok = merken();
             it.add(new Punkt.Item(getString(R.string.setup_done), getString(ok ? R.string.setup_done_sub : R.string.setup_done_not_saved), "fertig"));
         } else if (schritt == TASTEN) {
             String nr = getString(R.string.setup_step, ANZAHL, ANZAHL) + " · ";
-            it.add(new Punkt.Item(getString(R.string.key_help), nr + (Punkt.hinweiseAn(this) ? getString(R.string.on) : aus), "hilfe"));
             it.add(new Punkt.Item(getString(R.string.colors), nr + getResources().getStringArray(R.array.farbe_namen)[Farbe.modus(this)], "farbe"));
             it.add(new Punkt.Item(getString(R.string.setup_next), null, "weiter"));
         } else {
@@ -167,10 +165,7 @@ public class Ersteinrichtung extends Activity {
                 if (k.equals("fertig")) { finish(); return true; }
                 if (k.equals("weiter")) { weiter(); return true; }
                 if (k.equals("los")) { oeffnen(); return true; }
-                if (k.equals("hilfe")) {
-                    try { Settings.Global.putInt(getContentResolver(), Punkt.HINWEISE, Punkt.hinweiseAn(this) ? 0 : 1); }
-                    catch (SecurityException se) { liste.status(getString(R.string.no_permission)); }
-                } else if (k.equals("farbe")) {
+                if (k.equals("farbe")) {
                     if (Farbe.setze(this, (Farbe.modus(this) + 1) % 3)) Punkt.fenster(this);
                     else liste.status(getString(R.string.no_permission));
                 }

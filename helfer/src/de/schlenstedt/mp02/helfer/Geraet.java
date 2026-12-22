@@ -198,6 +198,7 @@ public class Geraet extends Activity {
             Punkt.Item z = new Punkt.Item(x.sub, null, x.tag);
             z.ueber = "info".equals(x.tag) ? x.text : x.text + " " + t("ist", "is");
             z.zusammen = true;
+            z.kurz = x.text;
             String k = x.tag instanceof String ? (String) x.tag : "";
             if (k.matches("l\\d+")) {   // Lautstaerke: Punktskala rechts in der Zeile (Item.punkte)
                 int strom = Integer.parseInt(k.substring(1));

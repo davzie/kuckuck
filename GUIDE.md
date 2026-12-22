@@ -7,7 +7,7 @@ Also on the phone: **Helper › Key shortcuts**. Applies to kuckuck's own apps (
 **The same everywhere:** OK = open/confirm or menu · Back = one level up · # = new or search · * = reload/sync · Delete: 0 twice; in Messages/Notes/Contacts/Alarms 0 or the menu entry "Delete", which asks first ("No" comes first).
 
 ## First-time setup
-Starts once by itself after installing (afterwards: menu › **First-time setup**). Ten steps, each opens the existing place: time zone and time · Wi-Fi · home (Maps: type the address, OK searches, 0 saves) · weather places · calendar (Apple ID and app password) · contact and calendar sync (DAVx5, if installed) · speed dial · alarms and bedtime · Anki (AnkiWeb sign-in, if installed) · key help and colours.
+Starts once by itself after installing (afterwards: menu › **First-time setup**). Ten steps, each opens the existing place: time zone and time · Wi-Fi · home (Maps: type the address, OK searches, 0 saves) · weather places · calendar (Apple ID and app password) · contact and calendar sync (DAVx5, if installed) · speed dial · alarms and bedtime · Anki (AnkiWeb sign-in, if installed) · colours.
 OK = open · Back or "Later" = skip · after returning, the next step follows. At the end `/sdcard/MP02/eingerichtet.txt` is written.
 
 ## Home screen
