@@ -61,8 +61,8 @@ public class MainActivity extends Activity {
     interface Wahl { void nimm(String eintrag); }
 
     static final class Kopf {
-        long id; final String nr, text; final int typ; final long datum; int neu;
-        Kopf(long id, String nr, String text, int typ, long datum) { this.id = id; this.nr = nr; this.text = text; this.typ = typ; this.datum = datum; }
+        long id; final String nr; final long datum; int neu;
+        Kopf(long id, String nr, long datum) { this.id = id; this.nr = nr; this.datum = datum; }
     }
 
     final ExecutorService bg = Executors.newSingleThreadExecutor();
@@ -288,26 +288,36 @@ public class MainActivity extends Activity {
         return new SimpleDateFormat(gleich ? "HH:mm" : getString(R.string.date_time_pattern), Locale.getDefault()).format(new Date(d));
     }
 
+    /** Beim ersten Oeffnen erst die juengsten Gespraeche (sofort etwas zu sehen), gleich danach alle. */
     void ladeListe() {
+        if (zeilen.z.isEmpty()) ladeListe(ERSTE);
+        ladeListe(0);
+    }
+
+    static final int ERSTE = 40;   // so viele Nachrichten liest der erste Schritt; reicht fuer mehr als einen Bildschirm
+    int teilSel = -1;              // Auswahl, die der erste Schritt gesetzt hat; -1 = keiner
+
+    void ladeListe(final int hoechstens) {
         bg.execute(() -> {
             LinkedHashMap<Long, Kopf> m = new LinkedHashMap<>();
             java.util.HashMap<String, Kopf> dienste = new java.util.HashMap<>();   // „SumUp“ und „SUMUP“ sind ein Gespraech
             try (Cursor q = getContentResolver().query(Telephony.Sms.CONTENT_URI,
-                    new String[]{Telephony.Sms.THREAD_ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.TYPE, Telephony.Sms.READ, Telephony.Sms.DATE},
-                    null, null, Telephony.Sms.DATE + " DESC")) {
+                    new String[]{Telephony.Sms.THREAD_ID, Telephony.Sms.ADDRESS, Telephony.Sms.TYPE, Telephony.Sms.READ, Telephony.Sms.DATE},   // ohne Texte: die Liste zeigt keine
+                    null, null, Telephony.Sms.DATE + " DESC" + (hoechstens > 0 ? " LIMIT " + hoechstens : ""))) {
                 while (q != null && q.moveToNext()) {
                     long t = q.getLong(0);
                     Kopf k = m.get(t);
                     if (k == null) {
                         String a = q.getString(1), s = Sms.dienst(a) ? a.toLowerCase(Locale.ROOT) : null;
                         k = s == null ? null : dienste.get(s);
-                        if (k == null) { k = new Kopf(t, a, q.getString(2), q.getInt(3), q.getLong(5)); if (s != null) dienste.put(s, k); }
+                        if (k == null) { k = new Kopf(t, a, q.getLong(4)); if (s != null) dienste.put(s, k); }
                         else k.id = Math.min(k.id, t);   // feste Kennung (Entwurf, Auswahl), egal wer zuletzt schrieb
                         m.put(t, k);
                     }
-                    if (q.getInt(3) == Telephony.Sms.MESSAGE_TYPE_INBOX && q.getInt(4) == 0) k.neu++;
+                    if (q.getInt(2) == Telephony.Sms.MESSAGE_TYPE_INBOX && q.getInt(3) == 0) k.neu++;
                 }
             } catch (Exception ignored) { }
+            if (hoechstens > 0 && m.isEmpty()) return;   // der zweite Schritt sagt, ob es wirklich keine gibt
             final java.util.Set<Kopf> koepfe = new java.util.LinkedHashSet<>(m.values());
             List<String> nummern = new ArrayList<>();
             for (Kopf k : koepfe) nummern.add(k.nr);
@@ -318,12 +328,21 @@ public class MainActivity extends Activity {
             int sel = m.isEmpty() ? 1 : 2;
             for (Kopf k : koepfe) {
                 if (k.id == gewaehlt) sel = l.size();
-                String s = (k.typ != Telephony.Sms.MESSAGE_TYPE_INBOX ? "Ich: " : "") + (k.text == null ? "" : k.text.replace('\n', ' '));
-                l.add(new Zeilen.Z(Sms.name(this, k.nr), wann(k.datum) + " · " + s, k.neu, prefs.contains("t" + k.id), k, Punkt.kurzDatum(this, k.datum)));
+                l.add(new Zeilen.Z(Sms.name(this, k.nr), null, k.neu, prefs.contains("t" + k.id), k, Punkt.kurzDatum(this, k.datum)));
             }
             if (m.isEmpty()) l.add(new Zeilen.Z(getString(R.string.no_conversations), null, 0, false, null));
             final int s = sel;
-            runOnUiThread(() -> zeilen.set(l, s, 2));
+            runOnUiThread(() -> {
+                int n = s;
+                if (hoechstens == 0 && teilSel >= 0 && zeilen.sel != teilSel) {   // inzwischen geblaettert: Auswahl behalten
+                    Zeilen.Z z = zeilen.current();
+                    n = zeilen.sel;
+                    if (z != null && z.tag instanceof Kopf) for (int i = 0; i < l.size(); i++)
+                        if (l.get(i).tag instanceof Kopf && ((Kopf) l.get(i).tag).id == ((Kopf) z.tag).id) n = i;
+                }
+                teilSel = hoechstens > 0 ? s : -1;
+                zeilen.set(l, n, 2);
+            });
         });
     }
 
