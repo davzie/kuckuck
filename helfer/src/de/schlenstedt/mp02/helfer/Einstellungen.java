@@ -11,10 +11,8 @@ import android.provider.Settings;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
-import de.schlenstedt.mp02.ui.Fortschritt;
 import de.schlenstedt.mp02.ui.GrosseZahl;
 import de.schlenstedt.mp02.ui.Punkt;
-import de.schlenstedt.mp02.ui.Zeichen;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -24,8 +22,8 @@ import java.util.List;
  * Einstellungen im Stil des Punkt-Menues. Punkt schaltet die markierte Zeile um oder oeffnet eine Auswahl.
  * Hauptseite wie Punkts Einstellungen; eigene Seiten: Anzeige, Toene (mit Ruhemodus und Wecker), Apps,
  * Sprache und Eingabe, Anrufe. Zurueck fuehrt eine Seite hoch. Gespeichert wird sofort.
- * Bauteile aus common/: Wertzeilen (Item.zusammen), Punktskala (Item.punkte und Fortschritt), grosse Zahl (Uhrzeit),
- * Menuetitel und Auswahlkreis in Auswahllisten, Rueckfrage (Liste.fragen), Farbpunkte (Item.farbpunkt).
+ * Bauteile aus common/: Wertzeilen (Item.zusammen), grosse Zahl (Helligkeit, Waerme, Uhrzeit),
+ * Menuetitel in Auswahllisten, Rueckfrage (Liste.fragen), Farbpunkte (Item.farbpunkt).
  */
 public class Einstellungen extends Activity {
     static final String RUHE_FAV = "ruhe_nur_favoriten", OHR = "ohr", LADEN = "ladehinweis", HELL_AUTO = "hell_auto", LAUT_PFEILE = "laut_pfeile";
@@ -39,10 +37,10 @@ public class Einstellungen extends Activity {
     int seite = HAUPT;
     /** Weg zurueck: je Ebene die Seite und die gewaehlte Zeile. */
     final ArrayDeque<int[]> weg = new ArrayDeque<>();
-    // Auswahlliste wie bei Punkt: Werte untereinander, der geltende hat den Haken; Punkt uebernimmt, Zurueck verwirft
+    // Auswahlliste wie bei Punkt: Titel weiss darueber, Werte untereinander, die Liste steht auf dem geltenden; Punkt uebernimmt, Zurueck verwirft
     String wahlKey, wahlName; String[] wahlWerte; int wahlJetzt;
-    // Bildschirme statt Liste: Punktskala (Helligkeit, Waerme) und Uhrzeit (Hell ab, Dunkel ab)
-    Fortschritt skala; String skalaKey; int skalaWert;
+    // Bildschirme statt Liste, grosse Zahl wie Punkts Lautstaerke: Stufe (Helligkeit, Waerme) und Uhrzeit (Hell ab, Dunkel ab)
+    GrosseZahl skala; String skalaKey; int skalaWert;
     GrosseZahl uhr; String uhrKey, uhrName; int uhrMin;
     List<String[]> apps;   // Name, Paket
 
@@ -104,20 +102,18 @@ public class Einstellungen extends Activity {
             boolean auto = get(this, HELL_AUTO);
             int wm = Warm.modus(this);
             Punkt.Item h = wert(getString(R.string.brightness), getString(auto ? R.string.brightness_of_10_night : R.string.brightness_of_10, hell()), "hell");
-            h.punkte = hell(); h.punkteMax = Hell.STUFE.length;
             it.add(h);
             it.add(wert(getString(R.string.brightness_by_time), an(auto), HELL_AUTO));
             it.add(wert(getString(R.string.warm_light), getResources().getStringArray(R.array.warm_modi)[wm], Warm.MODUS));
             if (wm != 0) {
                 Punkt.Item w = wert(getString(R.string.warmth), getString(R.string.brightness_of_10, Warm.stufe(this)), "waerme");
-                w.punkte = Warm.stufe(this); w.punkteMax = Warm.MAX;
                 it.add(w);
             }
             if (auto || wm == 2) {   // Tag und Nacht gelten fuer beides
                 it.add(wert(getString(R.string.day_night), getResources().getStringArray(R.array.day_night_modes)[Hell.modus(this)], Hell.MODUS));
                 if (Hell.modus(this) == 1) {
-                    it.add(wert(getString(R.string.bright_from), Hell.uhr(Hell.tagAb(this)), Hell.TAG_AB));
-                    it.add(wert(getString(R.string.dim_from), Hell.uhr(Hell.nachtAb(this)), Hell.NACHT_AB));
+                    it.add(wert(getString(R.string.bright_from), Hell.uhr(this, Hell.tagAb(this)), Hell.TAG_AB));
+                    it.add(wert(getString(R.string.dim_from), Hell.uhr(this, Hell.nachtAb(this)), Hell.NACHT_AB));
                 }
             }
             it.add(wert(getString(R.string.screen_off_after), getString(R.string.seconds, zeit() / 1000), "zeit"));
@@ -166,7 +162,6 @@ public class Einstellungen extends Activity {
         } else if (seite == AUSWAHL) {
             for (int i = 0; i < wahlWerte.length; i++) {
                 Punkt.Item w = new Punkt.Item(wahlWerte[i], null, "w" + i);
-                if (i == wahlJetzt) w.haken = Zeichen.AN;   // der geltende Wert
                 if ("akzent".equals(wahlKey)) w.farbpunkt = Punkt.AKZENTE[i];
                 it.add(w);
             }
@@ -217,19 +212,18 @@ public class Einstellungen extends Activity {
         if (hell() != s) liste.status(getString(R.string.no_brightness_permission));
     }
 
-    /** Punktskala als ganzer Bildschirm: hoch/rechts heller (waermer), runter/links dunkler, wirkt sofort. */
+    /** Stufe als grosse Zahl (DESIGN.md, Regel 7): hoch/rechts heller (waermer), runter/links dunkler, wirkt sofort. */
     void skalaZeigen(String key) {
         skalaKey = key;
         skalaWert = key.equals("hell") ? hell() : Warm.stufe(this);
-        if (skala == null) skala = new Fortschritt(this);
+        if (skala == null) skala = new GrosseZahl(this);
         setContentView(skala);
         if (key.equals("waerme")) Warm.vorschau(this, skalaWert);
         skalaNeu();
     }
 
     void skalaNeu() {
-        skala.zeige(getString(skalaKey.equals("hell") ? R.string.brightness : R.string.warmth), skalaWert, 10,
-            getString(R.string.brightness_of_10, skalaWert), false);
+        skala.zeige(String.valueOf(skalaWert), getString(skalaKey.equals("hell") ? R.string.brightness : R.string.warmth), false);
     }
 
     void skalaSchritt(int d) {
@@ -254,7 +248,7 @@ public class Einstellungen extends Activity {
         uhrMin = key.equals(Hell.TAG_AB) ? Hell.tagAb(this) : Hell.nachtAb(this);
         if (uhr == null) uhr = new GrosseZahl(this);
         setContentView(uhr);
-        uhr.zeige(Hell.uhr(uhrMin), uhrName, false);
+        uhr.zeige(Hell.uhr(this, uhrMin), uhrName, false);
     }
 
     void uhrEnde(boolean speichern) {
@@ -320,7 +314,7 @@ public class Einstellungen extends Activity {
             return super.onKeyDown(c, e);
         }
         if (uhrKey != null) {
-            if (hoch || runter) { uhrMin = ((uhrMin + (hoch ? 15 : -15)) % 1440 + 1440) % 1440; uhr.zeige(Hell.uhr(uhrMin), uhrName, false); return true; }
+            if (hoch || runter) { uhrMin = ((uhrMin + (hoch ? 15 : -15)) % 1440 + 1440) % 1440; uhr.zeige(Hell.uhr(this, uhrMin), uhrName, false); return true; }
             if (ok || c == KeyEvent.KEYCODE_BACK) { uhrEnde(ok); return true; }
             return super.onKeyDown(c, e);
         }

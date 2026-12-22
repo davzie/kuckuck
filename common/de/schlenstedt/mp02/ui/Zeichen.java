@@ -16,7 +16,7 @@ public final class Zeichen {
 
     /** Arten der Pfeile: eingehend (nach rechts unten), ausgehend (nach rechts oben), verpasst (Knick). */
     public static final int EIN = 1, AUS = 2, VERPASST = 3;
-    /** Auswahlkreis: leer oder ausgewaehlt. */
+    /** Kaestchen: leer oder angehakt. */
     public static final int LEER = 1, AN = 2;
 
     /** Pfeil im Kasten s x s, Unterkante = Grundlinie. Strich 1,7, eckige Enden. */
@@ -30,16 +30,17 @@ public final class Zeichen {
         p.setStyle(st); p.setStrokeWidth(sw); p.setStrokeCap(cap);
     }
 
-    /** Auswahlkreis 16 x 16 rechts in der Zeile (x = w - 28), Mitte bei mitte. art LEER (Ring) oder AN (ganz gefuellter Kreis). */
+    /** Kaestchen 16 x 16 rechts in der Zeile (x = w - 28), Mitte bei mitte, wie in Punkts Empfaengerauswahl
+     *  (Punkt: Name 292 breit, dann das Kaestchen). art LEER oder AN (angehakt). */
     public static void haken(Canvas c, Paint p, float w, float mitte, int art, float k) {
         Paint.Style st = p.getStyle(); float sw = p.getStrokeWidth();
-        float s = 16 * k, cx = w - 28 * k + s / 2;
+        float x = w - 28 * k, s = 16 * k, o = mitte - s / 2;
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * k);
+        c.drawRect(x, o, x + s, o + s, p);
         if (art == AN) {
-            p.setStyle(Paint.Style.FILL);
-            c.drawCircle(cx, mitte, s / 2, p);
-        } else {
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * k);
-            c.drawCircle(cx, mitte, s / 2 - 0.75f * k, p);
+            p.setStrokeWidth(2f * k);
+            c.drawLine(x + 3.5f * k, o + 8.5f * k, x + 6.8f * k, o + 12 * k, p);
+            c.drawLine(x + 6.8f * k, o + 12 * k, x + 12.8f * k, o + 4.5f * k, p);
         }
         p.setStyle(st); p.setStrokeWidth(sw);
     }
