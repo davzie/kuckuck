@@ -24,7 +24,8 @@ import java.util.Locale;
 
 /**
  * Klingeln auf ganzem Bildschirm, auch gesperrt. Je Wecker (oder Standard): Anschwellen ueber 15 s bis 2 min oder sofort laut,
- * Schlummern 5–15 min mit Hoechstzahl, Vibration. Wahl wie im Original: Schlummern / Stopp; Zurueck oder 0 = sofort aus.
+ * Schlummern 5–15 min mit Hoechstzahl, Vibration. Wie im Original ein graues Blatt, das von unten hereinfaehrt: die Zeit gross,
+ * darunter Schlummern / Stopp. OK auf der Zeit nimmt die erste Wahl; Zurueck oder 0 = sofort aus.
  * Nach 10 Minuten hoert es von selbst auf. Nach dem Wecken am Morgen folgt „Guten Morgen“.
  */
 public class Alarm extends Activity {
@@ -34,7 +35,8 @@ public class Alarm extends Activity {
     long start, rampe;
     String art, ton;
     Anzeige anzeige;
-    int gewaehlt, id;
+    long zeitpunkt; // so spaet war es beim Klingeln
+    int gewaehlt, id;   // gewaehlt: 0 = die Zeit, ab 1 die Wahlen
     Plan.W einst; // wirksame Einstellungen dieses Weckers
     boolean darfSchlummern;
     boolean erledigt; // Schlummern/Stopp gewaehlt: Verlassen des Bildschirms bedeutet nichts mehr
@@ -66,6 +68,8 @@ public class Alarm extends Activity {
 
     void ausloesen(Intent i) {
         gewaehlt = 0;
+        zeitpunkt = System.currentTimeMillis();
+        anzeige.herein();
         erledigt = false;
         zuTaste = 0;
         h.removeCallbacks(zu);
@@ -176,7 +180,7 @@ public class Alarm extends Activity {
     }
 
     void nimm() {
-        String w = wahl()[gewaehlt];
+        String w = wahl()[Math.max(0, gewaehlt - 1)];
         if (w.equals(getString(R.string.snooze))) schlummern();
         else if (w.equals(getString(R.string.once_more))) {
             erledigt = true;
@@ -206,7 +210,7 @@ public class Alarm extends Activity {
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         if (zuTaste != 0) return true;
         switch (c) {
-            case KeyEvent.KEYCODE_DPAD_UP: case KeyEvent.KEYCODE_DPAD_DOWN: gewaehlt = c == KeyEvent.KEYCODE_DPAD_UP ? 0 : Math.min(1, wahl().length - 1); anzeige.invalidate(); return true;
+            case KeyEvent.KEYCODE_DPAD_UP: case KeyEvent.KEYCODE_DPAD_DOWN: anzeige.waehle(Math.max(0, Math.min(wahl().length, gewaehlt + (c == KeyEvent.KEYCODE_DPAD_UP ? -1 : 1)))); return true;
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
             case KeyEvent.KEYCODE_BACK: case KeyEvent.KEYCODE_0: // Zurueck und 0: immer aus
                 zuTaste = c;
@@ -218,7 +222,7 @@ public class Alarm extends Activity {
         }
     }
 
-    /** Wie der PopDialog des Originals: Titel, Uhrzeit, darunter zwei Wahlen im Punkt-Menue-Stil. */
+    /** Wie der PopDialog des Originals: graues Blatt, 190 hoch; Titel klein, die Zeit gross, darunter die Wahlen. */
     final class Anzeige extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final float k;
@@ -228,14 +232,14 @@ public class Alarm extends Activity {
         /** Andere Telefone: Ereignis-Bildschirm – Zustand klein mit Punkt, die Uhrzeit gross auf der Ankerlinie, Handlungen darunter. */
         void hoch(Canvas c) {
             float B = Punkt.grund(this, k);
-            Punkt.zustandszeile(c, this, p, k, (einst != null && !einst.name.isEmpty() && !"timer".equals(art) ? einst.name : getString("timer".equals(art) ? R.string.timer_done : "aufwachen".equals(art) ? R.string.wake_up : R.string.alarm)), true);
+            Punkt.zustandszeile(c, this, p, k, titel(), true);
             p.setColor(Punkt.FG); p.setTextSize(Punkt.FOCUS_T * k);
             c.drawText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()), Punkt.FOCUS_X, B, p);
             String[] w = wahl();
             float y = B + 56 * k;
             p.setTextSize(Punkt.ROW_T * k);
             for (int i = 0; i < w.length; i++) {
-                boolean f = i == gewaehlt;
+                boolean f = i == Math.max(0, gewaehlt - 1);
                 p.setColor(f ? Punkt.FG : Punkt.DIM);
                 c.drawText(w[i], f ? Punkt.FOCUS_X : Punkt.ROW_X, y, p);
                 y += Punkt.ROW_H * k;
@@ -244,24 +248,60 @@ public class Alarm extends Activity {
         }
 
         @Override protected void onDraw(Canvas c) {
-            c.drawColor(Punkt.BG);
-            if (!Punkt.MP02) { hoch(c); return; }
-            c.save(); c.translate(0, Punkt.tiefer(this, k));   // andere Telefone: Auswahl auf die Ankerlinie (MP02: 0)
-            p.setColor(Punkt.FG); p.setTextSize(Punkt.ROW_T * k);
-            c.drawText((einst != null && !einst.name.isEmpty() && !"timer".equals(art) ? einst.name : getString("timer".equals(art) ? R.string.timer_done : "aufwachen".equals(art) ? R.string.wake_up : R.string.alarm)), Punkt.FOCUS_X, 30 * k, p);
-            p.setColor(Punkt.DIM);
-            c.drawText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()), Punkt.ROW_X, 62 * k, p);
-            String[] w = wahl();
-            float y = 84 * k;
-            for (int i = 0; i < w.length; i++) {
+            if (!Punkt.MP02) { c.drawColor(Punkt.BG); hoch(c); return; }
+            c.drawColor(Punkt.SCHWARZ);
+            float w = getWidth(), h = getHeight();
+            c.translate(0, blatt * BLATT_H * k);
+            p.setColor(GRAU); c.drawRect(0, h - BLATT_H * k, w, h, p);
+            c.clipRect(0, h - BLATT_H * k, w, h);
+            c.translate(0, h - 240 * k + shift * Punkt.ROW_H * k);
+            // Grundlinien am Original gemessen (Klingeln in Punkts Uhr, 320 x 240)
+            String[] wahl = wahl();
+            zeile(c, titel(), gewaehlt == 0 ? Punkt.FOCUS_X : Punkt.ROW_X, gewaehlt < 2 ? 78 : 78 - 32 * gewaehlt, false, gewaehlt == 0);
+            if (gewaehlt == 0) zeile(c, grosseZeile(), Punkt.FOCUS_X, 122, true, true);
+            for (int i = 1; i <= wahl.length; i++) {
                 boolean f = i == gewaehlt;
-                p.setColor(f ? Punkt.FG : Punkt.DIM);
-                p.setTextSize((f ? Punkt.FOCUS_T : Punkt.ROW_T) * k);
-                float zh = (f ? Punkt.FOCUS_H : Punkt.ROW_H) * k;
-                c.drawText(w[i], f ? Punkt.FOCUS_X : Punkt.ROW_X, y + zh * 0.74f, p);
-                y += zh;
+                float y = f ? (i == 1 ? 123 : 132) : gewaehlt == 0 ? 227 + (i - 1) * 32 : i < gewaehlt ? 87 - (gewaehlt - 1 - i) * 32 : 164 + (i - gewaehlt - 1) * 32;
+                zeile(c, wahl[i - 1], f ? Punkt.FOCUS_X : Punkt.ROW_X, y, f, f);
             }
-            c.restore();
+        }
+
+        static final int GRAU = 0xff343434, BLATT_H = 190;
+        float blatt, shift;   // 1 = Blatt noch unten; shift wie in Punkt.Liste
+        android.animation.ValueAnimator lauf;
+
+        /** Das Blatt faehrt von unten herein (250 ms, wie dialog_enter). */
+        void herein() {
+            android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(1f, 0f);
+            a.setDuration(250); a.setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f));
+            a.addUpdateListener(x -> { blatt = (float) x.getAnimatedValue(); invalidate(); });
+            blatt = 1; a.start();
+        }
+
+        void waehle(int n) {
+            if (n == gewaehlt) return;
+            if (lauf != null) lauf.cancel();
+            lauf = android.animation.ValueAnimator.ofFloat(n > gewaehlt ? 1f : -1f, 0f);
+            gewaehlt = n;
+            lauf.setDuration(300); lauf.setInterpolator(new android.view.animation.PathInterpolator(0f, 0f, 0.2f, 1f));
+            lauf.addUpdateListener(x -> { shift = (float) x.getAnimatedValue(); invalidate(); });
+            lauf.start();
+        }
+
+        String titel() {
+            if (einst != null && !einst.name.isEmpty() && !"timer".equals(art)) return einst.name;
+            return getString("timer".equals(art) ? R.string.timer_done : "aufwachen".equals(art) ? R.string.wake_up : R.string.ringing);
+        }
+
+        /** Beim Wecker die Weckzeit, beim Timer die abgelaufene Dauer. */
+        String grosseZeile() {
+            if ("timer".equals(art)) return MainActivity.hms(Plan.sp(getContext()).getLong("timerDauer", 0));
+            return new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(zeitpunkt));
+        }
+
+        void zeile(Canvas c, String s, float x, float y, boolean gross, boolean weiss) {
+            p.setTextSize((gross ? Punkt.FOCUS_T : Punkt.ROW_T) * k); p.setColor(weiss ? Punkt.FG : 0xff989898);
+            c.drawText(Punkt.fit(p, s, getWidth() - x - 5 * k), x, y * k, p);
         }
     }
 }

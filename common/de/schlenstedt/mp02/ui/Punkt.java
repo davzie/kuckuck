@@ -430,6 +430,8 @@ public final class Punkt {
             p.setTypeface(FONT);
         }
 
+        /** Platz der Trennlinie: 15 darueber, 1 Linie, 7 darunter (item_layout_divider). */
+        private static final int LINIE_H = 23;
         /** Wie bei Punkt: duenne Linie zwischen den Menuepunkten oben und dem Inhalt (Index des ersten Inhalts, -1 = keine).
          *  Nach set() setzen; set() loescht sie. */
         public int trenner = -1;
@@ -478,6 +480,9 @@ public final class Punkt {
             return i;
         }
 
+        /** Menue oder Rueckfrage mit Titel: laeuft wie bei Punkt im Kreis; was vor der Auswahl liegt, steht hinten an. */
+        private boolean imKreis() { return (frage != null || ueberschrift != null) && items.size() > 1; }
+
         /** Rueckfrage wie bei Punkt: grauer Grund, frage klein darueber, „nein“ zuerst und gross, „ja“ darunter. Auswahl 1 = ja. */
         public void fragen(String frage, String nein, String ja) {
             List<Item> l = new ArrayList<>();
@@ -495,6 +500,7 @@ public final class Punkt {
             if (items.isEmpty()) return false;
             int n = sel;
             for (int s = 0; s < Math.abs(d); s++) n = naechste(n, d > 0 ? 1 : -1);
+            if (n == sel && imKreis()) n = naechste(d > 0 ? -1 : items.size(), d > 0 ? 1 : -1);   // Menue: am Ende wieder von vorn
             if (n == sel) { hinweisZeigen(); return false; } // am Ende der Liste: Tastenhinweis noch einmal zeigen
             sel = n;
             laufNeu();
@@ -649,6 +655,7 @@ public final class Punkt {
             if (hasHint || hoch) c.clipRect(0, 0, w, getHeight() - 22 * k);
             Item gew = current();
             float hochUeber = gew != null && gew.ueber != null ? ROW_H * k : 0;   // Platz fuer die Zeile ueber der Auswahl
+            boolean linie = trenner > 0 && trenner <= items.size();
             for (int i = 0; i < items.size(); i++) {
                 Item it = items.get(i);
                 float y;
@@ -666,14 +673,16 @@ public final class Punkt {
                     continue;
                 }
                 float subExtra = subZeilen(w) * ROW_H * k;
-                if ((frage != null || ueberschrift != null) && i < sel) continue;   // ueber der Auswahl steht die Frage bzw. der Titel
-                if (i < sel) y = top - hochUeber - (sel - i) * ROW_H * k + ROW_H * k * 0.72f;
-                else y = top + FOCUS_H * k + subExtra + (i - sel - 1) * ROW_H * k + ROW_H * k * 0.78f;
+                int j = i < sel && imKreis() ? i + items.size() : i;   // ueber der Auswahl steht nur der Titel: Vorherige hinten anstellen
+                if (j < sel) y = top - hochUeber - (sel - i) * ROW_H * k + ROW_H * k * 0.72f;
+                else y = top + FOCUS_H * k + subExtra + (j - sel - 1) * ROW_H * k + ROW_H * k * 0.78f;
+                if (linie && i < trenner && sel >= trenner) y -= LINIE_H * k;   // die Linie hat wie bei Punkt eigenen Platz
+                if (linie && i >= trenner && sel < trenner) y += LINIE_H * k;
                 if (y < -ROW_H || y > getHeight() + ROW_H) continue;
                 if (hasHint && y + 7 * k > getHeight() - 22 * k) continue;   // wie bei Punkt: Zeilen laufen am unteren Rand angeschnitten aus
                 p.setTextSize(ROW_T * k); p.setColor(DIM);
-                if (!MP02 && i < sel && y - ROW_T * k * 0.8f < 0) continue; // keine oben angeschnittene Zeile direkt unter dem Statusbalken
-                if (!MP02 && i > sel && y + ROW_T * k * 0.25f > getHeight()) continue; // und keine unten angeschnittene (Unterlaengen)
+                if (!MP02 && j < sel && y - ROW_T * k * 0.8f < 0) continue; // keine oben angeschnittene Zeile direkt unter dem Statusbalken
+                if (!MP02 && j > sel && y + ROW_T * k * 0.25f > getHeight()) continue; // und keine unten angeschnittene (Unterlaengen)
                 float x0 = ROW_X, platz = w - ROW_X - 6;
                 if (it.pfeil != 0) { pfeil(c, p, ROW_X, y, 12 * k, k, it.pfeil); x0 += 20 * k; platz -= 20 * k; }
                 if (it.rechts != null) { float rw = p.measureText(it.rechts); c.drawText(it.rechts, w - 6 * k - rw, y, p); platz -= rw + 12 * k; }
@@ -690,13 +699,14 @@ public final class Punkt {
                 c.drawText(t, x0, y, p);
                 if (it.farbpunkt != 0) farbpunkt(c, x0 + p.measureText(t), y - ROW_T * k * 0.33f, 4.5f * k, it.farbpunkt);
             }
-            if (trenner > 0 && trenner <= items.size()) {
+            if (linie) {
                 int t = trenner - 1; // Linie unter diesem Eintrag
                 float subExtra = subZeilen(w) * ROW_H * k, unten;
                 if (t == sel) unten = top + FOCUS_H * k + subExtra;
-                else if (t < sel) unten = top - hochUeber - (sel - t - 1) * ROW_H * k;
+                else if (t < sel) unten = top - hochUeber - LINIE_H * k - (sel - t - 1) * ROW_H * k;
                 else unten = top + FOCUS_H * k + subExtra + (t - sel) * ROW_H * k;
-                p.setColor(FAINT);
+                unten += (t == sel ? 10 : 13) * k;
+                p.setColor(0xff989898);   // Farbe und Platz am MP02 gemessen (Weltuhr) und am Original im Simulator (Weckerliste)
                 c.drawRect(ROW_X, unten, w - ROW_X, unten + Math.max(1, k), p);
             }
             c.restore();

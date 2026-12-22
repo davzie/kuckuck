@@ -25,13 +25,14 @@ public class Einschlafen extends Activity {
         Punkt.fenster(this);
         liste = new Punkt.Liste(this);
         setContentView(liste);
-        int wahl = Plan.sp(this).getInt(Schlaf.EINSCHLAFEN, 1), min = Plan.sp(this).getInt(Schlaf.EINSCHLAFEN_MIN, 30);
+        int wahl = Plan.sp(this).getInt(Schlaf.EINSCHLAFEN, 1);
         List<Punkt.Item> it = new ArrayList<>();
-        it.add(new Punkt.Item(getString(R.string.soundscape), getString(R.string.soundscape_sub, min), "klang"));
-        it.add(new Punkt.Item(getString(R.string.audiobook), getString(R.string.audiobook_sub, min), "buch"));
-        it.add(new Punkt.Item(getString(R.string.nothing), getString(R.string.just_sleep), "nichts"));
+        String[] namen = getResources().getStringArray(R.array.fall_asleep_names);   // nichts, Klangraum, Hoerbuch
+        it.add(new Punkt.Item(namen[1], null, "klang"));
+        it.add(new Punkt.Item(namen[2], null, "buch"));
+        it.add(new Punkt.Item(namen[0], null, "nichts"));
         liste.set(it, wahl == 2 ? 1 : 0);
-        liste.status(getString(R.string.bedtime_fall_asleep_with));
+        liste.ueberschrift = getString(R.string.fall_asleep_with);
         liste.requestFocus();
         liste.postDelayed(this::finish, 120000);
     }
