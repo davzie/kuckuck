@@ -34,6 +34,7 @@ type gateway struct {
 	log    zerolog.Logger
 	cli    *mautrix.Client
 	crypto *cryptohelper.CryptoHelper
+	sms    smsStore
 
 	mu       sync.Mutex
 	rooms    map[id.RoomID]*room
@@ -71,7 +72,7 @@ func newGateway(c config) (*gateway, error) {
 	if err != nil {
 		return nil, err
 	}
-	g := &gateway{cfg: c, log: log, cli: cli, crypto: ch, rooms: map[id.RoomID]*room{}, unread: map[id.RoomID]int{}, archived: map[id.RoomID]bool{}, changed: make(chan struct{})}
+	g := &gateway{cfg: c, sms: smsStore{dir: c.DataDir}, log: log, cli: cli, crypto: ch, rooms: map[id.RoomID]*room{}, unread: map[id.RoomID]int{}, archived: map[id.RoomID]bool{}, changed: make(chan struct{})}
 	ch.DecryptErrorCallback = func(evt *event.Event, err error) {
 		log.Debug().Err(err).Stringer("room", evt.RoomID).Stringer("event", evt.ID).Msg("cannot decrypt (no key yet)")
 	}

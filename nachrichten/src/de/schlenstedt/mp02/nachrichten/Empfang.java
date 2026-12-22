@@ -39,7 +39,7 @@ public class Empfang extends BroadcastReceiver {
                 Sms.vergessen();   // der Prozess kann lange leben; der Kontakt heisst inzwischen vielleicht anders
                 if (!sieht) Sms.melden(a, faden, Sms.name(a, von), b.toString());
             } catch (Exception ignored) {
-            } finally { pr.finish(); }
+            } finally { Sicherung.planen(a); pr.finish(); }
         }).start();
     }
 }
