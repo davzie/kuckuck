@@ -139,15 +139,15 @@
     </string-array>
     <string-array name="kuerzel_2">
         <item>Annehmen-Taste kurz</item>
-        <item>Anruf annehmen</item>
+        <item>annehmen; im Gespräch halten</item>
         <item>Annehmen-Taste lang</item>
         <item>annehmen auf Lautsprecher</item>
         <item>Zurück</item>
         <item>ablehnen bzw. auflegen</item>
         <item>hoch / runter</item>
-        <item>Lautstärke</item>
+        <item>Handlung wählen; hoch auf dem Namen: Lautstärke</item>
         <item>Punkt</item>
-        <item>Auswahl, dann hoch/runter</item>
+        <item>Handlung ausführen</item>
         <item>Annehmen-Taste lang</item>
         <item>im Gespräch: Lautsprecher</item>
         <item>* lang</item>
@@ -173,21 +173,21 @@
         <item>Punkt auf Nummer</item>
         <item>Anrufen, Nachricht, Kurzwahl</item>
         <item>Menü oben</item>
-        <item>Neu, Meine Nummer, Kurzwahl</item>
+        <item>iCloud, Kurzwahl, Meine Nummer, Neu, Suchen</item>
     </string-array>
     <string-array name="kuerzel_4">
         <item>Punkt</item>
-        <item>öffnen bzw. Menü zur Nachricht</item>
+        <item>öffnen, Nachricht lesen, dann Menü</item>
         <item>#</item>
         <item>neue Nachricht / antworten</item>
         <item>0</item>
         <item>Konversation löschen (fragt)</item>
         <item>Annehmen-Taste</item>
         <item>anrufen</item>
-        <item>Schreiben: Punkt</item>
+        <item>Schreiben: Annehmen-Taste</item>
         <item>senden</item>
-        <item>Schreiben: runter</item>
-        <item>Menü (Entwurf, Vorlage …)</item>
+        <item>Schreiben: Punkt</item>
+        <item>Menü (Senden, Entwurf, Vorlage …)</item>
         <item>Schreiben: Zurück</item>
         <item>als Entwurf behalten</item>
         <item>Vorlagen: 0</item>
@@ -285,7 +285,9 @@
         <item>0</item>
         <item>heute</item>
         <item>Punkt</item>
-        <item>Tag öffnen</item>
+        <item>Tag öffnen, dort „+ Neuer Termin“</item>
+        <item>Punkt im Termin</item>
+        <item>Bearbeiten, Löschen</item>
         <item>*</item>
         <item>abgleichen</item>
         <item># im Termin mit Ort</item>
@@ -344,6 +346,8 @@
         <item>sofort aus</item>
         <item>Schlafenszeit</item>
         <item>Mo–Fr und Sa–So, Nicht stören</item>
+        <item>Guten Morgen: runter</item>
+        <item>Wetter und Termine</item>
         <item>Guten Morgen: Punkt</item>
         <item>schließen</item>
     </string-array>

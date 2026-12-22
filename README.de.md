@@ -75,15 +75,15 @@ Stand: alle Apps bauen; am Gerät gelaufen sind bisher nur die älteren (siehe `
 | Ordner | App | Zweck |
 |---|---|---|
 | `start/` | Startbildschirm | Uhr, Menü (Reihenfolge und sichtbare Apps einstellbar), Statusmenü, Benachrichtigungen wie bei Punkt und von Apps – ohne Dauer-Sensor; eigene Apps vor Punkts Apps |
-| `telefon/` | Telefon | Standard-Telefon-App: Wählfeld, Anrufliste, Gespräch (hoch/runter = Lautstärke) |
+| `telefon/` | Telefon | Standard-Telefon-App: Wählfeld, Anrufliste, Gespräch mit Halten, Vorlagen beim Ablehnen, „Später erinnern“ |
 | `kontakte/` | Kontakte | Suche (Androids Kontaktsuche, Buchstaben durch Mehrfachdruck), Favoriten, Kurzwahl 2–9 (gilt auch am Startbildschirm und im Wählfeld), Abgleich mit iCloud (CardDAV) |
 | `nachrichten/` | Nachrichten | Standard-SMS-App: Sprechblasen, Entwürfe, Vorlagen; MMS werden nur gemeldet |
-| `wecker/` | Wecker | Wecker (Anschwellen, Vorwecken, Schlummern), Timer, Stoppuhr, Schlafenszeit, „Guten Morgen“ |
+| `wecker/` | Wecker | Wecker (Anschwellen, Vorwecken, Schlummern), Timer, Stoppuhr, Weltuhr, Schlafenszeit, „Guten Morgen“ |
 | `notizen/` | Notizen | einfache .txt-Dateien in `/sdcard/Notizen` |
 | `rechner/` | Rechner | Taschenrechner nur mit Tasten (für andere Telefone, ersetzt dort Punkts eigenen) |
 | `kalender/` | Kalender | iCloud per CalDAV: ansehen, anlegen, ändern, löschen; Erinnerungen; im Termin `#` = Verbindung dorthin, `5` = Ort auf der Karte |
 | `karte/` | Karten | Dunkle Karte, Suche nach Orten und Haltestellen, Fußwege, Verbindungen mit Bus und Bahn auf der Karte (Transitous, Echtzeit), Abfahrtstafeln; GPS nur, solange sie offen ist |
-| `wetter/` | Wetter | Jetzt, 24 Stunden, 7 Tage; `0` = Wetter hier |
+| `wetter/` | Wetter | Jetzt, 24 Stunden mit Regen, 10 Tage, mehrere Orte; `0` = Wetter hier |
 | `hoeren/` | Hören | Hörbücher (Ordner „Hörbücher“) und Podcasts (`Podcasts/feeds.txt`); Wiedergabe über den Audiochip; neue Folgen nur im WLAN beim Laden |
 | `fokus/` | Fokus | Atmen, Meditation, Pomodoro, Klangräume (`/sdcard/Klangraeume`, Schlaf-Timer) – Wartezeit über den Systemwecker |
 | `diktat/` | Diktat | Sprachnotizen als .m4a in „Sprachnotizen“ |
@@ -128,7 +128,8 @@ Benötigt lokal `sdk/` (android-27, build-tools 34) und `sdk/lambdastub/out`.
 | `release/bauen.sh` | Paket für andere: `release/dist/mp02-rebirth-<version>.zip` |
 | `release/installer.sh` | geführter Einrichtungsassistent im Paket |
 | `release/deinstallieren.sh` | alles entfernen, Punkts Apps wieder einschalten |
-| `release/gemeinsam.sh` | App-Liste lesen, Rechte, Einstellungen – von allen Skripten eingebunden |
+| `release/zurueck.sh` | Rückweg zu Punkts System aus der eigenen Sicherung (spielt zurück und löscht die Daten in einem) |
+| `release/gemeinsam.sh`, `release/sicher.sh` | App-Liste, Rechte, Einstellungen – von allen Skripten eingebunden; Prüfungen vor dem Flashen |
 
 ## Systemänderungen
 **Entsperren ist Pflicht, auch für die Apps.** Punkts Firmware (`ro.build.type=user`) verweigert `adb install` mit

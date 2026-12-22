@@ -17,6 +17,17 @@
 | [1.1](https://github.com/moschle/kuckuck/releases/tag/v1.1-preview) | 14.12.2026 | Zuhause in der Karte, erste Apps zweisprachig |
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14.12.2026 | Erste Vorschau („MP02 Rebirth“) |
 
+## Unveröffentlicht
+- **Neu – Kontakte mit iCloud:** Abgleich über CardDAV um 0 und 12 Uhr, mit der Anmeldung aus dem Kalender. Schreiben nach iCloud ist ab Werk aus und sichert vorher beide Seiten; am Telefon Zusammengeführtes wird auch dort eine Karte. Suche nach Androids Kontaktsuche.
+- **Neu – Kalender:** Termine anlegen, ändern und löschen (CalDAV). Notizen stehen im Termin.
+- **Neu – Telefon:** Gespräch wie bei Punkt (Name, darunter die Handlungen), Ablehnen mit Vorlage, „Später erinnern“, Nummer blockieren, Grund am Ende mit „Erneut anrufen“, eigene Seite für die Anrufzeiten.
+- **Neu – Nachrichten:** Verlauf, Leseseite und Schreibmenü wie bei Punkt, „Inhalt nutzen“, mehrere Empfänger. Wahlweise eine Kopie der SMS auf dem eigenen Server (ab Werk aus, ohne erkannte Einmalcodes).
+- **Neu – Hören:** Wiedergabe- und Pausezeichen, Interpret oder Autor unter dem Titel, schneller Weg zur Wiedergabe und zurück, Musik vom Startbildschirm steuern (lang 4/5/6). „Nächster“ und „Voriger Titel“ am Kopfhörer wechseln bei Musik den Titel.
+- **Geändert – Hören:** 4/6 wechselt Titel oder Kapitel, 1/3 springt 30 s (bisher umgekehrt).
+- **Geändert:** Lautstärke überall nur als große Zahl; Einstellungen, Wetter, Chat, Notizen, Wecker und Schlafenszeit näher an Punkts Gestaltung; „Guten Morgen“ zeigt Uhr, Gruß und Wetter, Termine mit runter. Ein einzelner Wecker wird wie bei Punkt ohne Rückfrage gelöscht.
+- **Neu – Chat:** Archiv als eigene Liste, Hinweis bei fehlender Verbindung.
+- **Behoben:** Stille beim Titelwechsel auf dem MP02; Bildschirm geht beim Wecken wieder an; ein Druck auf die Mitteltaste löst nur noch einmal aus; zu früh getippte Tasten landen nicht mehr als Ziffer im Text; das MP02 bleibt hochkant.
+
 ## 2.2 – 18.12.2026
 - **Neu (andere Telefone, Vorschau, nur im Emulator erprobt):** Die eigenen Apps des Telefons stehen alphabetisch im Ordner Anwendungen; # im Ordner holt eine App ins Menü und wieder heraus.
 - **Neu (Installer, andere Telefone):** fragt nach, wenn das Telefon schon eine eigene Musik-, Kalender-, Wecker- oder Wetter-App hat (kuckuck dazu oder nur die vorhandene); erkennt eine Netzsperre für Apps (`restricted_networking_mode`) und hebt sie auf Wunsch auf; merkt sich die bisherige Telefon- und SMS-App. `deinstallieren.sh` macht all das rückgängig.

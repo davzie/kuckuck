@@ -17,6 +17,17 @@
 | [1.1](https://github.com/moschle/kuckuck/releases/tag/v1.1-preview) | 14 Dec 2026 | Home address in Maps, first apps bilingual |
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
 
+## Unreleased
+- **New – contacts with iCloud:** sync via CardDAV at midnight and noon, using the sign-in from the calendar. Writing to iCloud is off by default and backs up both sides first; contacts merged on the phone become one card there, too. Search uses Android's contact search.
+- **New – Calendar:** create, change and delete events (CalDAV). Notes are shown in the event.
+- **New – Phone:** in-call screen like Punkt's (name, actions below), reject with a template, "remind me later", block a number, the reason at the end with "call again", a page for the times of each call.
+- **New – Messages:** conversation, reading page and writing menu like Punkt's, "use content", several recipients. Optionally a copy of your SMS on your own server (off by default, without recognised one-time codes).
+- **New – Audio:** play and pause symbols, artist or author below the title, quick way to the player and back, control music from the home screen (long 4/5/6). "Next" and "previous track" on headphones change the track for music.
+- **Changed – Audio:** 4/6 changes track or chapter, 1/3 jumps 30 s (it was the other way round).
+- **Changed:** volume is only a large number everywhere; Settings, Weather, Chat, Notes, Alarms and Bedtime are closer to Punkt's design; "Good morning" shows clock, greeting and weather, events with down. A single alarm is deleted without asking, as on Punkt's phone.
+- **New – Chat:** archive as its own list, a note when there is no connection.
+- **Fixed:** silence at track changes on the MP02; the screen comes on again when an alarm rings; one press of the centre key acts only once; keys typed too early no longer end up as digits in the text; the MP02 stays upright.
+
 ## 2.2 – 18 Dec 2026
 - **New (other phones, preview, tried in the emulator only):** the phone's own apps appear in the Applications folder, alphabetically; # in the folder moves an app into the menu and back.
 - **New (installer, other phones):** asks when the phone already has its own music, calendar, alarm or weather app (add kuckuck, or keep only the existing one); detects a network block for apps (`restricted_networking_mode`) and lifts it on request; remembers the previous phone and SMS app. `deinstallieren.sh` undoes all of this.

@@ -139,15 +139,15 @@
     </string-array>
     <string-array name="kuerzel_2">
         <item>Answer key short</item>
-        <item>Answer call</item>
+        <item>answer; during a call hold</item>
         <item>Answer key long</item>
         <item>answer on speaker</item>
         <item>Back</item>
         <item>decline or hang up</item>
         <item>up / down</item>
-        <item>Volume</item>
+        <item>Choose action; up on the name: volume</item>
         <item>Dot</item>
-        <item>Choose, then up/down</item>
+        <item>Run the action</item>
         <item>Answer key long</item>
         <item>in a call: speaker</item>
         <item>* long</item>
@@ -173,21 +173,21 @@
         <item>Dot on number</item>
         <item>Call, message, speed dial</item>
         <item>Menu at top</item>
-        <item>New, My number, Speed dial</item>
+        <item>iCloud, Speed dial, My number, New, Search</item>
     </string-array>
     <string-array name="kuerzel_4">
         <item>Dot</item>
-        <item>open, or message menu</item>
+        <item>open, read message, then menu</item>
         <item>#</item>
         <item>new message / reply</item>
         <item>0</item>
         <item>Delete conversation (asks)</item>
         <item>Answer key</item>
         <item>call</item>
-        <item>Writing: Dot</item>
+        <item>Writing: answer key</item>
         <item>send</item>
-        <item>Writing: down</item>
-        <item>Menu (draft, template …)</item>
+        <item>Writing: Dot</item>
+        <item>Menu (send, draft, template …)</item>
         <item>Writing: Back</item>
         <item>keep as draft</item>
         <item>Templates: 0</item>
@@ -285,7 +285,9 @@
         <item>0</item>
         <item>today</item>
         <item>Dot</item>
-        <item>Open day</item>
+        <item>Open day, then “+ New event”</item>
+        <item>Dot in an event</item>
+        <item>Edit, Delete</item>
         <item>*</item>
         <item>sync</item>
         <item># on event with place</item>
@@ -344,6 +346,8 @@
         <item>off right away</item>
         <item>Bedtime</item>
         <item>Mon–Fri and Sat–Sun, Do not disturb</item>
+        <item>Good morning: down</item>
+        <item>Weather and events</item>
         <item>Good morning: Dot</item>
         <item>close</item>
     </string-array>

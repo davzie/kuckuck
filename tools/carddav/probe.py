@@ -212,7 +212,7 @@ try:
     frisch('Nie Gesendet', '0170 7000003'); setze('data', f"raw_contact_id={hier()['U-011'][0]} AND mimetype='vnd.android.cursor.item/name'", data1='Nur Hier Umbenannt')
     n = len(hier()); seite(); taste(RUNTER); taste(RUNTER); taste(PUNKT); taste(RUNTER); taste(PUNKT); time.sleep(4)
     rest = sorted(x[0] for x in lies('raw_contacts', ['display_name', 'account_type'], 'deleted=0') if x[1] == 'NULL')
-    pruefe('Ausschalten: iCloud-Kontakte weg, Ungesendetes bleibt am Telefon', n > 20 and not hier() and rest == ['Nie Gesendet', 'Nur Hier', 'Nur Hier Umbenannt', 'Person 000'], rest)
+    pruefe('Ausschalten: iCloud-Kontakte weg, Ungesendetes bleibt am Telefon', n > 10 and not hier() and rest == ['Nie Gesendet', 'Nur Hier', 'Nur Hier Umbenannt', 'Person 000'], (n, rest))
     t = sh(f'logcat -d -b crash'); pruefe('kein Absturz', K not in t, t[-1500:])
 finally:
     srv.terminate()

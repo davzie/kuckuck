@@ -4,7 +4,7 @@
 
 Auch auf dem Telefon: App **Helfer › Tastenkürzel**. Gilt für die eigenen Apps von kuckuck (Startbildschirm, Telefon, Kontakte, Nachrichten, Wecker, Notizen ersetzen Punkts Apps).
 
-**Überall gleich:** Punkt = öffnen/bestätigen bzw. Menü · Zurück = eine Ebene hoch · # = neu bzw. suchen · * = neu laden/abgleichen · Löschen: 0 zweimal, in Nachrichten/Notizen/Kontakten/Wecker 0 bzw. Menü „Löschen“ mit Rückfrage (Nein steht zuerst, nur bei „Kontakt löschen?“ wie bei Punkt Ja).
+**Überall gleich:** Punkt = öffnen/bestätigen bzw. Menü · Zurück = eine Ebene hoch · # = neu bzw. suchen · * = neu laden/abgleichen · Löschen: 0 zweimal, in Nachrichten und Notizen 0 bzw. Menü „Löschen“, in Kontakten, Wecker und Kalender nur das Menü. Gefragt wird vorher; was zuerst steht (Ja oder Nein), ist wie bei Punkt je nach Frage verschieden. Ohne Rückfrage gehen nur ein einzelner Wecker, ein einzelner Eintrag der Anrufliste und eine noch nie gespeicherte Notiz.
 
 ## Ersteinrichtung
 Startet nach dem Aufspielen einmal von selbst (danach: Menü › **Ersteinrichtung**). Zehn Schritte, jeder öffnet die vorhandene Stelle: Zeitzone und Uhrzeit · WLAN · Zuhause (Karten: Adresse eintippen, Punkt sucht, 0 speichert) · Wetter-Orte · Kalender (Apple-ID und App-Passwort) · Kontakte- und Kalender-Abgleich (DAVx5, falls installiert) · Kurzwahl · Wecker und Schlafenszeit · Anki (AnkiWeb-Anmeldung, falls installiert) · Farben.
@@ -35,37 +35,45 @@ Als laufende Musik gelten auch Hörbücher, Podcasts und Radio, und alles bis ze
 - **Benachrichtigungen:** je App an oder aus. Selbst installierte Apps sind anfangs an, vorinstallierte aus. Den Zugriff erteilt die Einrichtung; auf dem MP02 gilt er ab dem nächsten Neustart.
 
 ## Telefon (Anrufliste und Wählfeld)
-Punkt Auswahl zum Anruf (Anrufen, Nachricht senden, Nummer speichern bzw. Kontakt anzeigen, Löschen) · Annehmen-Taste sofort anrufen · Ziffer öffnet das Wählfeld
-**Wählfeld:** runter Auswahl (Anrufen, Nachricht senden, Nummer speichern) · Zurück letzte Ziffer löschen, lang = alles · 0 lang + · * lang Pause (,) · # lang Warten (;) · 2–9 lang bei leerem Feld Kurzwahl · Annehmen-Taste bei leerem Feld holt die zuletzt gewählte Nummer
+Punkt öffnet den Eintrag, nochmals Punkt zeigt die einzelnen Anrufzeiten; runter: Anrufen, Nachricht senden, Nummer speichern (neuer oder vorhandener Kontakt) bzw. Kontakt anzeigen, Löschen · Annehmen-Taste sofort anrufen · Ziffer öffnet das Wählfeld · über der Liste: Alles löschen, Verpasste Anrufe
+**Wählfeld:** runter Auswahl (Anrufen, Nachricht senden, Speichern, Ländercode; bei passenden Ziffern auch Wecker oder Timer stellen) · hoch/runter in der Nummer bewegen zuerst die Schreibmarke · Zurück letzte Ziffer löschen, lang = alles · 0 lang + · * lang Pause (,) · # lang Warten (;) · 2–9 lang bei leerem Feld Kurzwahl · Annehmen-Taste bei leerem Feld holt die zuletzt gewählte Nummer
 
 ## Im Gespräch
 | Taste | Wirkung |
 |---|---|
-| Annehmen-Taste kurz | annehmen |
+| Annehmen-Taste kurz | annehmen; im Gespräch: halten, fortsetzen bzw. zwischen zweien wechseln |
 | Annehmen-Taste lang | annehmen auf Lautsprecher; im Gespräch: Lautsprecher an/aus |
 | Zurück | ablehnen bzw. auflegen |
-| hoch / runter | Handlung unten wählen: Halten, Lautstärke, Lautsprecher, Stumm, Anruf hinzufügen (beim Klingeln: Klingeln aus, Nachricht senden, Später erinnern, Nummer blockieren) |
-| Punkt | die unten stehende Handlung ausführen · nach „Lautstärke“ stellen hoch/runter die Lautstärke · „Nummer blockieren“ fragt einmal nach |
+| hoch / runter | Oben steht der Name, darunter wählst du eine Handlung: Halten, Lautstärke, Lautsprecher, Stumm, Bluetooth (nur mit verbundenem Gerät), Anruf hinzufügen (beim Klingeln: Klingeln aus, Nachricht senden, Später erinnern, Nummer blockieren) · hoch auf dem Namen: Lautstärke |
+| Punkt | die gewählte Handlung ausführen · nach „Lautstärke“ stellen hoch/runter die Lautstärke · „Halten“ und „Nummer blockieren“ fragen nach |
 | * lang | stumm an/aus |
 | Ziffer, * , # | Tastentöne (z. B. für Ansagen „drücken Sie 1“) |
 | ans Ohr (H) | Bildschirm aus, Tasten gesperrt; herunternehmen = wieder an |
-| Hochheben (H) | annehmen – nur wenn im Helfer eingeschaltet |
+| Hochheben (H) | annehmen – nur wenn eingeschaltet |
 
-(H) = macht der Helfer. Mit Punkts altem Telefon statt unserem gilt: 2× hoch zeigt die Lautstärke, Annehmen-Taste kurz im Gespräch hält.
+(H) = macht der Helfer (Einstellungen › Anrufe › „Annehmen am Ohr“, „Am Ohr dunkel“).
+
+**Nachricht senden** (beim Klingeln) zeigt „Neue Nachricht“ und deine Vorlagen; eine Vorlage lehnt ab und geht sofort als SMS hinaus. **Später erinnern** stellt einen Wecker in 10 min, 30 min oder 1 h. **Nach dem Anruf** steht kurz der Grund da (beendet, besetzt, keine Antwort), runter und Punkt ruft erneut an.
 
 ## Kontakte
-Punkt Kontakt öffnen · „Suchen“ oder eine Zifferntaste öffnet die Suche: Buchstaben durch Mehrfachdruck (2 = a, b, c), Taste halten = Ziffer, # = nur Ziffern, Zurück löscht einen Buchstaben, halten löscht alles · Annehmen-Taste anrufen · # Nachricht schreiben · Punkt auf einer Nummer: Anrufen, Nachricht senden, Kurzwahl festlegen · oben im Menü: Neuer Kontakt, Meine Nummer, Kurzwahl · im Kontakt oben: Löschen (fragt nach), Favorit, Bearbeiten
-**iCloud** (oben im Menü): gleicht die Kontakte zweimal am Tag ab, um 0 und um 12 Uhr, mit der Anmeldung aus dem Kalender. Ab Werk kommen Änderungen nur aus iCloud aufs Telefon; „An iCloud senden“ schaltet die Gegenrichtung ein und sichert vorher beide Seiten. Was du bis dahin am Telefon änderst, wartet. Danach geht eine Änderung nach ein paar Sekunden hinaus, und am Telefon zusammengeführte Kontakte werden auch in iCloud zu einer Karte. Einträge ohne Nummer oder Namen bleiben in iCloud. Verschwinden mehr als drei Kontakte auf einmal oder ändern beide Seiten denselben Namen, fragt die Seite nach. Sicherungen: `/sdcard/Android/data/de.schlenstedt.mp02.kontakte/files/sicherung`
+Punkt Kontakt öffnen · „Suchen“ oder eine Zifferntaste öffnet die Suche: Buchstaben durch Mehrfachdruck (2 = a, b, c), Taste halten = Ziffer, # = nur Ziffern, Zurück löscht einen Buchstaben, halten löscht alles · Annehmen-Taste anrufen (bei mehreren Nummern öffnet sie erst den Kontakt) · # Nachricht schreiben · Punkt auf einer Nummer: Anrufen, Nachricht senden, Kurzwahl festlegen · über der Liste: iCloud, Kurzwahl, Meine Nummer, Kontakt hinzufügen, Suchen · im Kontakt oben: Löschen (fragt nach), Favorit, Bearbeiten
+**iCloud** (oben im Menü): gleicht die Kontakte zweimal am Tag ab, um 0 und um 12 Uhr, mit der Anmeldung aus dem Kalender. Ab Werk kommen Änderungen nur aus iCloud aufs Telefon; „An iCloud senden“ schaltet die Gegenrichtung ein und sichert vorher beide Seiten. Was du bis dahin am Telefon änderst, wartet. Danach geht eine Änderung nach ein paar Sekunden hinaus, und am Telefon zusammengeführte Kontakte werden auch in iCloud zu einer Karte. Einträge ohne Nummer oder Namen bleiben in iCloud. Verschwinden mehr als drei Kontakte auf einmal oder ändern beide Seiten denselben Namen, fragt die Seite nach („Was gilt?“). „Ausschalten“ nimmt die Kontakte aus iCloud vom Telefon; was iCloud noch nicht kennt, bleibt als Kontakt nur am Telefon. Sicherungen: `/sdcard/Android/data/de.schlenstedt.mp02.kontakte/files/sicherung`
 
 ## Nachrichten
-Punkt Konversation öffnen bzw. Menü zur Nachricht (Antworten, Weiterleiten, Als Notiz speichern, Anrufen, Löschen) · # neue Nachricht bzw. antworten · 0 Konversation löschen (fragt nach) · Annehmen-Taste anrufen
-**Schreiben:** Punkt senden · runter am Ende: Menü (Senden an, Als Entwurf speichern, Empfänger bearbeiten, Vorlage) · hoch am Anfang oder Zurück: zurück zu den Nachrichten, der Text bleibt als Entwurf · Vorlagen: 0 löscht eine Vorlage (fragt nach)
+Punkt Konversation öffnen · Punkt auf einer Nachricht: ganz lesen, nochmals Punkt oder runter am Ende: Menü (Weiterleiten, Inhalt nutzen – Nummer, Link oder Mail aus dem Text –, Als Notiz speichern, Anrufen, Löschen) · # neue Nachricht bzw. antworten · 0 in der Liste: Konversation löschen (fragt nach) · Annehmen-Taste anrufen
+**Schreiben:** Annehmen-Taste sendet sofort (im leeren Feld ruft sie an) · Punkt oder runter am Ende: Menü, „Senden an“ steht vorn, dazu Als Entwurf speichern, Empfänger bearbeiten, Vorlage, Konversation löschen · hoch am Anfang: in den Verlauf · Zurück: zur Liste, der Text bleibt als Entwurf · Vorlagen: 0 löscht eine Vorlage (fragt nach)
+**Neue Nachricht:** Nummer eingeben, suchen oder einen Kontakt wählen, ein Druck genügt · weitere Empfänger über „Empfänger bearbeiten“; jeder bekommt eine eigene SMS
+**SMS auf den eigenen Server** (Einstellungen › Sprache und Eingabe, nur mit eingerichtetem Chat, ab Werk aus): legt eine Kopie aller SMS auf deinem Gateway ab, damit sie einen neu aufgesetzten Speicher überstehen. Erkannte Einmalcodes und TANs werden nicht übertragen.
+
+## Chat (nur mit eigenem Server)
+**Liste:** Punkt öffnen · * neu laden · Annehmen-Taste anrufen · ganz unten „Archiv“
+**Verlauf:** hoch ältere Nachrichten · runter am Ende oder # schreiben · 1 lang Sprachnachricht aufnehmen (Punkt sendet, Zurück verwirft) · Punkt Menü (Abspielen bzw. Foto ansehen, Antworten, Anrufen, Sprachnachricht aufnehmen, Aktualisieren) · **Schreiben:** Punkt sendet, Zurück behält den Entwurf
 
 ## Notizen
-Punkt lesen bzw. Menü (Bearbeiten, Als SMS senden, Löschen) · # neue Notiz bzw. bearbeiten · 0 Notiz löschen (fragt nach) · hoch/runter blättern · **Schreiben:** Punkt oder runter am Ende Menü (Speichern, Löschen), Zurück speichert · Dateien: `/sdcard/Notizen/*.txt`
+Punkt lesen bzw. Menü (Bearbeiten, Als SMS senden, Erinnerung hinzufügen, Löschen) · # neue Notiz bzw. bearbeiten · 0 Notiz löschen (fragt nach) · hoch/runter blättern · **Schreiben:** Punkt oder runter am Ende Menü (Speichern, Löschen), Annehmen-Taste oder Zurück speichert · Dateien: `/sdcard/Notizen/*.txt`
 
 ## Hören
-Läuft etwas, öffnet „Hören“ gleich die Wiedergabe, und der laufende Titel steht in jeder Liste ganz oben. Zurück führt aus der Wiedergabe dorthin, woher du kamst: in die Liste oder auf den Startbildschirm. Lang 5 und lang 4/6 gehen auch in den Listen. „Nächster“ und „Voriger Titel“ am Kopfhörer wechseln bei Musik den Titel, bei Hörbüchern, Podcasts und Radio springen sie 30 s.
+Läuft etwas, öffnet „Hören“ gleich die Wiedergabe, und der laufende Titel steht in jeder Liste ganz oben. Unter dem Titel steht grau, von wem er ist. hoch/runter in der Wiedergabe = Lautstärke. Zurück führt aus der Wiedergabe dorthin, woher du kamst: in die Liste oder auf den Startbildschirm. Lang 5 und lang 4/6 gehen auch in den Listen. „Nächster“ und „Voriger Titel“ am Kopfhörer wechseln bei Musik den Titel, bei Hörbüchern, Podcasts und Radio springen sie 30 s.
 Punkt oder 5 Start/Pause · 4/6 voriger/nächster Titel oder Kapitel · 1/3 30 s zurück/vor · 7/9 Tempo · 8 Schlaf-Timer (mehrmals: 15/30/45/60 min) · Podcasts: * neu laden, # Folge laden · Aufruf mit Extra `schlaf` (Minuten) spielt das zuletzt Gehörte mit Schlaf-Timer (Schlafenszeit im Wecker)
 
 ## Karten
@@ -79,7 +87,7 @@ GPS nur, solange die App offen ist. Die zuletzt bestimmte Position teilen sich K
 ## Kalender
 hoch/runter Tag · 2/8 Woche · 1/3 Monat · 0 heute · Punkt Tag öffnen · Punkt auf „+ Neuer Termin“ (unter den Terminen des Tages): anlegen · Punkt im geöffneten Termin: bearbeiten oder löschen · * abgleichen · # im Termin mit Ort: Verbindung dorthin (Karten) · 5 im Termin mit Ort: Ort auf der Karte suchen · abonnierte Kalender (z. B. Ferien) gibt iCloud nicht heraus, sie fehlen hier
 
-Im Formular: Datum als 2412 oder 24.12., Zeit als 1430; Beginn leer = ganztägig. Speichern braucht eine Verbindung, ohne sie bleibt das Formular mit allen Eingaben stehen. Serientermine und Termine mit Gästen sind nur zum Ansehen: bitte am iPhone ändern.
+Im Formular: hoch/runter wechselt das Feld, Punkt geht weiter bzw. schaltet Erinnerung und Kalender durch, die Annehmen-Taste speichert. Datum als 2412 oder 24.12., Zeit als 1430; Beginn leer = ganztägig. Eine Notiz zum Termin wird angezeigt und bleibt beim Ändern erhalten, schreiben lässt sie sich hier nicht. Speichern braucht eine Verbindung, ohne sie bleibt das Formular mit allen Eingaben stehen. Serientermine, Termine mit Gästen und schreibgeschützte Kalender sind nur zum Ansehen: bitte am iPhone ändern.
 
 ## Listen
 Punkt öffnen bzw. abhaken · # neuer Eintrag · 0 zweimal Erledigtes entfernen · * neu laden
@@ -93,10 +101,10 @@ Punkt starten/Pause/weiter · 4/6 Atemtempo bzw. Zeit · 0 zweimal beenden · Zu
 
 ## Wecker
 \# neuer Wecker · gefüllter Kreis = an, Ring = aus · Punkt auf Wecker: an/aus, Löschen (sofort), Bearbeiten · Klingeln: Punkt schlummert, runter zu Schlummern/Stopp, 0 oder Zurück sofort aus
-- **Bearbeiten** (je Wecker, sonst „wie Standard“): Anschwellen (aus/15 s/30 s/60 s/2 min), Vorwecken (leiser Gong 5/10/15 min vorher, zweiter auf halbem Weg), Schlummern (5/9/10/15 min, höchstens 1/2/3/5× oder unbegrenzt), Vibration, Weckton aus `/system/media/audio`
+- **Bearbeiten**: Zeit, Wiederholung, Weckton aus `/system/media/audio` und die Seite „Klingeln“ (je Wecker, sonst „wie Standard“): Anschwellen (aus/15 s/30 s/60 s/2 min), Vorwecken (leiser Gong 5/10/15 min vorher, zweiter auf halbem Weg), Schlummern (5/9/10/15 min, höchstens 1/2/3/5× oder unbegrenzt), Vibration
 - **Einstellungen**: Standard für alle Wecker und das Wecken der Schlafenszeit; „Guten Morgen“ an/aus. Ersetzt „Sanft wecken“ aus dem Helfer.
 - **Schlafenszeit**: Zubettgehen und Aufwachen für Mo–Fr und Sa–So (es zählt der Tag des Aufwachens: Fr→Sa gilt als Wochenende, So→Mo als Werktag). Zur Schlafenszeit Nicht stören (Favoriten und Wiederholer kommen durch, Wecker immer), wahlweise WLAN/Daten aus und Bildschirm dunkel und warm über den Helfer, Erinnerung 30 min vorher (diese drei unter „In der Nacht“, Punkt schaltet den Kreis), „Einschlafen mit“ Klangraum oder Hörbuch mit Timer. Zur Aufwachzeit klingelt der Wecker, Nicht stören endet.
-- **Guten Morgen** nach dem Wecker (bzw. beim ersten Blick aufs Telefon nach der Aufwachzeit): Gruß, Datum, Wetter, Termine von heute · hoch/runter macht eine Zeile groß, Punkt schließt. Daten aus `/sdcard/MP02/wetter.txt` (schreibt Wetter beim Laden) und `/sdcard/MP02/heute.txt` (schreibt Kalender beim Abgleich).
+- **Guten Morgen** nach dem Wecker (bzw. beim ersten Blick aufs Telefon nach der Aufwachzeit): Uhr, Gruß und eine Zeile Wetter · runter zeigt Wetter und Termine von heute als Liste, Zurück führt zum Gruß, Punkt oder 0 schließt. Daten aus `/sdcard/MP02/wetter.txt` (schreibt Wetter beim Laden) und `/sdcard/MP02/heute.txt` (schreibt Kalender beim Abgleich).
 
 ## Wetter
 1/3 Ort wechseln · 0 Wetter hier · * neu laden
